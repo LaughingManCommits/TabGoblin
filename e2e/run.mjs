@@ -12,7 +12,7 @@
 
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { connect, createServer } from 'node:net';
+import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,6 +21,10 @@ import { BUILD_LOG_ERRORS, BUILD_LOG_LINES, traceOf } from '../demo-site/build-l
 import { startDemo } from '../demo-site/server.mjs';
 import { McpClient } from './mcp-client.mjs';
 import { RawAgent } from './raw-agent.mjs';
+import {
+  chromeWithExtensions, findPopup as popupOf, freePort, installExtension, lookAt as tellPort, openPopup as popupOn, pairingToken,
+  serviceWorker, sleep, until,
+} from './support.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const JAR = resolve(HERE, '../java-server/target/tabgoblin.jar');
@@ -73,31 +77,12 @@ function ref(snapshot, fragment) {
   assert(m, `no snapshot line with a ref matching ${JSON.stringify(fragment)} in:\n${snapshot.slice(0, 3000)}`);
   return Number(m[1]);
 }
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-async function until(fn, what, timeoutMs = 10000) {
-  const deadline = Date.now() + timeoutMs;
-  for (;;) {
-    const value = await fn();
-    if (value) return value;
-    if (Date.now() > deadline) throw new Error(`timed out waiting for ${what}`);
-    await sleep(100);
-  }
-}
 /** Whether something listens on that port of the loopback address. */
 function listens(port) {
   return new Promise((done) => {
     const socket = connect(port, '127.0.0.1');
     socket.once('connect', () => { socket.destroy(); done(true); });
     socket.once('error', () => done(false));
-  });
-}
-function freePort() {
-  return new Promise((done) => {
-    const s = createServer();
-    s.listen(0, '127.0.0.1', () => {
-      const { port } = s.address();
-      s.close(() => done(port));
-    });
   });
 }
 const work = mkdtempSync(join(tmpdir(), 'tabgoblin-e2e-'));
@@ -114,8 +99,7 @@ const serverArgs = ['-jar', JAR, '--port', String(wsPort), '--token-file', token
 // An agent of the command line is kept by the server between its commands: here for seconds, so that
 // the server still ends by itself at the end of the suite. The server reads it where it is started.
 process.env.TABGOBLIN_COMMAND_IDLE_SECONDS = '12';
-const shown = execFileSync('java', [...serverArgs, '--show-token'], { encoding: 'utf8' });
-const token = /Pairing token:\s*(\S+)/.exec(shown)?.[1];
+const token = pairingToken(serverArgs);
 // Each agent is named to the server, as the setup command has it: by that it has a key of its own.
 const argsOf = (agent) => [...serverArgs, '--agent', agent];
 /**
@@ -191,36 +175,16 @@ try {
   });
 
   console.log('\nChrome + extension');
-  browser = await puppeteer.launch({
-    ...(process.env.TABGOBLIN_CHROME ? { executablePath: process.env.TABGOBLIN_CHROME } : { channel: 'chrome' }),
-    headless: !process.env.HEADED,
-    pipe: true,
-    enableExtensions: true,
-    userDataDir: join(work, 'profile'),
-    defaultViewport: null,
-    args: ['--no-first-run', '--no-default-browser-check', '--window-size=1280,900'],
-  });
+  browser = await puppeteer.launch(chromeWithExtensions(work));
   console.log(`  (browser: ${await browser.version()})`);
-  const extensionId = await browser.installExtension(EXTENSION);
-  const extension = (await browser.extensions()).get(extensionId);
+  const { extensionId, extension } = await installExtension(browser, EXTENSION);
   let page = (await browser.pages())[0] ?? await browser.newPage();
   await page.goto(demo.originA + '/');
 
-  // A popup belongs to the tab it was opened on and goes away with it: only a live one counts.
-  const findPopup = async () => {
-    for (const candidate of await extension.pages()) {
-      if (candidate.url().includes('popup.html') && await candidate.evaluate(() => true).catch(() => false)) return candidate;
-    }
-    return undefined;
-  };
-  /** Clicks the extension's toolbar button for `target`, like the user would, and returns the popup. */
-  /**
-   * Tells the extension which port the suite's server is on. The popup has no port: a user's
-   * extension looks at the three ports a server may be on, and the suite's servers are on ports of
-   * their own, so the port goes into the extension's storage, which the worker takes up at once.
-   */
-  async function lookAt(port) {
-    await (await worker()).evaluate((value) => chrome.storage.local.set({ port: value }), Number(port));
+  const findPopup = () => popupOf(extension);
+  /** Tells the extension which port the suite's server is on. */
+  function lookAt(port) {
+    return tellPort(extension, port);
   }
   /** Pairs the popup with the server on the port, with the suite's token: the form is behind Connection… while a server is paired. */
   async function pairPopup(popup, port) {
@@ -231,22 +195,9 @@ try {
     await popup.type('#token', token);
     await popup.click('#pair');
   }
-  async function openPopup(target = page, { fresh = false } = {}) {
-    let popup = await findPopup();
-    // A real popup closes as soon as the user clicks elsewhere. Chrome grants the extension access
-    // to a tab only on a new click of its toolbar button, so authorizing always starts from one.
-    if (popup && fresh) {
-      await popup.close().catch(() => undefined);
-      await until(async () => !(await findPopup()), 'the popup to close');
-      popup = undefined;
-    }
-    if (!popup) {
-      await target.bringToFront();
-      await extension.triggerAction(target);
-      popup = await until(findPopup, 'the extension popup');
-    }
-    await popup.waitForSelector('#connection');
-    return popup;
+  /** Clicks the extension's toolbar button for `target`, like the user would, and returns the popup. */
+  function openPopup(target = page, options = {}) {
+    return popupOn(extension, target, options);
   }
   /** Authorizes `target`'s tab from the popup and returns the id of the new session. */
   async function authorize(target, mode, { agent, minutes } = {}) {
@@ -361,8 +312,8 @@ try {
     assert(result.state === 'CONFIRMED', JSON.stringify(result));
     assert(asked || (await badge()) !== '?', 'no question should have been raised');
   }
-  async function worker() {
-    return until(async () => (await extension.workers())[0], 'the extension service worker');
+  function worker() {
+    return serviceWorker(extension);
   }
   const badge = async () => (await worker()).evaluate(() => chrome.action.getBadgeText({}));
   const json = (result) => JSON.parse(ok(result).text);

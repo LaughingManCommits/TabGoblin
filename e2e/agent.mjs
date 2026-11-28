@@ -8,14 +8,14 @@
 //
 // Uses your Claude account and costs a few cents per run.
 
-import { execFileSync, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
 import { startDemo } from '../demo-site/server.mjs';
+import { chromeWithExtensions, freePort, installExtension, lookAt, openPopup, pairingToken, sleep } from './support.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const JAR = resolve(HERE, '../java-server/target/tabgoblin.jar');
@@ -54,23 +54,6 @@ const TASKS = [
   },
 ];
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-async function until(fn, what, timeoutMs = 10000) {
-  const deadline = Date.now() + timeoutMs;
-  for (;;) {
-    const value = await fn();
-    if (value) return value;
-    if (Date.now() > deadline) throw new Error(`timed out waiting for ${what}`);
-    await sleep(100);
-  }
-}
-const freePort = () => new Promise((done) => {
-  const s = createServer();
-  s.listen(0, '127.0.0.1', () => {
-    const { port } = s.address();
-    s.close(() => done(port));
-  });
-});
 
 /** Runs the agent once and returns its tool calls, the cues it was shown, and its answer. */
 function runAgent(prompt, allowed, configPath, cwd) {
@@ -136,7 +119,7 @@ function runAgent(prompt, allowed, configPath, cwd) {
 const work = mkdtempSync(join(tmpdir(), 'tabgoblin-agent-'));
 const wsPort = await freePort();
 const serverArgs = ['-jar', JAR, '--port', String(wsPort), '--token-file', join(work, 'pairing-token')];
-const token = /Pairing token:\s*(\S+)/.exec(execFileSync('java', [...serverArgs, '--show-token'], { encoding: 'utf8' }))[1];
+const token = pairingToken(serverArgs);
 const configPath = join(work, 'mcp.json');
 writeFileSync(configPath, JSON.stringify({ mcpServers: { [SERVER]: { command: 'java', args: serverArgs } } }));
 const demo = await startDemo(0, 0, 0);
@@ -144,33 +127,14 @@ let browser;
 let failed = 0;
 
 try {
-  browser = await puppeteer.launch({
-    ...(process.env.TABGOBLIN_CHROME ? { executablePath: process.env.TABGOBLIN_CHROME } : { channel: 'chrome' }),
-    headless: !process.env.HEADED,
-    pipe: true,
-    enableExtensions: true,
-    userDataDir: join(work, 'profile'),
-    defaultViewport: null,
-    args: ['--no-first-run', '--no-default-browser-check', '--window-size=1280,900'],
-  });
-  const extensionId = await browser.installExtension(EXTENSION);
-  const extension = (await browser.extensions()).get(extensionId);
+  browser = await puppeteer.launch(chromeWithExtensions(work));
+  const { extension } = await installExtension(browser, EXTENSION);
   const page = (await browser.pages())[0] ?? await browser.newPage();
 
   /** Clicks the toolbar button on the page like a user. The popup stays open and keeps the
    *  extension reconnecting, so it finds the server as soon as the agent starts it. */
   async function freshPopup() {
-    const find = async () => (await extension.pages()).find((p) => p.url().includes('popup.html'));
-    const open = await find();
-    if (open) {
-      await open.close();
-      await until(async () => !(await find()), 'popup to close');
-    }
-    await page.bringToFront();
-    await extension.triggerAction(page);
-    const popup = await until(find, 'popup');
-    await popup.waitForSelector('#connection');
-    return popup;
+    return openPopup(extension, page, { fresh: true });
   }
 
   let paired = false;
@@ -183,8 +147,7 @@ try {
       await popup.waitForFunction(() => !document.getElementById('pairing').hidden);
       await popup.type('#token', token);
       // The popup has no port: the server here is on a port of its own, which goes into the extension's storage.
-      const worker = await (async () => { for (;;) { const w = (await extension.workers())[0]; if (w) return w; await new Promise((r) => setTimeout(r, 100)); } })();
-      await worker.evaluate((p) => chrome.storage.local.set({ port: p }), wsPort);
+      await lookAt(extension, wsPort);
       await popup.click('#pair');
       paired = true;
     }

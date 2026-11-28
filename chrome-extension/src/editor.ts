@@ -23,7 +23,7 @@
 // DOM (an editing host, an EditContext, a keyboard input without a visible box), never by name.
 // The real clipboard is never read or written.
 
-import { editorSurface, isEditingHost } from './snapshot.ts';
+import { editorSurface, hasEditContext, isEditingHost, viewOf } from './snapshot.ts';
 
 export interface FillResult {
   filled: true;
@@ -31,9 +31,6 @@ export interface FillResult {
   valueMatches: boolean;
   note?: string;
 }
-
-type View = Window & typeof globalThis;
-const viewOf = (el: Element): View => el.ownerDocument.defaultView as View;
 
 export interface KeyModifiers {
   shift?: boolean;
@@ -74,8 +71,6 @@ export function editorKind(el: Element): Kind | null {
   if (editorSurface(el)) return 'input';
   return isEditingHost(el) ? 'host' : null;
 }
-
-const hasEditContext = (el: Element): boolean => !!(el as unknown as { editContext?: unknown }).editContext;
 
 /** A tab in the background is not drawn: editors that redraw per frame show nothing new there. */
 const isHidden = (el: Element): boolean => el.ownerDocument.visibilityState === 'hidden';

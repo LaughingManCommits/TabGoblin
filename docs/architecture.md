@@ -617,6 +617,9 @@ java-server/src/main/java/tabgoblin/
   Protocol.java            typed messages, error categories
   BrowserException.java    an error for the agent: a stable code and a message
   Pairing.java             token file, rotation, HMAC proofs
+  Lockout.java             failed proofs over a sliding window: the pairing's and the links'
+  OwnerOnly.java           makes a file or folder readable by its owner only
+  Daemons.java             the server's background threads and timers
   Timings.java             where the time of the last tool calls went
   Log.java                 diagnostics without content; the last lines, kept for the panel
   PanelModel.java          what the server's panel shows at a moment, without a window

@@ -16,10 +16,10 @@ import { stripTypeScriptTypes } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
+import { chromeBinary, sleep } from './support.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = resolve(process.argv[2] ?? join(HERE, 'notice-pictures'));
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 mkdirSync(OUT, { recursive: true });
 
 // NOTICE_SOURCE names another file to draw with: a variant of the drawing, to set its pictures beside these.
@@ -85,7 +85,7 @@ const STATES = [
 const NARROW = ['05-longest-line', '06-asking', '12-show-under-pointer'];
 
 const browser = await puppeteer.launch({
-  ...(process.env.TABGOBLIN_CHROME ? { executablePath: process.env.TABGOBLIN_CHROME } : { channel: 'chrome' }),
+  ...chromeBinary(),
   headless: true, pipe: true, args: ['--no-first-run'],
 });
 

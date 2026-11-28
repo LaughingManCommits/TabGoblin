@@ -12,18 +12,16 @@
 // gives the popup its real size (354 x 600), a headless one a different window (374 x 510).
 // popup-full*.png are the exception: the popup's content laid out at full length, without scrolling.
 
-import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
 import { startDemo } from '../demo-site/server.mjs';
 import { McpClient } from './mcp-client.mjs';
+import { chromeBinary, freePort, installExtension, lookAt, openPopup, pairingToken, sleep } from './support.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const work = mkdtempSync(join(tmpdir(), 'tabgoblin-shots-'));
 // In the mode for the prompt's cases the documentation's pictures and examples are left alone.
 const PROMPTS = process.argv[2] === 'prompts' ? resolve(process.argv[3] ?? join(HERE, 'prompt-pictures')) : null;
@@ -34,41 +32,25 @@ mkdirSync(EXAMPLES, { recursive: true });
 if (PROMPTS) mkdirSync(PROMPTS, { recursive: true });
 // Fixed ports so the addresses in the pictures are stable between runs.
 const demo = await startDemo(8931, 8932, 8933);
-const port = await new Promise((done) => { const s = createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => done(p)); }); });
+const port = await freePort();
 const args = ['-jar', resolve(HERE, '../java-server/target/tabgoblin.jar'), '--port', String(port), '--token-file', join(work, 'token')];
-const token = /Pairing token:\s*(\S+)/.exec(execFileSync('java', [...args, '--show-token'], { encoding: 'utf8' }))[1];
+const token = pairingToken(args);
 const one = new McpClient('java', args, 'IntelliJ IDEA');
 const two = new McpClient('java', args, 'claude-code');
 await one.initialize();
 await two.initialize();
 
 const browser = await puppeteer.launch({
-  ...(process.env.TABGOBLIN_CHROME ? { executablePath: process.env.TABGOBLIN_CHROME } : { channel: 'chrome' }),
+  ...chromeBinary(),
   headless: !process.env.HEADED, pipe: true, enableExtensions: true, userDataDir: join(work, 'profile'),
   defaultViewport: null, args: ['--no-first-run', '--window-size=1100,720'],
 });
 const frozen = [];
 try {
-  const extensionId = await browser.installExtension(resolve(HERE, '../chrome-extension/dist'));
-  const extension = (await browser.extensions()).get(extensionId);
-  const findPopup = async () => {
-    for (const p of await extension.pages()) {
-      if (p.url().includes('popup.html') && await p.evaluate(() => true).catch(() => false)) return p;
-    }
-    return undefined;
-  };
+  const { extension } = await installExtension(browser, resolve(HERE, '../chrome-extension/dist'));
   /** Clicks the toolbar button on `page` like a user and returns the popup. */
   const open = async (page) => {
-    const old = await findPopup();
-    if (old) {
-      await old.close().catch(() => undefined);
-      while (await findPopup()) await sleep(50);
-    }
-    await page.bringToFront();
-    await extension.triggerAction(page);
-    let popup;
-    while (!(popup = await findPopup())) await sleep(50);
-    await popup.waitForSelector('#connection');
+    const popup = await openPopup(extension, page, { fresh: true });
     await sleep(900); // one refresh of the popup's state
     return popup;
   };
@@ -117,8 +99,7 @@ try {
   let popup = await open(a);
   await popup.waitForFunction(() => !document.getElementById('pairing').hidden);
   await capture(popup, 'popup-pairing.png');
-  // The popup has no port: the suite's server is on a port of its own, which goes into the extension's storage.
-  await (await until(async () => (await extension.workers())[0], 'the extension service worker')).evaluate((p) => chrome.storage.local.set({ port: p }), port);
+  await lookAt(extension, port);
   await popup.type('#token', token);
   await popup.click('#pair');
   await popup.waitForFunction(() => document.getElementById('connection').textContent === '2 agents connected', { timeout: 20000 });

@@ -2,7 +2,6 @@ package tabgoblin;
 
 import io.modelcontextprotocol.server.McpSyncServerExchange;
 import io.modelcontextprotocol.spec.McpSchema;
-import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -20,11 +19,7 @@ final class Progress {
 
     static final long EVERY_MS = 3000;
 
-    private static final ScheduledExecutorService TIMER = Executors.newSingleThreadScheduledExecutor(task -> {
-        Thread thread = new Thread(task, "tabgoblin-progress");
-        thread.setDaemon(true);
-        return thread;
-    });
+    private static final ScheduledExecutorService TIMER = Daemons.timer("tabgoblin-progress");
 
     private final McpSyncServerExchange exchange;
     private final Object token;

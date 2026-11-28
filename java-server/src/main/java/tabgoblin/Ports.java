@@ -102,7 +102,8 @@ final class Ports {
         return "";
     }
 
-    private static InetAddress loopback() {
+    /** 127.0.0.1, the one address the server listens on and the others connect to. */
+    static InetAddress loopback() {
         try {
             return InetAddress.getByAddress(new byte[] {127, 0, 0, 1});
         } catch (UnknownHostException e) {

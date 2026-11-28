@@ -1,19 +1,14 @@
 package tabgoblin;
 
-import java.net.InetAddress;
 import java.net.InetSocketAddress;
-import java.net.UnknownHostException;
 import java.nio.ByteBuffer;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Deque;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
@@ -76,10 +71,9 @@ public class ExtensionServer extends WebSocketServer {
     private final Supplier<String> token;
     private final String allowedOrigin;
     private final long authTimeoutMs;
-    private final long lockoutMs;
     private final ObjectMapper json = new ObjectMapper();
     private final CompletableFuture<Void> started = new CompletableFuture<>();
-    private final Deque<Long> failedPairings = new ArrayDeque<>();
+    private final Lockout failedPairings;
     /** Held while a connection becomes the paired one and is answered, and while the agents are told. */
     private final Object pairing = new Object();
     private final List<WebSocketBridge> agents = new CopyOnWriteArrayList<>();
@@ -114,11 +108,7 @@ public class ExtensionServer extends WebSocketServer {
         public void closed(WebSocket conn, int code) {
         }
     };
-    private final ScheduledExecutorService timer = Executors.newSingleThreadScheduledExecutor(r -> {
-        Thread t = new Thread(r, "tabgoblin-auth-timer");
-        t.setDaemon(true);
-        return t;
-    });
+    private final ScheduledExecutorService timer = Daemons.timer("tabgoblin-auth-timer");
 
     /** Per-connection handshake and rate state. */
     private static final class Peer {
@@ -147,12 +137,12 @@ public class ExtensionServer extends WebSocketServer {
     }
 
     ExtensionServer(int port, Supplier<String> token, String allowedOrigin, long authTimeoutMs, long lockoutMs) {
-        super(new InetSocketAddress(loopback(), port), 1, List.<Draft>of(new Draft_6455(
+        super(new InetSocketAddress(Ports.loopback(), port), 1, List.<Draft>of(new Draft_6455(
                 Collections.emptyList(), Collections.singletonList(new org.java_websocket.protocols.Protocol("")), MAX_MESSAGE_BYTES)));
         this.token = token;
         this.allowedOrigin = allowedOrigin;
         this.authTimeoutMs = authTimeoutMs;
-        this.lockoutMs = lockoutMs;
+        this.failedPairings = new Lockout(MAX_FAILED_PAIRINGS, lockoutMs);
         setDaemon(true);
         setReuseAddr(true);
         timer.scheduleWithFixedDelay(() -> {
@@ -164,14 +154,6 @@ public class ExtensionServer extends WebSocketServer {
                 // the next look tells it
             }
         }, 1, 1, TimeUnit.SECONDS);
-    }
-
-    private static InetAddress loopback() {
-        try {
-            return InetAddress.getByAddress(new byte[] {127, 0, 0, 1});
-        } catch (UnknownHostException e) {
-            throw new IllegalStateException(e);
-        }
     }
 
     /** Starts listening; throws if the port cannot be bound. */
@@ -445,18 +427,6 @@ public class ExtensionServer extends WebSocketServer {
         return origin.equals(allowedOrigin);
     }
 
-    private synchronized boolean lockedOut() {
-        long cutoff = System.currentTimeMillis() - lockoutMs;
-        while (!failedPairings.isEmpty() && failedPairings.peekFirst() < cutoff) {
-            failedPairings.removeFirst();
-        }
-        return failedPairings.size() >= MAX_FAILED_PAIRINGS;
-    }
-
-    private synchronized void recordFailedPairing() {
-        failedPairings.addLast(System.currentTimeMillis());
-    }
-
     /** The path a connection asks for, without a query. */
     private static String pathOf(ClientHandshake request) {
         String resource = request.getResourceDescriptor();
@@ -484,7 +454,7 @@ public class ExtensionServer extends WebSocketServer {
             Log.warn("connection rejected reason=origin");
             throw new InvalidDataException(CloseFrame.POLICY_VALIDATION, "Origin not allowed");
         }
-        if (lockedOut()) {
+        if (failedPairings.shut()) {
             Log.warn("connection rejected reason=pairing_lockout");
             throw new InvalidDataException(CloseFrame.POLICY_VALIDATION, "Too many failed pairing attempts");
         }
@@ -616,7 +586,7 @@ public class ExtensionServer extends WebSocketServer {
                 && clientNonce.length() >= 16 && clientNonce.length() <= 128
                 && Pairing.constantTimeEquals(proof, Pairing.clientProof(current, peer.nonce, clientNonce));
         if (!ok) {
-            recordFailedPairing();
+            failedPairings.failed();
             if ("auth".equals(msg.path("type").asString("")) && !isConnected()) {
                 // An extension with another token, an older one as a rule: said in the window and to the agents.
                 turnedAway = true;

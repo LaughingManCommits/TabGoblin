@@ -70,9 +70,7 @@ final class Commands {
     static Commands serve(BrowserService service, InputStream in, OutputStream out, String clientName, Runnable onEnd) {
         Commands commands = new Commands(service, in, out, onEnd);
         service.noteClient(clientName);
-        Thread reading = new Thread(commands::read, "tabgoblin-command");
-        reading.setDaemon(true);
-        reading.start();
+        Daemons.start("tabgoblin-command", commands::read);
         return commands;
     }
 
@@ -110,7 +108,7 @@ final class Commands {
         }
         String tool = message.path("tool").asString("");
         JsonNode arguments = message.path("arguments");
-        Thread worker = new Thread(() -> {
+        Thread worker = Daemons.thread("tabgoblin-command-call", () -> {
             BrowserService.ToolResult result;
             try {
                 result = service.call(tool, arguments.isMissingNode() ? null : arguments);
@@ -138,8 +136,7 @@ final class Commands {
             if (wanted) {
                 tell(result(tool, result));
             }
-        }, "tabgoblin-command-call");
-        worker.setDaemon(true);
+        });
         synchronized (this) {
             running = worker;
         }

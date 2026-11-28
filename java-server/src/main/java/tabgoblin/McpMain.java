@@ -806,19 +806,15 @@ public final class McpMain {
 
     /** Ends the server in order and exits: for the client that closed the input, and for Stop in the panel. */
     static void end() {
-        Thread ending = new Thread(() -> {
-            Thread stopping = new Thread(McpMain::stop, "tabgoblin-stop");
-            stopping.setDaemon(true);
-            stopping.start();
+        Daemons.start("tabgoblin-exit", () -> {
+            Thread stopping = Daemons.start("tabgoblin-stop", McpMain::stop);
             try {
                 stopping.join(STOP_WITHIN_MS);
             } catch (InterruptedException ignored) {
                 // exiting anyway
             }
             System.exit(0);
-        }, "tabgoblin-exit");
-        ending.setDaemon(true);
-        ending.start();
+        });
     }
 
     /** The MCP face of {@link BrowserService}: one generic tool per browser primitive. */

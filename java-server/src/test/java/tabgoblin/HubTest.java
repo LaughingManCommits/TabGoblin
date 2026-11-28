@@ -7,6 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
+import static tabgoblin.TestSupport.await;
+import static tabgoblin.TestSupport.freePort;
+import static tabgoblin.TestSupport.serving;
 
 import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
@@ -51,25 +54,6 @@ class HubTest {
         hubs.forEach(Hub::drop);
     }
 
-    /** A free port for a server of the test's own. */
-    private static int freePorts() throws IOException {
-        for (int attempt = 0; attempt < 50; attempt++) {
-            int port = 20_000 + (int) (Math.random() * 30_000);
-            boolean free = true;
-            for (int i = 0; i <= 0 && free; i++) {
-                try (ServerSocket probe = new ServerSocket(port + i, 1, InetAddress.getByAddress(new byte[] {127, 0, 0, 1}))) {
-                    probe.setReuseAddress(true);
-                } catch (IOException e) {
-                    free = false;
-                }
-            }
-            if (free) {
-                return port;
-            }
-        }
-        throw new IOException("no free ports found");
-    }
-
     private Hub hub(int port, boolean standing) throws IOException {
         return hub(port, standing, null);
     }
@@ -78,17 +62,7 @@ class HubTest {
     private Hub hub(int port, boolean standing, java.nio.file.Path agentKeys) throws IOException {
         Hub hub = Hub.open(new Agent.Settings(port, () -> TOKEN, FakeExtension.ORIGIN, () -> BlockedSites.Rule.NONE, agentKeys), standing);
         hubs.add(hub);
-        Thread serving = new Thread(hub::serve, "test-hub");
-        serving.setDaemon(true);
-        serving.start();
-        return hub;
-    }
-
-    private static void await(java.util.function.BooleanSupplier condition, String what) throws InterruptedException {
-        for (int i = 0; i < 300 && !condition.getAsBoolean(); i++) {
-            Thread.sleep(20);
-        }
-        assertTrue(condition.getAsBoolean(), "not reached in time: " + what);
+        return serving(hub);
     }
 
     /** An agent's program and the process it started: it writes MCP messages into the link and reads what comes back. */
@@ -188,7 +162,7 @@ class HubTest {
 
     @Test
     void anAgentsProcessConnectsToTheServerAndItsToolsWorkThroughIt() throws Exception {
-        int port = freePorts();
+        int port = freePort();
         Hub hub = hub(port, false);
         Client client = new Client(port, TOKEN, () -> { });
         assertTrue(client.connect());
@@ -216,7 +190,7 @@ class HubTest {
 
     @Test
     void twoAgentsOfOneServerShareItsConnectionAndEachHasItsOwnSessions() throws Exception {
-        int port = freePorts();
+        int port = freePort();
         Hub hub = hub(port, false);
         Client first = new Client(port, TOKEN, () -> { });
         Client second = new Client(port, TOKEN, () -> { });
@@ -270,7 +244,7 @@ class HubTest {
 
     @Test
     void aProcessThatDoesNotKnowTheTokenIsNoAgentAndASeriesOfThemIsShutOut() throws Exception {
-        int port = freePorts();
+        int port = freePort();
         Hub hub = hub(port, false);
         Client stranger = new Client(port, "f".repeat(64), () -> { });
         assertFalse(stranger.connect());
@@ -297,7 +271,7 @@ class HubTest {
 
     @Test
     void aProgramThatHoldsTheServersPortIsNotTakenForTheServer() throws Exception {
-        int port = freePorts();
+        int port = freePort();
         try (ServerSocket other = new ServerSocket(port, 5, InetAddress.getByAddress(new byte[] {127, 0, 0, 1}))) {
             Thread answering = new Thread(() -> {
                 try (Socket socket = other.accept()) {
@@ -320,8 +294,8 @@ class HubTest {
 
     @Test
     void aPortWhereNobodyListensIsPassedForTheNextOne() throws Exception {
-        int nobody = freePorts();
-        int port = freePorts();
+        int nobody = freePort();
+        int port = freePort();
         hub(port, false);
         ByteArrayOutputStream log = new ByteArrayOutputStream();
         Link link = new Link(new PipedInputStream(new PipedOutputStream()), java.io.OutputStream.nullOutputStream(),
@@ -338,7 +312,7 @@ class HubTest {
     @Test
     void askingForTheWindowTellsASilentPortFromOneThatIsNotTheServer() throws Exception {
         for (boolean silent : List.of(true, false)) {
-            int port = freePorts();
+            int port = freePort();
             try (ServerSocket other = new ServerSocket(port, 5, InetAddress.getByAddress(new byte[] {127, 0, 0, 1}))) {
                 Thread answering = new Thread(() -> {
                     try (Socket socket = other.accept()) {
@@ -373,7 +347,7 @@ class HubTest {
 
     @Test
     void whereThereIsNoServerOneIsStartedAndTheAgentWaitsForIt() throws Exception {
-        int port = freePorts();
+        int port = freePort();
         Client client = new Client(port, TOKEN, () -> hub(port, false));
         assertTrue(client.connect());
         assertEquals(1, client.starts.get());
@@ -382,7 +356,7 @@ class HubTest {
 
     @Test
     void whenTheServerIsGoneAndNobodyStoppedItItIsStartedAnewAndTheAgentIsToldWhatItWaitedFor() throws Exception {
-        int port = freePorts();
+        int port = freePort();
         Hub first = hub(port, false);
         Client client = new Client(port, TOKEN, () -> hub(port, false));
         assertTrue(client.connect());
@@ -418,7 +392,7 @@ class HubTest {
 
     @Test
     void stoppedByTheUserTheServerEndsForEveryAgentAndNoneStartsItAnew() throws Exception {
-        int port = freePorts();
+        int port = freePort();
         Hub hub = hub(port, false);
         Client first = new Client(port, TOKEN, () -> hub(port, false));
         Client second = new Client(port, TOKEN, () -> hub(port, false));
@@ -439,7 +413,7 @@ class HubTest {
 
     @Test
     void theServerEndsWhenItsLastAgentHasGoneUnlessTheUserStartedIt() throws Exception {
-        int port = freePorts();
+        int port = freePort();
         Hub hub = hub(port, false);
         hub.emptyFor(300);
         AtomicInteger ended = new AtomicInteger();
@@ -455,7 +429,7 @@ class HubTest {
         await(() -> ended.get() == 1, "the server to end after its last agent");
 
         // One that the user started stays, with no agent, until it is stopped.
-        int other = freePorts();
+        int other = freePort();
         Hub standing = hub(other, true);
         standing.emptyFor(200);
         AtomicInteger never = new AtomicInteger();
@@ -473,7 +447,7 @@ class HubTest {
      */
     @Test
     void anAgentWhoseProcessIsEndedAtOnceIsGoneForTheServerAsOneThatLeftInOrder() throws Exception {
-        int port = freePorts();
+        int port = freePort();
         Hub hub = hub(port, false);
         hub.emptyFor(300);
         AtomicInteger ended = new AtomicInteger();
@@ -542,7 +516,7 @@ class HubTest {
 
     @Test
     void whenTheBrowserCameWithAnotherTokenTheWindowComesUpByItselfOnceForTheNextToolThatFindsNone() throws Exception {
-        int port = freePorts();
+        int port = freePort();
         Hub hub = hub(port, false);
         AtomicInteger shown = new AtomicInteger();
         java.util.concurrent.atomic.AtomicBoolean up = new java.util.concurrent.atomic.AtomicBoolean();
@@ -590,7 +564,7 @@ class HubTest {
 
     @Test
     void noWindowComesUpByItselfForAnAgentThatWantsNoneNorWhileTheUserHasTheBrowserSwitchedOff() throws Exception {
-        int port = freePorts();
+        int port = freePort();
         Hub hub = hub(port, false);
         AtomicInteger shown = new AtomicInteger();
         hub.window(shown::incrementAndGet);
@@ -614,7 +588,7 @@ class HubTest {
 
     @Test
     void askedForItsWindowTheServerShowsItAndStaysForTheUser() throws Exception {
-        int port = freePorts();
+        int port = freePort();
         Link asker = new Link(java.io.InputStream.nullInputStream(), java.io.OutputStream.nullOutputStream(),
                 new PrintStream(new ByteArrayOutputStream()), () -> TOKEN, port, true, () -> { });
         assertFalse(asker.show(), "no server runs: there is no window to ask for");
@@ -646,7 +620,7 @@ class HubTest {
     @Test
     void anAgentWithAKeyIsTheSameAgentAtEveryStartAndOneThatOnlyHasItsNameIsNot(@org.junit.jupiter.api.io.TempDir java.nio.file.Path keys)
             throws Exception {
-        int port = freePorts();
+        int port = freePort();
         Hub hub = hub(port, true, keys);
         Client first = new Client(port, TOKEN, () -> { }, "ide", keys);
         assertTrue(first.connect());
@@ -705,7 +679,7 @@ class HubTest {
     @Test
     void aProcessThatKnowsThePairingTokenAndNotAnAgentsKeyIsNotThatAgent(@org.junit.jupiter.api.io.TempDir java.nio.file.Path keys)
             throws Exception {
-        int port = freePorts();
+        int port = freePort();
         Hub hub = hub(port, true, keys);
         String key = AgentKeys.loadOrCreate(keys, "ide");
 
@@ -728,7 +702,7 @@ class HubTest {
 
     @Test
     void ofTwoProcessesThatHoldOneKeyAtOnceOnlyTheFirstIsThatAgent(@org.junit.jupiter.api.io.TempDir java.nio.file.Path keys) throws Exception {
-        int port = freePorts();
+        int port = freePort();
         Hub hub = hub(port, true, keys);
         Client first = new Client(port, TOKEN, () -> { }, "ide", keys);
         assertTrue(first.connect());
@@ -752,7 +726,7 @@ class HubTest {
 
     @Test
     void anAgentTheUserRevokedHasNoToolAndAllowedAgainItIsANewAgent(@org.junit.jupiter.api.io.TempDir java.nio.file.Path keys) throws Exception {
-        int port = freePorts();
+        int port = freePort();
         Hub hub = hub(port, true, keys);
         Client agent = new Client(port, TOKEN, () -> { }, "ide", keys);
         assertTrue(agent.connect());
@@ -807,7 +781,7 @@ class HubTest {
     @Test
     void anAgentOfAnInterfaceTheSettingsTurnedOffIsTurnedAwayAndCountedForTheWindow(@org.junit.jupiter.api.io.TempDir java.nio.file.Path keys)
             throws Exception {
-        int port = freePorts();
+        int port = freePort();
         java.util.concurrent.atomic.AtomicReference<BlockedSites.Rule> rule = new java.util.concurrent.atomic.AtomicReference<>(
                 new BlockedSites.Rule(java.util.List.of(), null, new BlockedSites.Limits(false, java.util.List.of(), true,
                         BlockedSites.Access.WRITE, 0, 0, true, false)));

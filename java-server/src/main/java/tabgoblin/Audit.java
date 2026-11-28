@@ -6,7 +6,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
-import java.nio.file.attribute.PosixFilePermissions;
 import java.time.Instant;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
@@ -77,11 +76,7 @@ final class Audit {
             boolean fresh = !Files.exists(target);
             Files.writeString(target, line, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
             if (fresh) {
-                try {
-                    Files.setPosixFilePermissions(target, PosixFilePermissions.fromString("rw-------"));
-                } catch (UnsupportedOperationException e) {
-                    // Windows: the user's folder is per-user already.
-                }
+                OwnerOnly.file(target);
             }
         } catch (IOException | RuntimeException e) {
             // Said once in the log, and the tool goes on.

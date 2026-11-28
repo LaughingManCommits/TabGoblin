@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.attribute.PosixFilePermissions;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.HexFormat;
@@ -66,11 +65,7 @@ final class Pairing {
         Path fresh = Files.createTempFile(folder, "pairing-token", ".new");
         try {
             Files.writeString(fresh, token, StandardCharsets.UTF_8);
-            try {
-                Files.setPosixFilePermissions(fresh, PosixFilePermissions.fromString("rw-------"));
-            } catch (UnsupportedOperationException e) {
-                // Windows: the file inherits the user-profile ACL, which is already per-user.
-            }
+            OwnerOnly.file(fresh);
             try {
                 Files.move(fresh, file, java.nio.file.StandardCopyOption.ATOMIC_MOVE, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             } catch (java.nio.file.AtomicMoveNotSupportedException e) {

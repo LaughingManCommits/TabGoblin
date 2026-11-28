@@ -4,14 +4,13 @@
 //
 //   node live.mjs https://en.wikipedia.org/wiki/Web_browser https://news.ycombinator.com/
 
-import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
-import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
 import { McpClient } from './mcp-client.mjs';
+import { chromeWithExtensions, freePort, installExtension, lookAt, openPopup, pairingToken } from './support.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const JAR = resolve(HERE, '../java-server/target/tabgoblin.jar');
@@ -22,59 +21,23 @@ if (!urls.length) {
   process.exit(2);
 }
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-async function until(fn, what, timeoutMs = 10000) {
-  const deadline = Date.now() + timeoutMs;
-  for (;;) {
-    const value = await fn();
-    if (value) return value;
-    if (Date.now() > deadline) throw new Error(`timed out waiting for ${what}`);
-    await sleep(100);
-  }
-}
-const freePort = () => new Promise((done) => {
-  const s = createServer();
-  s.listen(0, '127.0.0.1', () => {
-    const { port } = s.address();
-    s.close(() => done(port));
-  });
-});
 
 const work = mkdtempSync(join(tmpdir(), 'tabgoblin-live-'));
 const wsPort = await freePort();
 const serverArgs = ['-jar', JAR, '--port', String(wsPort), '--token-file', join(work, 'pairing-token')];
-const token = /Pairing token:\s*(\S+)/.exec(execFileSync('java', [...serverArgs, '--show-token'], { encoding: 'utf8' }))[1];
+const token = pairingToken(serverArgs);
 const mcp = new McpClient('java', serverArgs);
 let browser;
 let problems = 0;
 
 try {
   await mcp.initialize();
-  browser = await puppeteer.launch({
-    ...(process.env.TABGOBLIN_CHROME ? { executablePath: process.env.TABGOBLIN_CHROME } : { channel: 'chrome' }),
-    headless: !process.env.HEADED,
-    pipe: true,
-    enableExtensions: true,
-    userDataDir: join(work, 'profile'),
-    defaultViewport: null,
-    args: ['--no-first-run', '--no-default-browser-check', '--window-size=1280,900'],
-  });
-  const extensionId = await browser.installExtension(EXTENSION);
-  const extension = (await browser.extensions()).get(extensionId);
+  browser = await puppeteer.launch(chromeWithExtensions(work));
+  const { extension } = await installExtension(browser, EXTENSION);
   const page = (await browser.pages())[0] ?? await browser.newPage();
 
   async function freshPopup() {
-    const find = async () => (await extension.pages()).find((p) => p.url().includes('popup.html'));
-    const open = await find();
-    if (open) {
-      await open.close();
-      await until(async () => !(await find()), 'popup to close');
-    }
-    await page.bringToFront();
-    await extension.triggerAction(page);
-    const popup = await until(find, 'popup');
-    await popup.waitForSelector('#connection');
-    return popup;
+    return openPopup(extension, page, { fresh: true });
   }
 
   let paired = false;
@@ -87,8 +50,7 @@ try {
         await popup.waitForFunction(() => !document.getElementById('pairing').hidden);
         await popup.type('#token', token);
         // The popup has no port: the server here is on a port of its own, which goes into the extension's storage.
-        const worker = await (async () => { for (;;) { const w = (await extension.workers())[0]; if (w) return w; await new Promise((r) => setTimeout(r, 100)); } })();
-        await worker.evaluate((p) => chrome.storage.local.set({ port: p }), wsPort);
+        await lookAt(extension, wsPort);
         await popup.click('#pair');
         await popup.waitForFunction(() => document.getElementById('connection').textContent.includes('agent connected'));
         paired = true;

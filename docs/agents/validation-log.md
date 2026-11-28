@@ -3,6 +3,21 @@
 Newest first. One entry per session that verified something. Not part of the startup read.
 When this passes about ten entries, fold the oldest into one summary line.
 
+## 2026-11-28, working tree from `b444c35` on `ccr-ac9e87da-yvycz1`: repeated code written once
+
+Linux, Java 25, Chromium 1243 headless with `--no-sandbox` through a wrapper outside the tree.
+Before the change: `mvn package` 245 unit tests (20 `PanelTest` skipped, no display), the
+extension's `npm run check` 219. After it: `mvn verify` 248 unit tests (the three new of
+`LockoutTest`; 20 skipped) and the eight conformance tests; `npm run check` 219; the e2e unit
+tests 12, the five new of `support.test.mjs` among them. The end-to-end suite failed 7 of 110
+in its first run: the step on requests for access timed out waiting for the popup, and the
+security-policy step after it left its policy in force, which failed the command line's
+steps. The extension had been rebuilt while that run went on. The rerun on the final tree
+passed 110 of 110. The editor lab: 222 of 225 in front and 220 of 225 in the background, as
+in the editors page, with no `SILENT`. Links (361), drift and personal content checks passed.
+Not run: `live.mjs`, `agent.mjs`, `screenshots.mjs` and `notice-pictures.mjs`, which now take
+their helpers from `e2e/support.mjs`; Windows.
+
 ## 2026-11-28, working tree from `98815c8` on `claude/brave-cray-om9bhd`: the notice says a request for a site
 
 Linux, Java 25, Chromium 1243 headless with `--no-sandbox`. The end-to-end suite passed 110 of
@@ -518,133 +533,25 @@ editor lab; the workflows; the server's window with an agent of the command line
 agent with the skill's new section. Not measured: how long a first command takes on a slow
 machine, beyond the ten seconds it waits for the extension.
 
-## 2026-11-24, on `late-navigation`: a link whose site changes the address late is waited for
-
-A smoke test with the real extension on `main` at `9229490`, with Explore, on a public site:
-`browser_collect` with `next` now returned both pages of a list of commits, 70 of them, in
-1.2 seconds, where it had returned one. Status with diagnostics, snapshot, extract with `find`
-and with `kind=tables`, a click on an expand control, hover and navigation worked; a click on
-a button and a navigation to another site were refused. Two things were off, and are mended
-here: the collection pressed the link to the next page twice for one page, since the page
-before changed a little by itself and that was taken for the next one; and `browser_click` on
-a link said `navigated: false` while the tab went on. Both for one reason: what follows a
-click was looked at once, a quarter of a second after it. After a click on a link the address
-now has up to two seconds to change.
-
-| Command | Result |
-|---|---|
-| `npm run check` in `chrome-extension`, in a copy | 213 tests, type-check and build. One is new: an address that changes 700 ms after the click, a control that shows and hides answering as quickly as before, and a link that leads nowhere. The worker's file takes about 20 seconds longer, for the tests that click a link that leads nowhere |
-| `cd e2e && node run.mjs`, in a copy | 103 passed, 0 failed. New in the step on collecting: a click on a link of the list that swaps its pages in late says the new address |
-| `node docs/agents/check-links.mjs`, `node docs/agents/check-personal.mjs` | Pass |
-
-Not run: the server's tests (no Java source changed) and the editor lab. Not seen: either
-mended point on the site where it was found, since the browser there ran the extension as it
-was built before. Not tried in the smoke test: `browser_request_access`, and the fallback
-ranges of WP-28, as the server there is started with `--port`.
-
-## 2026-11-24, on `port-copy-and-0.2.1`: a port in the server's window is copied by a click, and version 0.2.1
-
-Asked for by the owner. On Windows 11 with a display, in a copy of the tree.
-
-| Command | Result |
-|---|---|
-| `mvn -B -f java-server/pom.xml verify` | 196 tests, 0 skipped, and the 8 of the conformance check on the built jar, which holds the version to the build's. One is new, in `PanelTest`: a click on the port puts its number alone on a clipboard of the test's own, asks the server for nothing, and the label says so for a moment. Three of the window's tests named the line under the title as one label; it is two now |
-| `npm run check` in `chrome-extension` | 212 tests, type-check and build |
-| `cd e2e && node run.mjs` | 103 passed, 0 failed, on the second run. The first had 11 failures: the step in which an agent's server starts again waited 30 seconds in vain, and the steps after it failed with it. The same build passed when run again; the cause was not found |
-| `PanelPictures`, the pictures opened: one agent, and two agents | The port stands where it stood, in the line under the title and as an agent's chip; the foot says 0.2.1 |
-| `git grep -n "0\.2\.0" -- ":!*package-lock.json"` | Only what speaks of the first release: the backlog, the records, the installation guide, and the runbook's example of a tag |
-| `node docs/agents/check-links.mjs`, `node docs/agents/check-personal.mjs` | Pass |
-
-Not run: the editor lab. Not seen: the click in the real window on a desktop, on any system;
-what the pointer and the line under the port look like on hovering, which no picture shows.
-The port is not reached by the keyboard.
-
-## 2026-11-24, on `collect-late-page`: a list in pages that is swapped in late is collected whole
-
-Found in a smoke test with the real extension, with Explore, on a public site's list of commits:
-`browser_collect` with `next` came back after 312 ms with one page and "the last step showed
-nothing new", while the tab went on to the second page. The site fetches the next list first
-and changes the address and the list only then; a quarter of a second after the click the page
-still showed the one before. Mended: a page that still shows the one before is read again for
-up to three seconds, and once more when it has come to rest. The link is pressed once a page.
-
-| Command | Result |
-|---|---|
-| `npm run check` in `chrome-extension`, in a copy | 209 tests, type-check and build. One part of a test is new: a page that comes two readings late |
-| `cd e2e && node run.mjs`, in a copy | 103 passed, 0 failed. New in the step on collecting: `results.html?soft=1` swaps its list in 0.9 s after the click, and all twelve comments are collected once each. A first run had 12 failures, from a pattern mistyped in the new lines of the suite; the run after it is the one counted |
-| `node docs/agents/check-links.mjs`, `node docs/agents/check-personal.mjs` | Pass |
-
-The same smoke test, on `main` at `9030038` with Explore: status with diagnostics, snapshot
-(in view, with diff), extract with `find` as a pattern and with `kind=tables`, a click on an
-expand control, hover, scroll and navigation on the site worked; a click on a button and a
-navigation to another site were refused.
-
-Not run: the server's tests (no Java source changed) and the editor lab. Not seen: the mended
-collect on the site where the fault was found, since the browser there ran the extension as it
-was built before. Not mended: a plain click on such a link reports `navigated: false` for the
-same reason; a snapshot after it shows the new page.
-
-## 2026-11-24, on `wp-28-fallback-ports`: WP-28, a server where the system keeps the usual ports back
-
-The owner said to mend the fault on the backlog. In the session's container, on Linux.
-
-| Command | Result |
-|---|---|
-| `mvn -f java-server/pom.xml verify` | 203 tests with the conformance check's, 15 skipped (the window's, without a display). Nine are new: `PortsTest` (the user's own port is the only one; the first range that can be used is taken; a range that is free or that programs hold is not taken for one that is kept back; a server takes the next range and an agent's process finds it there; nothing changes where the first range is given out; no second server; no range, no server; what the status says) and one in `McpMainTest` (when a port counts as the user's own) |
-| `npm run check` in `chrome-extension` | 212 tests, with the type-check and the build. Three are new: which ranges are looked at, that the ranges are far apart, and that a first port the user set is the only range the worker tries |
-| `cd e2e && node run.mjs` | 103 passed, 0 failed. Its servers are started with `--port`, so it holds that a named port works as before and tries no fallback |
-| By hand, the built jar started as an agent's program starts it, without a port | The server listened on 47821 and the status named that port: nothing changed where the usual range is given out |
-| `node docs/agents/check-links.mjs`, `node docs/agents/check-personal.mjs` | all links resolve; nothing personal found |
-
-**Not run, and it is what the work is for: a machine whose system keeps the first range back.**
-None can be made in the container. The tests say "kept back" of a range by a function put in
-its place. Whether listening and connecting fail on Windows for a reserved port as
-`Ports.usable` takes them to is not seen. Not run either: the server's window; Windows and
-macOS at all; the extension in a browser against a server on the second range.
-
-Added the same day, from a second session on Windows 11 with a display, at `1dcbc2c`, in a
-copy: `mvn verify` failed in one of the new tests, `PortsTest`
-`aRangeThatIsFreeOrThatProgramsHoldIsNotTakenForOneTheSystemKeepsBack`, and so built no jar.
-A fault of the test, not of `Ports`: its held sockets queued one connection and took none, the
-first question whether a port answers filled that queue, and Windows refuses a further
-connection where Linux lets it wait. With a queue of ten: 195 tests, 0 skipped, and the 8 of
-the conformance check; `npm run check` 212; end to end 103 passed, 0 failed. The usual range
-is kept back on that machine, but its server is started with `--port`, so no fallback was seen
-there either. Not run: the editor lab.
-
-## 2026-11-24, on `claude/tabgoblin-security-features-ncxa9m`: the documentation rewritten
-
-Asked for by the owner: the documentation reviewed against the implementation and rewritten for
-developers and for a security review. No product code was changed; one test is new.
-
-| Command | Result |
-|---|---|
-| `cd e2e && node run.mjs`, at `70e3026`, before the rewrite | 103 passed, 0 failed. This is the run the entry below says was started after its commit |
-| `mvn -f java-server/pom.xml test` | 186 tests, 15 skipped (the window's tests, without a display). Two are new, `ToolReferenceTest`: every tool of the server has its heading in `docs/tool-reference.md` and no other tool has one, and every argument of a tool's schema is named in that tool's section |
-| `node docs/agents/check-links.mjs`, `node docs/agents/check-personal.mjs` | 245 links, all resolve; nothing personal found |
-| The nine diagrams of `README.md`, `docs/architecture.md` and `docs/corporate-assessment.md`, drawn with mermaid 11.4.1 in a headless browser | All nine are drawn. One did not parse at first, for a semicolon in a message, and was mended. Two were opened and looked at |
-
-Checked against the source, by two readings apart from the writing: every tool's arguments,
-defaults, bounds and error codes (the tool reference), and the numbers, names, options, file
-names, close codes, popup texts, CI jobs and release steps of the other pages. What was found
-wrong and is mended: protocol 2 in three places where it is 3; `auth_ok` without its version
-and `attach` without `agent` and `agentProof`; "there is no hover" in the README; four
-commands of the server's window where there are five, and 760 pixels where it is 824; sixteen
-pictures of the window where there are nineteen, and six tests that need a display where it
-is all of `PanelTest`; seven tools with an output schema where there are nine; tabs that come
-back "by its name"; `--list-agents` without the revoked names; `browser_wait_for`'s `gone`
-and a number of bounds missing from the tool reference; and that links to another origin are
-not clicked, also to another site of the same session.
-
-Not run: the extension's tests and the suite end to end after the rewrite, since no file they
-read was changed (`e2e/screenshots.mjs` writes into `docs/images` and `docs/examples`, which
-are where they were). Not checked: how GitHub draws the diagrams and the pages; the tool
-reference's example outputs against `docs/examples`; the measured numbers carried over from
-the earlier pages (sizes, the search measurement). `ToolReferenceTest` was not tried against
-a reference with an argument taken out.
-
 ## Earlier, in one line each
 
+- 2026-11-24, on `late-navigation` (a link whose site changes the address late is waited for):
+  extension 213 tests, end to end 103 of 103, links and personal checks passed. The server's
+  tests and the editor lab were not run; neither mend was seen on the site where it was found.
+- 2026-11-24, on `port-copy-and-0.2.1` (a port in the window is copied by a click; version
+  0.2.1), on Windows 11: server 196 tests and 8 conformance, extension 212, end to end 103 of
+  103 on the second run after an unexplained first run with 11 failures. The click was not
+  tried in the real window; the editor lab was not run.
+- 2026-11-24, on `collect-late-page` (a list swapped in late is collected whole): extension 209
+  tests, end to end 103 of 103. The server's tests and the editor lab were not run; the mend
+  was not seen on the site where the fault was found.
+- 2026-11-24, on `wp-28-fallback-ports` (WP-28, fallback ports): server 203 tests with the
+  conformance check, extension 212, end to end 103 of 103; later on Windows 11 a test fault in
+  `PortsTest` was mended (a queue of ten), then 195 and 8, 212, 103 of 103. No machine that
+  keeps the first range back was available, so the fallback itself was not seen.
+- 2026-11-24, on `claude/tabgoblin-security-features-ncxa9m` (the documentation rewritten):
+  end to end 103 of 103 before the rewrite, server 186 tests, links and personal checks, the
+  nine diagrams drawn. The extension's tests and end to end were not run after it.
 - 2026-11-24, `acc8167`: the in-page Answer button passed the extension suite (209), the initial end-to-end run (103), links and personal-content checks. Notice pictures were reviewed. The final post-commit end-to-end result and a live Windows click were not recorded.
 
 - 2026-11-24, Windows at `8b7656d` and Linux at `9b287f0`: Windows reserved the default port range. The panel explained the bind failure. Both server suites passed 184 tests, Linux also passed 8 conformance and 102 end-to-end checks. A live Windows smoke test covered Explore, submission confirmation and access refusals.

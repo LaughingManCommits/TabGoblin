@@ -7,14 +7,13 @@
 // Unlike run.mjs this cannot look into the editor's model; it checks that the page shows the
 // text afterwards. Pages change and may be unreachable: treat a failure here as a lead, not a verdict.
 
-import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
-import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
 import { McpClient } from '../mcp-client.mjs';
+import { chromeWithExtensions, freePort, installExtension, lookAt, openPopup, pairingToken, sleep } from '../support.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const JAR = resolve(HERE, '../../java-server/target/tabgoblin.jar');
@@ -36,47 +35,20 @@ const PAGES = [
 const urls = process.argv.slice(2).length ? process.argv.slice(2) : PAGES;
 const MARK = 'TabGoblin was here 4711';
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-async function until(fn, what, timeoutMs = 15000) {
-  const deadline = Date.now() + timeoutMs;
-  for (;;) {
-    const value = await fn();
-    if (value) return value;
-    if (Date.now() > deadline) throw new Error(`timed out waiting for ${what}`);
-    await sleep(100);
-  }
-}
-const freePort = () => new Promise((done) => {
-  const s = createServer();
-  s.listen(0, '127.0.0.1', () => {
-    const { port } = s.address();
-    s.close(() => done(port));
-  });
-});
 
 const work = mkdtempSync(join(tmpdir(), 'tabgoblin-editors-live-'));
 const wsPort = await freePort();
 const serverArgs = ['-jar', JAR, '--port', String(wsPort), '--token-file', join(work, 'pairing-token')];
-const token = /Pairing token:\s*(\S+)/.exec(execFileSync('java', [...serverArgs, '--show-token'], { encoding: 'utf8' }))?.[1];
+const token = pairingToken(serverArgs);
 const agent = new McpClient('java', serverArgs, 'editor-live');
 let browser;
 const rows = [];
 
 try {
   await agent.initialize();
-  browser = await puppeteer.launch({
-    ...(process.env.TABGOBLIN_CHROME ? { executablePath: process.env.TABGOBLIN_CHROME } : { channel: 'chrome' }),
-    headless: !process.env.HEADED,
-    pipe: true,
-    enableExtensions: true,
-    userDataDir: join(work, 'profile'),
-    defaultViewport: null,
-    args: ['--no-first-run', '--no-default-browser-check', '--window-size=1280,900'],
-  });
-  const extensionId = await browser.installExtension(EXTENSION);
-  const extension = (await browser.extensions()).get(extensionId);
+  browser = await puppeteer.launch(chromeWithExtensions(work));
+  const { extension } = await installExtension(browser, EXTENSION);
   const page = (await browser.pages())[0] ?? await browser.newPage();
-  const findPopup = async () => (await extension.pages()).find((p) => p.url().includes('popup.html'));
 
   let paired = false;
   for (const url of urls) {
@@ -85,19 +57,10 @@ try {
     try {
       await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
       await sleep(2500);
-      const open = await findPopup();
-      if (open) {
-        await open.close();
-        await until(async () => !(await findPopup()), 'the popup to close');
-      }
-      await page.bringToFront();
-      await extension.triggerAction(page);
-      const popup = await until(findPopup, 'the popup');
-      await popup.waitForSelector('#connection');
+      const popup = await openPopup(extension, page, { fresh: true });
       if (!paired) {
         await popup.type('#token', token);
-        // The popup has no port: the lab's server is on a port of its own, which goes into the extension's storage.
-        await (await until(async () => (await extension.workers())[0], 'the extension service worker')).evaluate((p) => chrome.storage.local.set({ port: p }), wsPort);
+        await lookAt(extension, wsPort);
         await popup.click('#pair');
         await popup.waitForFunction(() => document.getElementById('connection').textContent.includes('agent connected'));
         paired = true;
