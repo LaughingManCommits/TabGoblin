@@ -240,9 +240,13 @@ export const WORKSPACE_NAME_MAX = 40;
  */
 export function workspaceName(value: unknown): string | null {
   if (typeof value !== 'string') return null;
+  return oneLine(value).slice(0, WORKSPACE_NAME_MAX).trim() || null;
+}
+
+/** Text as one line: control characters become blanks, and blanks are folded into one and trimmed. */
+function oneLine(value: string): string {
   // eslint-disable-next-line no-control-regex
-  const name = value.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, WORKSPACE_NAME_MAX).trim();
-  return name || null;
+  return value.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
 /** The workspaces among these sessions, by name, each with its sessions' ids. Sessions without one are not listed. */
@@ -288,8 +292,7 @@ export function requestKey(request: Pick<AccessRequest, 'clientId' | 'kind' | 'o
 /** An agent's reason as it is shown: one line, cut short. */
 export function requestReason(value: unknown): string {
   if (typeof value !== 'string') return '';
-  // eslint-disable-next-line no-control-regex
-  return value.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, REQUEST_REASON_MAX);
+  return oneLine(value).slice(0, REQUEST_REASON_MAX);
 }
 
 /**

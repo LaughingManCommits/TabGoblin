@@ -3,6 +3,7 @@ package tabgoblin;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static tabgoblin.TestSupport.await;
 
 import java.io.ByteArrayOutputStream;
 import java.io.PipedInputStream;
@@ -61,13 +62,6 @@ class CommandsTest {
 
     private List<JsonNode> said() {
         return from.toString(StandardCharsets.UTF_8).lines().filter(line -> !line.isBlank()).map(JSON::readTree).toList();
-    }
-
-    private static void await(java.util.function.BooleanSupplier condition, String what) throws InterruptedException {
-        for (int i = 0; i < 250 && !condition.getAsBoolean(); i++) {
-            Thread.sleep(20);
-        }
-        assertTrue(condition.getAsBoolean(), "not reached in time: " + what);
     }
 
     @Test

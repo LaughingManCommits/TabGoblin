@@ -5,11 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static tabgoblin.TestSupport.freePort;
 
-import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.util.ArrayList;
 import java.util.List;
@@ -31,16 +30,6 @@ class PortsTest {
         for (AutoCloseable one : open) {
             one.close();
         }
-    }
-
-    private static int freePort() throws IOException {
-        try (ServerSocket any = new ServerSocket(0, 1, loopback())) {
-            return any.getLocalPort();
-        }
-    }
-
-    private static InetAddress loopback() throws IOException {
-        return InetAddress.getByAddress(new byte[] {127, 0, 0, 1});
     }
 
     private static Agent.Settings settings(int port) {
@@ -84,7 +73,7 @@ class PortsTest {
         assertTrue(Ports.usable(port), "free");
         // Room for the connections that ask whether it answers: nobody takes them here, and Windows
         // refuses a further one once the queue is full.
-        ServerSocket held = new ServerSocket(port, 10, loopback());
+        ServerSocket held = new ServerSocket(port, 10, Ports.loopback());
         open.add(held);
         // Taken by a program that answers: closing it helps, or it is the server to join; another port does not.
         assertTrue(Ports.usable(port), "held by a program");

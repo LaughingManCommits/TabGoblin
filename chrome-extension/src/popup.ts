@@ -3,7 +3,7 @@
 // only shows state and sends requests.
 
 import { agentsSummary, disconnectCost, sessionsSummary, settingsSummary } from './panels.ts';
-import { blockedBy, hostOf, offeredHere, type Limits } from './policy.ts';
+import { blockedBy, hostOf, offeredHere, originOf, type Limits } from './policy.ts';
 
 type Mode = 'read' | 'explore' | 'write';
 
@@ -100,15 +100,6 @@ let currentTab: { id: number; origin: string | null } | null = null;
 let showSettings = false;
 /** What the dynamic lists were last built from, so open dropdowns are not rebuilt under the user. */
 const rendered: Record<string, string> = {};
-
-function originOf(url: string | undefined): string | null {
-  try {
-    const u = new URL(url ?? '');
-    return u.protocol === 'http:' || u.protocol === 'https:' ? u.origin : null;
-  } catch {
-    return null;
-  }
-}
 
 /** https://example.com -> example.com; the scheme is shown only when it is not https. */
 function displayOrigin(origin: string): string {

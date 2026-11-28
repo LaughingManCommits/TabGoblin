@@ -55,6 +55,11 @@ Other scripts in `e2e/`:
 | `HEADED=1 node screenshots.mjs` | Regenerates the pictures of the popup and of the notice in `docs/images`, and `docs/examples` |
 | `node notice-pictures.mjs` | Pictures the notice in the page in every state, drawn by `notice.ts` in a plain page, to look at |
 
+What these scripts and the editor lab share is in `e2e/support.mjs`: waiting for a condition, a
+free port, the pairing token, the options for a Chrome that takes the extension, installing it,
+its worker, telling it a port, and opening its popup. `npm test` runs its test,
+`support.test.mjs`, before the suite.
+
 ### About the diagrams
 
 Six diagrams are SVG files in `docs/assets/diagrams/`. Each is one file that carries its own
@@ -231,6 +236,13 @@ Run them by hand with `node demo-site/server.mjs`.
   state as it is, not from what was true when something last changed: the badge says `ON` only
   while an agent that may act is connected, and a server is called connected only while it
   answers.
+- **What two places need is written once.** It goes where the parts that use it can both reach it
+  without depending on more than they did: the DOM helpers in `snapshot.ts`, the server's
+  background threads in `Daemons`, a lockout in `Lockout`, a file only its owner may read in
+  `OwnerOnly`, what the Java tests share in `TestSupport`, what the end-to-end scripts share in
+  `e2e/support.mjs`. Code that only looks alike stays apart where it means different things: the
+  two halves of the protocol, the rules the server and the extension each enforce, and the
+  product's name in the server's MCP name, the agents' setup lines and the skill's folder.
 - **Nothing personal in the repository.** No home directory, no mail address outside the example
   domains, no link to an agent's session, in a file or in a commit message. A path in an example
   is written with a placeholder (`<folder>`). A check keeps the files so
@@ -304,7 +316,7 @@ where it does not.
 |---|---|
 | Architecture, components, transport or protocol | [Architecture](architecture.md) with its diagrams, the [protocol reference](#protocol-reference), the [security model](security-model.md), the [corporate assessment](corporate-assessment.md) |
 | Authentication, authorization, permissions or policy | Security model, corporate assessment, architecture, [developer guide](developer-guide.md), [README](../README.md) |
-| Tools, their arguments, answers or errors | [Tool reference](tool-reference.md), [CLI guide](cli.md), the server instructions in `McpMain.java`, the examples in `docs/examples`, the six [skills](../skills/README.md) |
+| Tools, their arguments, answers or errors | [Tool reference](tool-reference.md), [CLI guide](cli.md), the server instructions in `java-server/src/main/resources/tabgoblin/instructions.md`, the examples in `docs/examples`, the six [skills](../skills/README.md) |
 | Installation, configuration or startup | [Installation](installation.md), README, developer guide, CLI guide, the skills |
 | The popup, the window, the notice, or how the user is asked | The pictures, the developer guide, the README, the flows that show the interaction (architecture, installation) |
 | Dependencies, the build or a release | This page, installation, [CONTRIBUTING](../CONTRIBUTING.md), the [runbook](agents/runbook.md) |
@@ -603,10 +615,26 @@ is WP-12.
 1. Add the action to `ACTIONS` and its minimum access level to `REQUIRED` in `policy.ts`.
 2. Implement the page operation in `interact.ts` (or a new pure module) and route it in `content.ts`.
 3. Route the action in `runCommand` in `background.ts`.
-4. Add the tool in `BrowserService.java` (argument validation) and `McpMain.java` (definition).
-   The command line has it from there by itself: its commands and their arguments are the
-   tools' definitions (`Cli.java`).
+4. Add the tool in `BrowserService.java` (argument validation) and in `java-server/src/main/resources/tabgoblin/tools.json`
+   (its definition). The command line has it from there by itself: its commands and their
+   arguments are the tools' definitions (`Cli.java`).
 5. Test at each level: rule, DOM, routing, end to end.
+
+What an agent is told before its first call is in two files of the jar, beside `ToolDefs.java`,
+which reads them once and gives both interfaces the same text:
+
+- `tools.json` describes each tool: its name, title, whether it only reads, whether its result
+  is an object, whether it takes the shared `session` argument, its description, and its own
+  arguments as JSON Schema. `sessionArgument` and `outputSchema` are written once there for every
+  tool that takes them. A key the file does not know, an argument without a type and a
+  description, or a required argument the tool does not have stops the server at its start, with
+  what is wrong (`ToolDefsTest`).
+- `instructions.md` is what the MCP server gives as its instructions and the command line as
+  `instructions` in its tool list. Comments are left out, the lines of a paragraph are joined
+  with a space, and each paragraph is sent as one line, so the file is wrapped like any page.
+
+A change to either file changes what agents read: it is a change of the public contract, as a
+change of a tool's result text is.
 
 ## Protocol reference
 

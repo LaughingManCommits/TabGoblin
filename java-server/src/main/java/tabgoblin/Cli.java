@@ -151,7 +151,7 @@ final class Cli {
         all.put("name", "TabGoblin");
         all.put("version", McpMain.version());
         all.put("usage", "tabgoblin <command> --agent <name> [--<argument> <value> ...] [--args <json object>]");
-        all.put("instructions", McpMain.INSTRUCTIONS);
+        all.put("instructions", ToolDefs.INSTRUCTIONS);
         ArrayNode list = all.putArray("tools");
         for (ToolDefs.Tool tool : tools()) {
             ObjectNode one = list.addObject();
@@ -492,9 +492,7 @@ final class Cli {
                     EXIT_NO_SERVER);
         }
         CompletableFuture<Link.End> ended = new CompletableFuture<>();
-        Thread passing = new Thread(() -> ended.complete(link.run()), "tabgoblin-cli-link");
-        passing.setDaemon(true);
-        passing.start();
+        Daemons.start("tabgoblin-cli-link", () -> ended.complete(link.run()));
         try {
             // The one message of this command, in the command line's own words: no MCP is spoken for it.
             ObjectNode call = JSON.createObjectNode().put("type", Commands.CALL).put("tool", tool);

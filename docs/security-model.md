@@ -104,7 +104,7 @@ The path is the same for a CLI command and an MCP call from the first box on.
 An agent reaches TabGoblin by running CLI commands or by calling MCP tools. The two are
 interfaces to the same server, and no control depends on which one is used. They stand side by
 side over one core and neither is built on the other: the tools are defined once, in no
-protocol's terms (`ToolDefs`), and a command goes from the terminal to the server and through it
+protocol's terms (`tools.json`, read by `ToolDefs`), and a command goes from the terminal to the server and through it
 to the browser without any MCP being spoken or run (`Cli`, `Link`, `Hub`, `Commands`,
 `BrowserService`). A test holds those classes to importing nothing of the MCP library
 (`SeparationTest`), which is what a user shows to an organisation that forbids the protocol.

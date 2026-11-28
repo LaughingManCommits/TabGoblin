@@ -3,6 +3,35 @@
 Newest first. One entry per session that verified something. Not part of the startup read.
 When this passes about ten entries, fold the oldest into one summary line.
 
+## 2026-11-28, `266f601` and the commit after it on `ccr-ac9e87da-yvycz1`: what an agent is told, in two files of the jar
+
+Linux, Java 25, Chromium 1243 headless with `--no-sandbox` through a wrapper outside the tree.
+Before the move, the jar of `2c16e19` was asked by a script outside the tree for everything both
+interfaces tell a model: `tools`, `tools --json`, `--help` of each of the fourteen commands,
+and the MCP handshake's instructions and `tools/list`. After each of the two commits the new
+jar was asked the same, and all of it was identical: instructions, descriptions, schemas,
+output schemas, titles and flags. `mvn verify` after the second: 255 unit tests (seven of
+`ToolDefsTest` new; 20 `PanelTest` skipped, no display) and the eight conformance tests. The
+end-to-end suite passed 110 of 110, its unit tests 12. Links (363), drift, personal content
+and whitespace checks passed. Not run: the extension's tests and the editor lab, since nothing
+of the extension or of a tool's text changed; Windows, where a checkout may end lines
+differently, which the loader is tested to ignore but which was not seen there.
+
+## 2026-11-28, working tree from `b444c35` on `ccr-ac9e87da-yvycz1`: repeated code written once
+
+Linux, Java 25, Chromium 1243 headless with `--no-sandbox` through a wrapper outside the tree.
+Before the change: `mvn package` 245 unit tests (20 `PanelTest` skipped, no display), the
+extension's `npm run check` 219. After it: `mvn verify` 248 unit tests (the three new of
+`LockoutTest`; 20 skipped) and the eight conformance tests; `npm run check` 219; the e2e unit
+tests 12, the five new of `support.test.mjs` among them. The end-to-end suite failed 7 of 110
+in its first run: the step on requests for access timed out waiting for the popup, and the
+security-policy step after it left its policy in force, which failed the command line's
+steps. The extension had been rebuilt while that run went on. The rerun on the final tree
+passed 110 of 110. The editor lab: 222 of 225 in front and 220 of 225 in the background, as
+in the editors page, with no `SILENT`. Links (361), drift and personal content checks passed.
+Not run: `live.mjs`, `agent.mjs`, `screenshots.mjs` and `notice-pictures.mjs`, which now take
+their helpers from `e2e/support.mjs`; Windows.
+
 ## 2026-11-28, working tree from `98815c8` on `claude/brave-cray-om9bhd`: the notice says a request for a site
 
 Linux, Java 25, Chromium 1243 headless with `--no-sandbox`. The end-to-end suite passed 110 of
@@ -369,282 +398,39 @@ In the same Linux container (OpenJDK 25.0.5, Chromium 1243 through the `--no-san
 
 In a Linux container, with OpenJDK 25.0.5 and Chromium 1243 (started with `--no-sandbox` through a wrapper, since the container runs as root). Passed: the extension's check, 214 tests, among them the slow-site case of `navigate`, now driven by Chrome's events, with a load over in one moment and a move from `/later#part` to `/later`; Maven's package, 221 server tests, with `PanelTest` skipped for want of a display, then `PanelTest`'s 19 under `xvfb-run` with the JDK that has its window libraries; and the end-to-end suite, 110 of 110. The real window opened by a probe (not in the repository) on a virtual screen 600 high, without a window manager: 552 high, where it was made 560 before; on a screen 1024 high it opens 824 high with a lowest height of 560; and whether it is on the screen followed hiding, showing again and putting it away. The twenty pictures of the panel drawn the next day under `xvfb-run` and looked at: the header and the Control card are whole in each, `outside scope` ends the refused calls' lines, and the first is `docs/images/server-panel.png` now. Drawn with this system's font (Inter), wider than the Windows one of the picture before: the client id in the header is cut to `c-7240d…`, and a long log line goes on a second row. Not run: a `navigate` that runs out its 20 seconds (no case for it, it would take that long); the window in a system's frame with a title bar, Windows, macOS; the window's tooltip by hand; `mvn verify`.
 
-## 2026-11-25, working tree from `52143a5`: panel controls, CLI skills and MCP test-client exit handling
-
-On Windows with JDK 21, the four focused server suites passed 67 tests. Maven packaged the final jar in a copy with all 218 server tests passing and none skipped. The panel test copied a custom first port with no agents present using a test clipboard. The 19 panel pictures were rendered and inspected. Documentation links and the personal-information checks passed. The extension and browser end-to-end suites were not run.
-
-With collapsible sections added, the focused suites passed 68 tests. On Windows, Maven packaged the jar with 219 tests passing and none skipped. The JavaFX test folded each section, refreshed the view and reopened it. All 19 panel pictures were inspected and the guide picture was refreshed. Other platforms and the browser suites were not exercised for this change.
-
-The three CLI skills now carry the custom first port through browser commands and include a failed-build investigation. All 9 SkillsTest checks passed, followed by all 219 server tests during packaging. Each CLI skill in the built jar matched its source byte for byte. Documentation link and personal-information checks passed. The browser suites were not rerun for the skill edits.
-
-The MCP test client's three child-process regression tests failed against the previous client and passed with the fix. The Windows Chrome end-to-end suite passed 109 of 109, including cancellation, agent restart and session recovery, with server diagnostics enabled. The extension type-check, all 213 tests and the build passed. The original intermittent popup timeout did not occur in this run. The Java server suite was not repeated for these harness edits.
-
-After moving the first-port control to the header, 68 focused tests and all 219 server tests passed on Windows. The header copy test covered a custom port before connection. The 19 panel renders were inspected and the guide picture refreshed. Browser suites were not rerun for this display change.
-
-After a review of the branch, on `smoke-tests` from `8f47982`: the MCP test client settles what waits when the child's output is closed, not at its exit, leaves a failed write to that, and a call that a step has not awaited yet fails there and not the run. Its 6 tests passed, three of them new. The panel's factories for a list of agents name the link port they take, and the tests that gave them an agent's port give the link port and assert the first port. On Windows with JDK 21, `mvn test` in the tree passed 219 server tests with none skipped. The personal-information check passed. Not run: the browser end-to-end suite, which uses this client, and a build of the jar.
-
-The command line by hand, the same day, on Windows 11 with JDK 21: the jar of the tree, the owner's server on a port given with `--port`, the owner's Chrome with the real extension, and a tab on a public site that the owner authorized with Explore for an agent of the command line. Passed: `tools`, `tools --json` (14 tools), `--help` of a command; `status`, `request-access`, `snapshot`, `extract` with `--outline` and with `--find`, `scroll`, `screenshot --out` (the picture opened and looked at), `wait-for`, `hover`, a click on a link by the tool's own name with `--session`, `press-key`, `navigate --history back`, `collect` with `--args-file`, `extract` with `--args -` and the name from `BCMCP_AGENT`. Refused as they should be: no `--agent`, an unknown argument and a missing one (exit 2); `fill` and Enter under Explore, another origin, a stale ref, an unknown session, a wait that ran out (exit 1). Every answer was one line of JSON. **One fault:** `navigate --url` to another page of that site answered `no-change` with the address before and `redirected: true`, twice of three times, while the tab had gone where it was sent. Not tried: Write, `submit`, exit codes 3 and 4, `tabgoblin.cmd`, and an agent with the skill.
-
-The end-to-end suite then passed with the changed test client, 109 of 109, in Chrome on Windows against the tree's jar. After the mend of `navigate` (a load that has to come is waited for, where the tab was taken to have stayed after a second and a half): the extension's check passed, 214 tests with the type-check and the build, one test new, a site that answers after two seconds; and the suite passed 110 of 110, one step new, a demo page that is sent after two and a half seconds. Links and the personal-information check passed. Not done: the new step run against the code before the mend; the mend seen on the public site where the fault was found, which needs the owner's Chrome to load the extension again; and an address that gives no page, which now answers after 20 seconds.
-
-Seen on that site after the owner loaded the extension again: `navigate --url` to two other pages answered `new-document` with the new address, one of them after 2.6 seconds, where it had said `no-change`. The address the tab was already at still answered `no-change` after a second and a half: asked for again it is loaded again, and that was not waited for. Mended as well, with a case in the unit test; the extension's check passed, 214 tests. That last mend has not been seen on the site. The suite passed with it, 110 of 110.
-
-Whose a tab is, said to the user, after the owner found that a tab given to *Any agent* was closed to the agent of the command line once another agent had used it: the popup's row reads `Owner: <agent>`, or that the tab has no owner yet, and in the server's window a tab's row has `owner: <agent>` where several agents are connected. No tool's text changed. The server's 219 tests and the extension's 214 passed. The window's 19 pictures were drawn and the one with two agents looked at; the 13 pictures of the documentation were made anew with a visible Chrome and each opened. The end-to-end suite then passed with the popup's new words, 110 of 110.
-
-At `3f162a7`, with the owner's Chrome and the extension loaded again: `navigate --url` on the public site, two addresses each asked for twice and a third once, answered `new-document` with the right address all five times, in 2.0 to 3.4 seconds each. The address the tab was already at is among them. A run a few minutes before, on the extension as it was loaded before, still said `no-change` for that case. The owner saw the popup's row name its owner.
-
-The failed-build section added to the three MCP skills, and `SkillsTest` narrowed to `--agent` and `--port`: its 9 tests passed, and the server's 219 with none skipped. The skills in the jar were not compared, since no jar was built.
-
-The review's last three findings: a folded Log card (three steps more in the window's test of a held log), the test client and an `error` event of a process that runs (one test more, which failed against the client as it was; 7 pass), and an agent's port shown again. The server's 219 tests passed, and the end-to-end suite passed with the changed client, 110 of 110, before the port was put back. The port was first put in the header, where it cut the agent's id short in the picture; it is at the end of the connection line now. The window's 19 pictures were drawn anew, 12 of them opened, and the documentation's picture replaced.
-
-The chip under the title renamed from *First port* to **Port**, and the one agent's own port shown only where it differs: the server's 219 tests passed, the pictures were drawn anew, the connected one opened and made the documentation's picture.
-
-The window's wording and its log after the critical review: the server's 219 tests passed after eight of them were brought to the new words, with cases added for a call's short line and for the hint while the extension is waited for. The 19 pictures were drawn anew and four opened: connected (four calls' lines where there was part of one), waiting (the hint), without a port (three lines), and two agents, where the window still scrolls and the Log has two rows. No jar was built and the real window was not seen.
-
-The window's behaviour, read from its own controls by a program in the session's scratch folder: 14 controls, 13 of them reached by Tab in the order shown and the port chip not; Space and Enter both pressed a card's heading and a button; no label cut short; contrasts computed from the stylesheet's colours, 6.3 to 14.3 for text, 1.4 and 1.5 for a switch that is off and a card's edge. After the mend the chip is reached and pressed by the keyboard, with steps for it in the window's test; the server's 219 tests passed and the pictures were drawn anew.
-
-The window's theme, height and place, on JavaFX 23.0.2: the server's 220 tests passed, one new; `mvn verify` built the jar in the tree, with no server running from it, and the conformance check passed its 8 on that jar. Twenty pictures were drawn and three opened: connected, two agents (no second scroll bar, three rows of the log) and the light one. The real window was opened as the server opens it, on Windows 11 with a system set to dark: a see-through window, the dark colours, the pointer for the lower edge and a drag by it from 868 to 748, a drag elsewhere that changed nothing, the place kept and read back, and a place off every screen refused; what Java's preferences held before was put back. JavaFX 23 named no key about motion on this system, so the window was not seen to keep still. Read from Maven Central the same day: JavaFX 23 is compiled for Java 21, 24 for 22, 25 for 23, 26 for 24 and 27 for 25.
-
-End to end against that jar: 93 of 110 twice, the first failure each time the wait "the session to keep its disconnected owner while the unkeyed agent is connected" after 30 seconds, and the 16 steps after it for want of the agent that step starts again. The wait asked for a text the popup shows only until it knows the second agent's name; made to take the owner's name with or without its id, the suite passed 110 of 110, once. The five runs earlier in the day were on the jar of 18:19 and passed with the wait as it was.
-
-Java 25 and JavaFX 27.0.1.1, on Windows 11 with a JDK 25: `mvn verify` passed the server's 220 tests and the 8 of the conformance check, and made a jar of 19.2 MB. That jar listed its commands on Java 25 and on Java 27, and on Java 21 it stopped with `UnsupportedClassVersionError`. The real window, opened as the server opens it: JavaFX said that less motion is not asked for here, which JavaFX 23 could not say; the theme, the lower edge and the kept place as before. Twenty pictures drawn, the connected one opened and the same as on JavaFX 23. The download for Windows was made with that JDK (50 MB; its runtime now has `java.prefs`, which the kept place needs), unpacked into a folder with a space in its name, and its command listed the tools and printed its help on the runtime inside. End to end on Java 25 against that jar: 110 of 110. Links and the personal-information check passed. Not run: the two workflows, which run on GitHub only and now ask for Java 25; the downloads for Linux and macOS; the extension's own suite, which this did not touch.
-
-The window with the system's frame around its own header (`StageStyle.EXTENDED`), on Windows 11 with Java 25: the server's 221 tests passed, one new for the header's two buttons. Opened as the server opens it, the window said: style EXTENDED, resizable, 416 wide and no wider or narrower, 560 at the lowest; no room taken by buttons of the system's; the header's two taken for ICONIFY and CLOSE; asked to fill the screen, it stayed as it was; made 120 lower, its body followed; a close request hid it, and `Panel.raise` showed it again. Twenty pictures drawn, the connected and the light one opened: the header with its two buttons, the body unchanged. The owner looked at a try of it in the dark and the light theme before it was built in.
-
-The window's controls after that, in the real window with the real pointer (commands taken into a list, the port into a clipboard of the check's own): the port chip copied and left the window where it was; minimize and close, by the pointer and by Space; a card's heading folded and opened; a tab's row chosen; the switch, Copy and Edit each sent their command; Kill and Stop each armed at the first press and sent theirs at the second. On a real server started from the jar of 20:42 in a console of its own, with a port and a token file of its own: Stop pressed twice through the accessibility interface ended the process, and so did Kill. Not shown by the session: a drag by the header, which the owner then did by hand in the window of a server started with Java 27, with a click on the port and a change of the height.
-
-## 2026-11-25, on `ccr-6350ba03-tntbzp` from `cf9bbca`: a last review of the documentation, and the reference renamed
-
-Narrow in scope. The reference is `docs/tool-reference.md`; the old name is a pointer.
-
-| Command | Result |
-|---|---|
-| `mvn -q test -Dtest='SkillsTest,ToolReferenceTest'` in `java-server` | 11 tests pass, reading the reference by its new name |
-| `node docs/agents/check-links.mjs`, `node docs/agents/check-personal.mjs` | Pass |
-| Every `tabgoblin` command line of the documentation, given to the built jar with `--help` | 22 understood. The one that was not is a message of a diagram, with a remark in brackets behind the command |
-| Every option the documentation gives the program itself (`--setup`, `--mode`, …) | Each is one that `McpMain.Options` reads |
-| `node docs/assets/diagrams/build.mjs` | Writes the four files as they are committed: no difference |
-
-The four SVG diagrams were shown in the container's Chromium at the width of GitHub's text
-column, on GitHub's white and on its dark ground with the system set to match, and all eight
-pictures were opened: nothing is cut off, no label is crossed by a line, and the text is
-readable in both. Not seen on GitHub itself, nor in IntelliJ.
-
-Not run: the rest of the server's tests, the extension's, the end-to-end suite. No source of
-the product was changed; two tests had the reference's path changed.
-
-## 2026-11-25, on `ccr-6350ba03-tntbzp` from `402aaf8`: WP-30, the documentation for two interfaces
-
-Documentation only. Every command and option that the new and the changed pages name was
-checked against the built jar or against the source: `tools`, `tools --json` and its fields,
-`click --help`, the exit codes, the 150 and 95 seconds, the ten minutes and their variable,
-`--setup` and `--install-skill` with `--mode cli`, and what an MCP agent gets when its name is
-kept for the CLI (`Hub.identify`).
-
-| Command | Result |
-|---|---|
-| `node docs/agents/check-links.mjs` | All links resolve, the new page's among them |
-| `node docs/agents/check-personal.mjs` | Nothing personal found |
-| `mvn -q test -Dtest='SkillsTest,ToolReferenceTest,McpMainTest,SetupTest'` in `java-server` | Pass: the two that read the tool reference still find every tool, argument and code in it |
-
-A last review the same day, documentation only again. Every `tabgoblin` command line that the
-documentation shows, 24 of them, was given to the built jar with `--help` behind it, which
-reads the arguments against the tools' schemas and sends nothing: all were understood. What
-the pages say about approvals was held against `needsAsking` and `askUnder` in `policy.ts`,
-and three statements were found to say more than the code does; they are in WP-30's entry.
-The two checks passed again.
-
-The diagrams, the same day: all twelve Mermaid diagrams of the Markdown files were drawn with
-Mermaid 11 in the container's Chromium, each on a light and on a dark ground, 24 pictures, none
-failed; five were opened and looked at (the README's, the architecture's components on dark,
-the security model's, the corporate assessment's, the CLI's). The first drawing of the
-components had a label cut by a box and was made simpler. The pictures were not kept. Not
-seen: the same diagrams as GitHub draws them, whose Mermaid may be of another version.
-
-The four SVG diagrams, the same day: each was drawn by `node docs/assets/diagrams/build.mjs`,
-shown as an image in the container's Chromium on a white and on a dark ground, and looked at,
-both variants of the overview and one or both of the others. Three rounds: labels that ran
-out of their boxes, a popup drawn outside the extension it belongs to, and a legend cut off
-at the lower edge were mended. Every file a page names exists. Not seen on GitHub.
-
-Every diagram looked at, the same day, on the owner's word to look with a critical eye, after
-a semicolon in a label had drawn three stray states that no earlier look had caught: the four
-SVG files on a light and a dark ground and all eight Mermaid diagrams. Found and mended: two
-container labels crossed by a connector; the coding agent and the result drawn outside the
-box that stands for the one account they run in; a dashed border on a check that is no
-boundary; four Mermaid notes and labels longer than their place. Left as it is: the session's
-state diagram, whose labels lie on its lines as Mermaid sets them.
-
-Not run: the rest of the server's tests, the extension's and the end-to-end suite, since no
-code was changed. Not seen: the changed pages and their two changed pictures as GitHub draws
-them. No picture was regenerated.
-
-## 2026-11-25, on `ccr-6350ba03-tntbzp`: WP-29, the tools as commands of a terminal
-
-In a session that ran in the cloud: a container on Linux with Java 21 and its own Chromium,
-which there starts only without its sandbox (a wrapper given as `BCMCP_CHROME`, outside the
-repository). The jar was first used by hand: `tools`, a wrong command line, and `status` twice
-under one name against a server the first command started, on the same port both times.
-
-| Command | Result |
-|---|---|
-| `mvn -f java-server/pom.xml verify` | 225 tests, 16 skipped for lack of a display, and the conformance check on the built jar. 14 are new in `CliTest`, 1 in `SetupTest`, 3 in `McpMainTest`, 3 in `SkillsTest`. No test that was there was changed |
-| `npm run check` in `chrome-extension` | Passes, with the type-check and the build. No source of the extension was changed |
-| `cd e2e && node run.mjs` | 109 passed, 0 failed. Six steps are new, the section "The command line": no MCP client takes part in what they run |
-| `node docs/agents/check-links.mjs`, `node docs/agents/check-personal.mjs` | Pass |
-
-The suite was run four times. The first two had faults of the new steps themselves (the
-popup's setting was left at "never" by the steps before, and a helper was called with the
-wrong words). The third failed in a step that was there before and that no command takes part
-in, "an agent whose server restarts gets its sessions back", on a wait in the popup, and the
-steps after it timed out on the agent that step had closed; it had passed in the two runs
-before with the same server, and passed in the fourth. Why it failed once was not found.
-
-Afterwards, on the owner's word, a skill of its own for the command line for each agent
-(`skills/cli`). The 225 tests above are with it. The built jar was then run against a home
-folder made for the purpose: `--setup codex --mode cli` put the skill for the command line
-there, with `agents/openai.yaml`; `--install-skill codex` put the one for MCP in its place, and
-`--install-skill codex --mode cli` the first again, each saying that it replaced. The
-end-to-end suite was not run again after that: no skill takes part in it, and the server's
-code changed only where a skill is installed. One test of `CliTest` failed once on the way, by
-a fault of its own: it took an agent that was just leaving for the new one.
-
-Then the skills' folder was split in two, `skills/mcp` and `skills/cli`: `mvn verify` again,
-226 tests with one new in `SkillsTest`, and the built jar installed the skill for MCP and the
-one for the command line into a home folder made for the purpose.
-
-Not run: Windows and macOS; `tabgoblin.cmd` and a download's launcher with a command; the
-editor lab; the workflows; the server's window with an agent of the command line in it; a real
-agent with the skill's new section. Not measured: how long a first command takes on a slow
-machine, beyond the ten seconds it waits for the extension.
-
-## 2026-11-24, on `late-navigation`: a link whose site changes the address late is waited for
-
-A smoke test with the real extension on `main` at `9229490`, with Explore, on a public site:
-`browser_collect` with `next` now returned both pages of a list of commits, 70 of them, in
-1.2 seconds, where it had returned one. Status with diagnostics, snapshot, extract with `find`
-and with `kind=tables`, a click on an expand control, hover and navigation worked; a click on
-a button and a navigation to another site were refused. Two things were off, and are mended
-here: the collection pressed the link to the next page twice for one page, since the page
-before changed a little by itself and that was taken for the next one; and `browser_click` on
-a link said `navigated: false` while the tab went on. Both for one reason: what follows a
-click was looked at once, a quarter of a second after it. After a click on a link the address
-now has up to two seconds to change.
-
-| Command | Result |
-|---|---|
-| `npm run check` in `chrome-extension`, in a copy | 213 tests, type-check and build. One is new: an address that changes 700 ms after the click, a control that shows and hides answering as quickly as before, and a link that leads nowhere. The worker's file takes about 20 seconds longer, for the tests that click a link that leads nowhere |
-| `cd e2e && node run.mjs`, in a copy | 103 passed, 0 failed. New in the step on collecting: a click on a link of the list that swaps its pages in late says the new address |
-| `node docs/agents/check-links.mjs`, `node docs/agents/check-personal.mjs` | Pass |
-
-Not run: the server's tests (no Java source changed) and the editor lab. Not seen: either
-mended point on the site where it was found, since the browser there ran the extension as it
-was built before. Not tried in the smoke test: `browser_request_access`, and the fallback
-ranges of WP-28, as the server there is started with `--port`.
-
-## 2026-11-24, on `port-copy-and-0.2.1`: a port in the server's window is copied by a click, and version 0.2.1
-
-Asked for by the owner. On Windows 11 with a display, in a copy of the tree.
-
-| Command | Result |
-|---|---|
-| `mvn -B -f java-server/pom.xml verify` | 196 tests, 0 skipped, and the 8 of the conformance check on the built jar, which holds the version to the build's. One is new, in `PanelTest`: a click on the port puts its number alone on a clipboard of the test's own, asks the server for nothing, and the label says so for a moment. Three of the window's tests named the line under the title as one label; it is two now |
-| `npm run check` in `chrome-extension` | 212 tests, type-check and build |
-| `cd e2e && node run.mjs` | 103 passed, 0 failed, on the second run. The first had 11 failures: the step in which an agent's server starts again waited 30 seconds in vain, and the steps after it failed with it. The same build passed when run again; the cause was not found |
-| `PanelPictures`, the pictures opened: one agent, and two agents | The port stands where it stood, in the line under the title and as an agent's chip; the foot says 0.2.1 |
-| `git grep -n "0\.2\.0" -- ":!*package-lock.json"` | Only what speaks of the first release: the backlog, the records, the installation guide, and the runbook's example of a tag |
-| `node docs/agents/check-links.mjs`, `node docs/agents/check-personal.mjs` | Pass |
-
-Not run: the editor lab. Not seen: the click in the real window on a desktop, on any system;
-what the pointer and the line under the port look like on hovering, which no picture shows.
-The port is not reached by the keyboard.
-
-## 2026-11-24, on `collect-late-page`: a list in pages that is swapped in late is collected whole
-
-Found in a smoke test with the real extension, with Explore, on a public site's list of commits:
-`browser_collect` with `next` came back after 312 ms with one page and "the last step showed
-nothing new", while the tab went on to the second page. The site fetches the next list first
-and changes the address and the list only then; a quarter of a second after the click the page
-still showed the one before. Mended: a page that still shows the one before is read again for
-up to three seconds, and once more when it has come to rest. The link is pressed once a page.
-
-| Command | Result |
-|---|---|
-| `npm run check` in `chrome-extension`, in a copy | 209 tests, type-check and build. One part of a test is new: a page that comes two readings late |
-| `cd e2e && node run.mjs`, in a copy | 103 passed, 0 failed. New in the step on collecting: `results.html?soft=1` swaps its list in 0.9 s after the click, and all twelve comments are collected once each. A first run had 12 failures, from a pattern mistyped in the new lines of the suite; the run after it is the one counted |
-| `node docs/agents/check-links.mjs`, `node docs/agents/check-personal.mjs` | Pass |
-
-The same smoke test, on `main` at `9030038` with Explore: status with diagnostics, snapshot
-(in view, with diff), extract with `find` as a pattern and with `kind=tables`, a click on an
-expand control, hover, scroll and navigation on the site worked; a click on a button and a
-navigation to another site were refused.
-
-Not run: the server's tests (no Java source changed) and the editor lab. Not seen: the mended
-collect on the site where the fault was found, since the browser there ran the extension as it
-was built before. Not mended: a plain click on such a link reports `navigated: false` for the
-same reason; a snapshot after it shows the new page.
-
-## 2026-11-24, on `wp-28-fallback-ports`: WP-28, a server where the system keeps the usual ports back
-
-The owner said to mend the fault on the backlog. In the session's container, on Linux.
-
-| Command | Result |
-|---|---|
-| `mvn -f java-server/pom.xml verify` | 203 tests with the conformance check's, 15 skipped (the window's, without a display). Nine are new: `PortsTest` (the user's own port is the only one; the first range that can be used is taken; a range that is free or that programs hold is not taken for one that is kept back; a server takes the next range and an agent's process finds it there; nothing changes where the first range is given out; no second server; no range, no server; what the status says) and one in `McpMainTest` (when a port counts as the user's own) |
-| `npm run check` in `chrome-extension` | 212 tests, with the type-check and the build. Three are new: which ranges are looked at, that the ranges are far apart, and that a first port the user set is the only range the worker tries |
-| `cd e2e && node run.mjs` | 103 passed, 0 failed. Its servers are started with `--port`, so it holds that a named port works as before and tries no fallback |
-| By hand, the built jar started as an agent's program starts it, without a port | The server listened on 47821 and the status named that port: nothing changed where the usual range is given out |
-| `node docs/agents/check-links.mjs`, `node docs/agents/check-personal.mjs` | all links resolve; nothing personal found |
-
-**Not run, and it is what the work is for: a machine whose system keeps the first range back.**
-None can be made in the container. The tests say "kept back" of a range by a function put in
-its place. Whether listening and connecting fail on Windows for a reserved port as
-`Ports.usable` takes them to is not seen. Not run either: the server's window; Windows and
-macOS at all; the extension in a browser against a server on the second range.
-
-Added the same day, from a second session on Windows 11 with a display, at `1dcbc2c`, in a
-copy: `mvn verify` failed in one of the new tests, `PortsTest`
-`aRangeThatIsFreeOrThatProgramsHoldIsNotTakenForOneTheSystemKeepsBack`, and so built no jar.
-A fault of the test, not of `Ports`: its held sockets queued one connection and took none, the
-first question whether a port answers filled that queue, and Windows refuses a further
-connection where Linux lets it wait. With a queue of ten: 195 tests, 0 skipped, and the 8 of
-the conformance check; `npm run check` 212; end to end 103 passed, 0 failed. The usual range
-is kept back on that machine, but its server is started with `--port`, so no fallback was seen
-there either. Not run: the editor lab.
-
-## 2026-11-24, on `claude/tabgoblin-security-features-ncxa9m`: the documentation rewritten
-
-Asked for by the owner: the documentation reviewed against the implementation and rewritten for
-developers and for a security review. No product code was changed; one test is new.
-
-| Command | Result |
-|---|---|
-| `cd e2e && node run.mjs`, at `70e3026`, before the rewrite | 103 passed, 0 failed. This is the run the entry below says was started after its commit |
-| `mvn -f java-server/pom.xml test` | 186 tests, 15 skipped (the window's tests, without a display). Two are new, `ToolReferenceTest`: every tool of the server has its heading in `docs/tool-reference.md` and no other tool has one, and every argument of a tool's schema is named in that tool's section |
-| `node docs/agents/check-links.mjs`, `node docs/agents/check-personal.mjs` | 245 links, all resolve; nothing personal found |
-| The nine diagrams of `README.md`, `docs/architecture.md` and `docs/corporate-assessment.md`, drawn with mermaid 11.4.1 in a headless browser | All nine are drawn. One did not parse at first, for a semicolon in a message, and was mended. Two were opened and looked at |
-
-Checked against the source, by two readings apart from the writing: every tool's arguments,
-defaults, bounds and error codes (the tool reference), and the numbers, names, options, file
-names, close codes, popup texts, CI jobs and release steps of the other pages. What was found
-wrong and is mended: protocol 2 in three places where it is 3; `auth_ok` without its version
-and `attach` without `agent` and `agentProof`; "there is no hover" in the README; four
-commands of the server's window where there are five, and 760 pixels where it is 824; sixteen
-pictures of the window where there are nineteen, and six tests that need a display where it
-is all of `PanelTest`; seven tools with an output schema where there are nine; tabs that come
-back "by its name"; `--list-agents` without the revoked names; `browser_wait_for`'s `gone`
-and a number of bounds missing from the tool reference; and that links to another origin are
-not clicked, also to another site of the same session.
-
-Not run: the extension's tests and the suite end to end after the rewrite, since no file they
-read was changed (`e2e/screenshots.mjs` writes into `docs/images` and `docs/examples`, which
-are where they were). Not checked: how GitHub draws the diagrams and the pages; the tool
-reference's example outputs against `docs/examples`; the measured numbers carried over from
-the earlier pages (sizes, the search measurement). `ToolReferenceTest` was not tried against
-a reference with an argument taken out.
-
 ## Earlier, in one line each
 
+- 2026-11-25, working tree from `52143a5` (the server's window, the CLI skills, the MCP test
+  client), mostly on Windows 11: the server's tests rose from 218 to 221 over the day, all
+  passing, with the 8 of the conformance check; the window's pictures were drawn anew and opened
+  and its controls tried in the real window; end to end 109 and 110 of 110 with the changed
+  client, and 93 of 110 twice on one wait that was then mended. Other systems were not run.
+- 2026-11-25, on `ccr-6350ba03-tntbzp` from `cf9bbca` (the tool reference renamed): `SkillsTest`
+  and `ToolReferenceTest` 11 tests, 22 command lines of the docs understood by the jar, the
+  four SVG diagrams unchanged and looked at. No product code changed.
+- 2026-11-25, on `ccr-6350ba03-tntbzp` from `402aaf8` (WP-30, documentation for two
+  interfaces): 24 command lines of the docs understood by the jar, the twelve Mermaid and four
+  SVG diagrams drawn and mended where labels were cut. No product code changed.
+- 2026-11-25, on `ccr-6350ba03-tntbzp` (WP-29, the tools as commands of a terminal), Linux:
+  server 225 tests and then 226, end to end 109 of 109 on the fourth run, the skills installed
+  into a made home folder. Windows, macOS and the editor lab were not run.
+- 2026-11-24, on `late-navigation` (a link whose site changes the address late is waited for):
+  extension 213 tests, end to end 103 of 103, links and personal checks passed. The server's
+  tests and the editor lab were not run; neither mend was seen on the site where it was found.
+- 2026-11-24, on `port-copy-and-0.2.1` (a port in the window is copied by a click; version
+  0.2.1), on Windows 11: server 196 tests and 8 conformance, extension 212, end to end 103 of
+  103 on the second run after an unexplained first run with 11 failures. The click was not
+  tried in the real window; the editor lab was not run.
+- 2026-11-24, on `collect-late-page` (a list swapped in late is collected whole): extension 209
+  tests, end to end 103 of 103. The server's tests and the editor lab were not run; the mend
+  was not seen on the site where the fault was found.
+- 2026-11-24, on `wp-28-fallback-ports` (WP-28, fallback ports): server 203 tests with the
+  conformance check, extension 212, end to end 103 of 103; later on Windows 11 a test fault in
+  `PortsTest` was mended (a queue of ten), then 195 and 8, 212, 103 of 103. No machine that
+  keeps the first range back was available, so the fallback itself was not seen.
+- 2026-11-24, on `claude/tabgoblin-security-features-ncxa9m` (the documentation rewritten):
+  end to end 103 of 103 before the rewrite, server 186 tests, links and personal checks, the
+  nine diagrams drawn. The extension's tests and end to end were not run after it.
 - 2026-11-24, `acc8167`: the in-page Answer button passed the extension suite (209), the initial end-to-end run (103), links and personal-content checks. Notice pictures were reviewed. The final post-commit end-to-end result and a live Windows click were not recorded.
 
 - 2026-11-24, Windows at `8b7656d` and Linux at `9b287f0`: Windows reserved the default port range. The panel explained the bind failure. Both server suites passed 184 tests, Linux also passed 8 conformance and 102 end-to-end checks. A live Windows smoke test covered Explore, submission confirmation and access refusals.

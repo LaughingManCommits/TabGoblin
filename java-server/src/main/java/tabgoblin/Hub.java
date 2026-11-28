@@ -7,13 +7,10 @@ import java.io.PipedInputStream;
 import java.io.PipedOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
-import java.util.ArrayDeque;
-import java.util.Deque;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -172,7 +169,7 @@ final class Hub implements ExtensionServer.Links {
     private final ExtensionServer server;
     private final ObjectMapper json = new ObjectMapper();
     private final List<Member> members = new CopyOnWriteArrayList<>();
-    private final Deque<Long> failedProofs = new ArrayDeque<>();
+    private final Lockout failedProofs = new Lockout(MAX_FAILED_PROOFS, LOCKOUT_MS);
     /** The ids of the agents that are here by a key: a key has one agent at a time. */
     private final Set<String> present = ConcurrentHashMap.newKeySet();
     /**
@@ -186,11 +183,7 @@ final class Hub implements ExtensionServer.Links {
     /** Said by {@link #identify} to a command whose key an agent holds that stays connected. */
     private static final AgentKeys.Identity IN_USE = new AgentKeys.Identity("", null, false, () -> false);
     private final BiConsumer<String, String> logTo = this::passOn;
-    private final ScheduledExecutorService timer = Executors.newSingleThreadScheduledExecutor(r -> {
-        Thread t = new Thread(r, "tabgoblin-hub-timer");
-        t.setDaemon(true);
-        return t;
-    });
+    private final ScheduledExecutorService timer = Daemons.timer("tabgoblin-hub-timer");
     private volatile boolean standing;
     private volatile boolean stopping;
     private volatile boolean closed;
@@ -329,7 +322,7 @@ final class Hub implements ExtensionServer.Links {
 
     @Override
     public void opened(WebSocket socket) {
-        if (lockedOut()) {
+        if (failedProofs.shut()) {
             Log.warn("link rejected reason=lockout");
             socket.close(CloseFrame.POLICY_VALIDATION, "lockout");
             return;
@@ -418,7 +411,7 @@ final class Hub implements ExtensionServer.Links {
                     && linkNonce.length() >= 16 && linkNonce.length() <= 128
                     && Pairing.constantTimeEquals(ask.path("proof").asString(""), Pairing.linkProof(current, conn.nonce, linkNonce));
             if (!proven) {
-                noteFailedProof();
+                failedProofs.failed();
                 Log.warn("link rejected reason=proof");
                 refuse(socket, "proof");
                 return;
@@ -466,7 +459,7 @@ final class Hub implements ExtensionServer.Links {
             }
             AgentKeys.Identity identity = identify(ask, conn.nonce, linkNonce, command);
             if (identity == null) {
-                noteFailedProof();
+                failedProofs.failed();
                 Log.warn("link rejected reason=agent_proof");
                 refuse(socket, "agent_proof");
                 return;
@@ -642,7 +635,7 @@ final class Hub implements ExtensionServer.Links {
         if (!conn.gone.compareAndSet(false, true)) {
             return;
         }
-        Thread ending = new Thread(() -> {
+        Daemons.start("tabgoblin-hub-command-left", () -> {
             closeTalk(conn);
             closeSocket(conn.socket);
             synchronized (commanded) {
@@ -651,9 +644,7 @@ final class Hub implements ExtensionServer.Links {
                     member.idleSince = System.currentTimeMillis();
                 }
             }
-        }, "tabgoblin-hub-command-left");
-        ending.setDaemon(true);
-        ending.start();
+        });
     }
 
     private static void closeTalk(Conn conn) {
@@ -697,28 +688,12 @@ final class Hub implements ExtensionServer.Links {
         }
     }
 
-    private synchronized void noteFailedProof() {
-        long now = System.currentTimeMillis();
-        failedProofs.addLast(now);
-        while (!failedProofs.isEmpty() && now - failedProofs.peekFirst() > LOCKOUT_MS) {
-            failedProofs.removeFirst();
-        }
-    }
-
-    private synchronized boolean lockedOut() {
-        long now = System.currentTimeMillis();
-        while (!failedProofs.isEmpty() && now - failedProofs.peekFirst() > LOCKOUT_MS) {
-            failedProofs.removeFirst();
-        }
-        return failedProofs.size() >= MAX_FAILED_PROOFS;
-    }
-
     /** An agent's input has ended: the agent is gone. Its part is ended in order, away from the thread that read the input. */
     private void left(Member member) {
         if (!member.gone.compareAndSet(false, true)) {
             return;
         }
-        Thread ending = new Thread(() -> {
+        Daemons.start("tabgoblin-hub-left", () -> {
             Agent agent = member.agent;
             if (agent != null) {
                 Log.of(agent.bridge().clientId()).info("agent left client=" + agent.bridge().clientId());
@@ -732,9 +707,7 @@ final class Hub implements ExtensionServer.Links {
             if (members.isEmpty()) {
                 emptySince = System.currentTimeMillis();
             }
-        }, "tabgoblin-hub-left");
-        ending.setDaemon(true);
-        ending.start();
+        });
     }
 
     /** Ends the server when its last agent has gone and none has come since, unless the user started it. */

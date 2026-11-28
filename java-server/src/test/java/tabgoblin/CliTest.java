@@ -7,6 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static tabgoblin.TestSupport.await;
+import static tabgoblin.TestSupport.freePort;
+import static tabgoblin.TestSupport.serving;
 
 import io.modelcontextprotocol.json.McpJsonDefaults;
 import io.modelcontextprotocol.spec.McpSchema;
@@ -66,40 +69,12 @@ class CliTest {
         hubs.forEach(Hub::drop);
     }
 
-    private static int freePorts() throws IOException {
-        for (int attempt = 0; attempt < 50; attempt++) {
-            int port = 20_000 + (int) (Math.random() * 30_000);
-            boolean free = true;
-            for (int i = 0; i <= 0 && free; i++) {
-                try (ServerSocket probe = new ServerSocket(port + i, 1, InetAddress.getByAddress(new byte[] {127, 0, 0, 1}))) {
-                    probe.setReuseAddress(true);
-                } catch (IOException e) {
-                    free = false;
-                }
-            }
-            if (free) {
-                return port;
-            }
-        }
-        throw new IOException("no free ports found");
-    }
-
     private Hub hub(Path agentKeys) throws IOException {
-        port = freePorts();
+        port = freePort();
         keys = agentKeys;
         Hub hub = Hub.open(new Agent.Settings(port, () -> TOKEN, FakeExtension.ORIGIN, () -> BlockedSites.Rule.NONE, agentKeys), true);
         hubs.add(hub);
-        Thread serving = new Thread(hub::serve, "test-hub");
-        serving.setDaemon(true);
-        serving.start();
-        return hub;
-    }
-
-    private static void await(java.util.function.BooleanSupplier condition, String what) throws InterruptedException {
-        for (int i = 0; i < 400 && !condition.getAsBoolean(); i++) {
-            Thread.sleep(20);
-        }
-        assertTrue(condition.getAsBoolean(), "not reached in time: " + what);
+        return serving(hub);
     }
 
     /** One command as a process would run it: its exit code, the one JSON object it printed, and what it said beside it. */
@@ -578,7 +553,7 @@ class CliTest {
 
     @Test
     void whereNoServerIsToBeHadNothingIsSentAndNoneStandsInForIt(@TempDir Path dir) throws Exception {
-        port = freePorts();
+        port = freePort();
         keys = dir;
         Ran ran = run("click", "--agent", "ide", "--ref", "1");
         assertEquals(Cli.EXIT_NO_SERVER, ran.exit(), ran.printed());

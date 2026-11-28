@@ -5,19 +5,11 @@ import { editorKind, fillEditor, fireKey, pressEditorKey, type FillResult } from
 import { scrollerOf, visibleText } from './extract.ts';
 import { looksLikeSearch, looksLikeSubmission, type ClickTarget, type KeyTarget } from './policy.ts';
 import {
-  DomError, accessibleName, checkedState, frameDocument, inViewport, isDisabled, isEditingHost, isScrollable, isSensitiveField, isVisible,
-  mainScroller, norm, roleOf, type PageState, type RefRegistry,
+  DomError, accessibleName, checkedState, frameDocument, inViewport, inputType, isDisabled, isEditingHost, isScrollable, isSensitiveField,
+  isVisible, mainScroller, norm, roleOf, viewOf, type PageState, type RefRegistry,
 } from './snapshot.ts';
 
 export type { FillResult };
-
-function viewOf(el: Element): Window & typeof globalThis {
-  return el.ownerDocument.defaultView as Window & typeof globalThis;
-}
-
-function inputType(el: Element): string {
-  return (el.getAttribute('type') || '').toLowerCase();
-}
 
 /** A GET form that is explicitly a search box: submitting it only reads. */
 function isSearchForm(form: HTMLFormElement): boolean {

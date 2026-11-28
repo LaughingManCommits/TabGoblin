@@ -2,6 +2,41 @@
 
 Last updated: 2026-11-28. Claims here go stale; check the date, then `git status` and `git log`.
 
+## What an agent is told, in two files of the jar, 2026-11-28
+
+On the same branch, after the consolidation, on the owner's word: what both interfaces give a
+model before its first call is no longer Java text. `instructions.md` holds the server's
+instructions, which the MCP entry point had and the command line reached into it for, and
+`tools.json` the fourteen tools' names, titles, flags, descriptions and arguments, with the
+shared session argument and the output schema written once. Both are in
+`java-server/src/main/resources/tabgoblin`; `ToolDefs` reads them and refuses a file out of
+form. Two commits: the instructions (`266f601`), then the tools. What both interfaces send was
+compared with the jar before the move, and is identical. The rules of the two files are in
+[development.md](../development.md#adding-a-tool). Checks are in the
+[validation log](validation-log.md).
+
+**Next:** the owner reviews both commits.
+
+## Repeated code written once, 2026-11-28
+
+On branch `ccr-ac9e87da-yvycz1` from `b444c35`, on the owner's word ("do a consolidation run"):
+code that was copied between files now has one home, and nothing an agent or a user sees has
+changed. In the server, `Daemons` makes its background threads and timers (eleven places),
+`Lockout` counts failed proofs for the pairing and for the links (two copies, with a test of
+its own), `OwnerOnly` sets a file or folder to its owner (four places), and the loopback
+address is `Ports.loopback` alone. The Java tests share `TestSupport` (waiting, a free port, a
+server's loop) instead of five and four copies. In the extension, `viewOf`, `inputType` and
+`hasEditContext` are in `snapshot.ts` only, the popup uses `originOf` of `policy.ts`, and the
+rules fold a line in one function. The end-to-end scripts and the editor lab share
+`e2e/support.mjs`, tested by `support.test.mjs`, which `npm test` there runs first.
+`screenshots.mjs` called `until` without defining it, and would have stopped at its first
+pairing; it now has it from the shared module, but was not run. The convention is in
+[development.md](../development.md#conventions). What was looked at and left apart, and why,
+is said there too. Checks are in the [validation log](validation-log.md).
+
+**Next:** the owner reviews the commit on `ccr-ac9e87da-yvycz1`. Not run: the two live scripts,
+the agent trial and the picture scripts, which share the new module.
+
 ## First tab for a known site, 2026-11-28
 
 Branch `request-first-tab-access`, commit `58eb73f` from `c4b8014`: all six skills and the CLI

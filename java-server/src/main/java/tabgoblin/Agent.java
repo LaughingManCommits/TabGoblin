@@ -112,7 +112,7 @@ final class Agent {
         StdinTap tap = new StdinTap(in, onInputEnd, service::noteClient, Log.of(bridge.clientId()));
         return McpServer.sync(new StdioServerTransportProvider(mapper, tap, out))
                 .serverInfo(McpMain.identity())
-                .instructions(McpMain.INSTRUCTIONS)
+                .instructions(ToolDefs.INSTRUCTIONS)
                 .capabilities(McpSchema.ServerCapabilities.builder().tools(false).build())
                 .tools(McpMain.toolSpecs(service, mapper, tap))
                 .build();

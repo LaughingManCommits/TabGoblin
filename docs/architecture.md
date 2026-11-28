@@ -47,7 +47,7 @@ puts into its prompts, including what it read through TabGoblin. TabGoblin contr
 
 An agent reaches TabGoblin as CLI commands or as MCP tools. Both are thin adapters, side by
 side over one core: neither defines a tool or decides what is allowed, and neither runs through
-the other. The tools are defined once, in no protocol's terms (`ToolDefs`); the MCP server
+the other. The tools are defined once, in no protocol's terms (`tools.json`, read by `ToolDefs`); the MCP server
 builds its tool specifications from that, and the CLI its commands. A CLI command reaches the
 server through the same link and the same proofs as an MCP client's process, and then speaks
 three messages of its own (`call`, `cancel`, `result`), which the server runs straight through
@@ -59,7 +59,7 @@ three messages of its own (`call`, `cancel`, `result`), which the server runs st
 
 | | |
 |---|---|
-| Tools | The same fourteen, from one definition (`ToolDefs`); a CLI command's arguments are the tool's input schema |
+| Tools | The same fourteen, from one definition (`tools.json`, read by `ToolDefs`); a CLI command's arguments are the tool's input schema |
 | The user's control | A tab is authorized by the user's click in the extension's popup; access levels; approval of submissions, as the user's setting and the policy have it; pause, revoke, disconnect |
 | Scope | One tab, exact origins, one agent per session, checked before every command and step |
 | Policy | Blocked sites, allowed sites, maximum access level, no screenshots, time limits, the strict profile |
@@ -599,7 +599,8 @@ of the server's process. What a user does with it is in the
 
 ```text
 java-server/src/main/java/tabgoblin/
-  McpMain.java             entry point, command line, tool definitions
+  McpMain.java             entry point, the server's options, the MCP tool specifications
+  ToolDefs.java            reads what an agent is told: tools.json and instructions.md in resources
   Link.java                the process an agent starts: passes messages to the one server
   Cli.java                 the tools as commands of a terminal: one tool call through a link
   Hub.java                 the one server: accepts links on the one port, identifies agents
@@ -617,6 +618,9 @@ java-server/src/main/java/tabgoblin/
   Protocol.java            typed messages, error categories
   BrowserException.java    an error for the agent: a stable code and a message
   Pairing.java             token file, rotation, HMAC proofs
+  Lockout.java             failed proofs over a sliding window: the pairing's and the links'
+  OwnerOnly.java           makes a file or folder readable by its owner only
+  Daemons.java             the server's background threads and timers
   Timings.java             where the time of the last tool calls went
   Log.java                 diagnostics without content; the last lines, kept for the panel
   PanelModel.java          what the server's panel shows at a moment, without a window

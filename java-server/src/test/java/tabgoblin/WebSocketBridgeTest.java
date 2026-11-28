@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static tabgoblin.TestSupport.await;
 
 import java.time.Duration;
 import java.util.List;
@@ -49,13 +50,6 @@ class WebSocketBridgeTest {
 
     private static ObjectNode obj() {
         return FakeExtension.JSON.createObjectNode();
-    }
-
-    private static void await(java.util.function.BooleanSupplier condition) throws InterruptedException {
-        for (int i = 0; i < 100 && !condition.getAsBoolean(); i++) {
-            Thread.sleep(20);
-        }
-        assertTrue(condition.getAsBoolean(), "condition not reached in time");
     }
 
     /**

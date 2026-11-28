@@ -453,9 +453,7 @@ final class Link {
      * input or the user stops the server. Call it after {@link #connect()} has said true.
      */
     End run() {
-        Thread up = new Thread(this::pumpUp, "tabgoblin-link-up");
-        up.setDaemon(true);
-        up.start();
+        Daemons.start("tabgoblin-link-up", this::pumpUp);
         while (true) {
             Wire now;
             synchronized (this) {

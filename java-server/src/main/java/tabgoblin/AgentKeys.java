@@ -6,7 +6,6 @@ import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
-import java.nio.file.attribute.PosixFilePermissions;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -74,15 +73,11 @@ final class AgentKeys {
         }
         Files.createDirectories(folder);
         try {
-            folderForOwnerOnly(folder);
+            OwnerOnly.folder(folder);
             String fresh = Pairing.randomHex(32);
             // Made only if it is not there: of two processes that start at once, one makes it and the other reads it.
             Files.writeString(file, fresh, StandardCharsets.UTF_8, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
-            try {
-                Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("rw-------"));
-            } catch (UnsupportedOperationException e) {
-                // Windows: the file inherits the user-profile ACL, which is already per-user.
-            }
+            OwnerOnly.file(file);
             return fresh;
         } catch (FileAlreadyExistsException e) {
             // The other process may still be writing it.
@@ -99,14 +94,6 @@ final class AgentKeys {
                 }
             }
             throw new IOException("The agent's key file cannot be read.");
-        }
-    }
-
-    private static void folderForOwnerOnly(Path folder) throws IOException {
-        try {
-            Files.setPosixFilePermissions(folder, PosixFilePermissions.fromString("rwx------"));
-        } catch (UnsupportedOperationException e) {
-            // Windows: per-user already.
         }
     }
 
