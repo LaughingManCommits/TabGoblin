@@ -2,6 +2,21 @@
 
 Last updated: 2026-11-28. Claims here go stale; check the date, then `git status` and `git log`.
 
+## What an agent is told, in two files of the jar, 2026-11-28
+
+On the same branch, after the consolidation, on the owner's word: what both interfaces give a
+model before its first call is no longer Java text. `instructions.md` holds the server's
+instructions, which the MCP entry point had and the command line reached into it for, and
+`tools.json` the fourteen tools' names, titles, flags, descriptions and arguments, with the
+shared session argument and the output schema written once. Both are in
+`java-server/src/main/resources/tabgoblin`; `ToolDefs` reads them and refuses a file out of
+form. Two commits: the instructions (`266f601`), then the tools. What both interfaces send was
+compared with the jar before the move, and is identical. The rules of the two files are in
+[development.md](../development.md#adding-a-tool). Checks are in the
+[validation log](validation-log.md).
+
+**Next:** the owner reviews both commits.
+
 ## Repeated code written once, 2026-11-28
 
 On branch `ccr-ac9e87da-yvycz1` from `b444c35`, on the owner's word ("do a consolidation run"):

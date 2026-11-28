@@ -846,9 +846,6 @@ public final class McpMain {
         return request.arguments() == null ? null : service.json().valueToTree(request.arguments());
     }
 
-    /** Tools whose result is an object: {@link ToolDefs}, for the conformance check. */
-    static final java.util.Set<String> STRUCTURED = ToolDefs.STRUCTURED;
-
     static McpSchema.CallToolResult toMcp(String tool, BrowserService.ToolResult result) {
         McpSchema.CallToolResult.Builder b = McpSchema.CallToolResult.builder().isError(result.isError());
         if (ToolDefs.named(tool) != null && ToolDefs.named(tool).structured() && !result.isError()) {

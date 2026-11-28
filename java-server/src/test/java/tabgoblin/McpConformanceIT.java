@@ -223,7 +223,7 @@ class McpConformanceIT {
 
             int declared = 0;
             for (JsonNode tool : server.request(2, "tools/list", null).path("result").path("tools")) {
-                boolean object = McpMain.STRUCTURED.contains(tool.path("name").asString());
+                boolean object = ToolDefs.named(tool.path("name").asString()).structured();
                 assertEquals(object, tool.has("outputSchema"), tool.path("name").asString());
                 if (object) {
                     assertEquals("object", tool.path("outputSchema").path("type").asString());

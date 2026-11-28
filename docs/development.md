@@ -615,10 +615,26 @@ is WP-12.
 1. Add the action to `ACTIONS` and its minimum access level to `REQUIRED` in `policy.ts`.
 2. Implement the page operation in `interact.ts` (or a new pure module) and route it in `content.ts`.
 3. Route the action in `runCommand` in `background.ts`.
-4. Add the tool in `BrowserService.java` (argument validation) and `McpMain.java` (definition).
-   The command line has it from there by itself: its commands and their arguments are the
-   tools' definitions (`Cli.java`).
+4. Add the tool in `BrowserService.java` (argument validation) and in `java-server/src/main/resources/tabgoblin/tools.json`
+   (its definition). The command line has it from there by itself: its commands and their
+   arguments are the tools' definitions (`Cli.java`).
 5. Test at each level: rule, DOM, routing, end to end.
+
+What an agent is told before its first call is in two files of the jar, beside `ToolDefs.java`,
+which reads them once and gives both interfaces the same text:
+
+- `tools.json` describes each tool: its name, title, whether it only reads, whether its result
+  is an object, whether it takes the shared `session` argument, its description, and its own
+  arguments as JSON Schema. `sessionArgument` and `outputSchema` are written once there for every
+  tool that takes them. A key the file does not know, an argument without a type and a
+  description, or a required argument the tool does not have stops the server at its start, with
+  what is wrong (`ToolDefsTest`).
+- `instructions.md` is what the MCP server gives as its instructions and the command line as
+  `instructions` in its tool list. Comments are left out, the lines of a paragraph are joined
+  with a space, and each paragraph is sent as one line, so the file is wrapped like any page.
+
+A change to either file changes what agents read: it is a change of the public contract, as a
+change of a tool's result text is.
 
 ## Protocol reference
 
