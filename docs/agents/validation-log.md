@@ -11,8 +11,13 @@ Linux, Java 25, Chromium 1243 headless with `--no-sandbox`. The end-to-end suite
 **Answer** brings the popup up, and the grant puts the notice at rest. The extension's `npm run
 check` passed 219 tests; the new worker test (the agent's tabs, a paused one once resumed, not
 another agent's nor one for any agent) failed with the rule's site branch taken out and passes
-with it. Links, drift, personal content and whitespace checks passed. Not run: `mvn verify`
-(no Java changed), Windows.
+with it. Links, drift, personal content and whitespace checks passed. Afterwards, pictures with
+the real extension and server in a visible Chromium under a virtual display: claude-code's tab
+says "Answer needed in the popup" with **Answer**; codex's tab has no notice; Answer brings
+the popup up on the request; after the grant the notice is gone. A first run showed no notice
+in a tab the agent had not yet worked in: the notice is drawn only where a command put the
+content script (`setNotice` never injects), and the developer guide now says so. Not run:
+`mvn verify` (no Java changed), Windows.
 
 ## 2026-11-28, working tree from `58eb73f` on `claude/brave-cray-om9bhd`: a request for a site offered on exactly that site
 

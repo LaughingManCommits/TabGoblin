@@ -128,8 +128,10 @@ corner of the page, with a pill above it for each thing the agent just did.
   button.
 - **Answer** appears before Pause while a question waits for you in this tab's session, or
   while the agent of this tab asks for a tab on another site. It brings the popup back; it
-  allows nothing and declines nothing. An agent's first tab has no notice to say it in: then
-  the popup comes up by itself where Chrome lets it, and the toolbar icon shows `?`.
+  allows nothing and declines nothing. The notice is only in a page the agent has worked in: an
+  agent's first tab has none to say it in, and neither has a tab whose page the agent has not
+  touched yet. Then the popup comes up by itself where Chrome lets it, and the toolbar icon
+  shows `?`.
 - The notice is not part of what the agent reads and is in none of its screenshots. Scripts of
   the page can neither read it nor press its buttons. It can be switched off under *Settings*.
 
