@@ -1,6 +1,6 @@
 {
   "name": "tabgoblin-editor-lab",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "private": true,
   "type": "module",
   "description": "Real rich-text and code editors as test fixtures for TabGoblin's text entry",
