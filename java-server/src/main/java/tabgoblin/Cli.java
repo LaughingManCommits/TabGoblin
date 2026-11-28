@@ -151,7 +151,7 @@ final class Cli {
         all.put("name", "TabGoblin");
         all.put("version", McpMain.version());
         all.put("usage", "tabgoblin <command> --agent <name> [--<argument> <value> ...] [--args <json object>]");
-        all.put("instructions", McpMain.INSTRUCTIONS);
+        all.put("instructions", ToolDefs.INSTRUCTIONS);
         ArrayNode list = all.putArray("tools");
         for (ToolDefs.Tool tool : tools()) {
             ObjectNode one = list.addObject();

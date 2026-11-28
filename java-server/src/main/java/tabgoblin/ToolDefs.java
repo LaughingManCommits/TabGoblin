@@ -1,7 +1,13 @@
 package tabgoblin;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -12,8 +18,15 @@ import tools.jackson.databind.JsonNode;
  * adapter has a tool of its own.
  *
  * <p>What a tool does is in {@link BrowserService}; this is only how it is described.
+ *
+ * <p>What an agent is told of the tools as a whole is a file of the jar, {@code instructions.md}, so
+ * that it is read and reviewed as the agent gets it. It is the MCP server's instructions and the
+ * command line's "instructions" both.
  */
 final class ToolDefs {
+
+    /** What every agent is told about the tools before its first call, by either interface. */
+    static final String INSTRUCTIONS = paragraphs(resource("instructions.md"));
 
     /**
      * One tool.
@@ -47,6 +60,31 @@ final class ToolDefs {
             "session":{"type":"string","description":"Session id from browser_status (s1, s2, ...). Optional while exactly one tab is authorized for this agent."}""";
 
     private ToolDefs() {
+    }
+
+    /**
+     * The text of a Markdown file as an agent is given it: comments are left out, the lines of a
+     * paragraph are joined with a space, and each paragraph is one line. A file can so be wrapped
+     * like any page, and what is sent does not depend on where its lines end, or on how the
+     * system that checked it out ends a line.
+     */
+    static String paragraphs(String markdown) {
+        String text = markdown.replace("\r\n", "\n").replaceAll("(?s)<!--.*?-->", "").strip();
+        return Arrays.stream(text.split("\n(?:[ \t]*\n)+"))
+                .map(paragraph -> Arrays.stream(paragraph.split("\n")).map(String::strip).collect(Collectors.joining(" ")))
+                .collect(Collectors.joining("\n"));
+    }
+
+    /** A file of the jar beside this class, as text. A missing file is a broken build: the server does not start without it. */
+    private static String resource(String name) {
+        try (InputStream in = ToolDefs.class.getResourceAsStream(name)) {
+            if (in == null) {
+                throw new IllegalStateException("The jar has no " + name + " beside ToolDefs: it was built without its resources.");
+            }
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     /** The tool of this name, or null. */
