@@ -13,7 +13,11 @@ agent and level are chosen, Authorize answers it, and status has the session. Th
 `npm run check` passed 218 tests; the new worker check failed against the old clearing rule
 and passes with the new one. `mvn verify` passed 245 unit tests (20 `PanelTest` skipped, no
 display) and eight conformance tests. Links (359), drift, personal content and whitespace
-checks passed. Not done: the popup's look with the longer hint, a new agent session with the
+checks passed. The popup's look, afterwards, with the real extension and server in a visible
+Chromium under a virtual display (popup 354 x 600), dark and light: a request on another
+origin, on its own origin, two requests elsewhere, and after a tab of another origin was
+given to the agent that asked; the hint fits in five lines, nothing is cut off. With two
+requests the Authorize box is below the fold. Not done: a new agent session with the
 updated skill installed, Windows.
 
 ## 2026-11-28, `58eb73f` on `request-first-tab-access`: first-tab access requests in the six skills
