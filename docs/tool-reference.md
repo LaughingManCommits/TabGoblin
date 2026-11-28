@@ -53,7 +53,7 @@ are in [`examples/`](examples/).
 | Tool | Group | Needs | Purpose |
 |---|---|---|---|
 | [`browser_status`](#browser_status) | Session and access | – | List this agent's sessions and the state of the connection |
-| [`browser_request_access`](#browser_request_access) | Session and access | – | Ask the user for a higher level, or for a tab on another site |
+| [`browser_request_access`](#browser_request_access) | Session and access | – | Ask the user for a higher level, or for a tab on a site |
 | [`browser_snapshot`](#browser_snapshot) | Observation | Read | The page as a hierarchy with refs |
 | [`browser_screenshot`](#browser_screenshot) | Observation | Read | Image of the viewport |
 | [`browser_wait_for`](#browser_wait_for) | Observation | Read | Wait for a UI condition |
@@ -260,7 +260,7 @@ Puts a request for access to the user, in the popup. Title: *Ask the user for ac
 | `reason` | string | – | A few words on why, at most 200 characters. Shown to the user as the agent's own words |
 
 **Output:** an object: `asked`, `kind` (`raise` for a higher level on a session, `site` for a
-tab on another site), `level`, `origin`, `session` (for `raise`) and `note`.
+tab on a site, also for an agent with no session yet), `level`, `origin`, `session` (for `raise`) and `note`.
 
 ```json
 { "asked": true, "kind": "raise", "level": "write", "origin": "http://127.0.0.1:8931", "session": "s1",
@@ -269,9 +269,12 @@ tab on another site), `level`, `origin`, `session` (for `raise`) and `note`.
 
 - **A higher level** is given by the user's Allow in the popup, and is then in
   `browser_status`.
-- **A tab on another site** cannot be given in the popup: it takes the user's click on that
-  tab, where the request is offered with the agent and the level chosen. Until then nothing of
-  the site, or of a tab that is open there, is told to the agent.
+- **A tab on a site** cannot be given in the popup: it takes the user's click on that
+  tab. On a tab of exactly the `origin` asked for, the request is offered with the agent and
+  the level chosen. On a tab of any other origin, even one that differs only by `www` or by
+  `http`, the popup names the request beside the tab's site and does not choose its agent and level. A tab the user
+  authorizes for the agent answers its request, on whatever site. Until then nothing of the
+  site, or of a tab that is open there, is told to the agent.
 
 **Limits**
 

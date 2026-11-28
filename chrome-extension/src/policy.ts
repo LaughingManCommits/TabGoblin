@@ -293,6 +293,51 @@ export function requestReason(value: unknown): string {
 }
 
 /**
+ * Whether a tab the user has just authorized answers a request for a site. On the site asked for
+ * it answers the request of the agent the tab is for, or of every agent when the tab is for any
+ * agent. For the agent the tab is for it answers its request on whatever site: the user chose that
+ * tab for it with the request in front of them, and the agent learns the site it was given. A
+ * request that stayed would hold the agent's next one back until it runs out.
+ *
+ * @param owner the id of the agent the tab is for, or null for any agent
+ */
+export function answeredByGrant(request: Pick<AccessRequest, 'kind' | 'clientId' | 'origin'>, origin: string,
+  owner: string | null): boolean {
+  if (request.kind !== 'site') return false;
+  return owner === null ? request.origin === origin : request.clientId === owner;
+}
+
+/**
+ * Whether the notice in a session's tab says that an answer is needed for a waiting request, and
+ * offers the way to the popup. A higher level is its own session's. A tab on a site is asked by an
+ * agent that may have tabs already: each tab given to that agent says it, so that the user learns
+ * of it where the agent works. A tab of another agent, or one for any agent, is not told: it is not
+ * the asking agent's, and nothing of the request reaches a page but that an answer is needed.
+ */
+export function requestShownIn(request: Pick<AccessRequest, 'kind' | 'session' | 'clientId'>,
+  session: Pick<SessionAuth, 'id' | 'clientId'>): boolean {
+  if (request.kind === 'raise') return request.session === session.id;
+  return session.clientId !== null && request.clientId === session.clientId;
+}
+
+/**
+ * What the popup on a tab makes of the agents' requests for a site. The request for this very
+ * site is offered, with its agent and its level chosen. One for another site is only named beside
+ * this tab's site, and its agent and level are not chosen: a tab that is not the one asked for is the user's
+ * choice alone, and a form that looks ready could lead them to give a tab they did not mean to.
+ * Requests of agents that are not connected are left out.
+ *
+ * @param here the tab's origin, or null for a tab that cannot be authorized
+ */
+export function offeredHere<R extends Pick<AccessRequest, 'kind' | 'clientId' | 'origin'>>(requests: readonly R[],
+  connected: readonly string[], here: string | null): { offered: R | null; elsewhere: R[] } {
+  if (here === null) return { offered: null, elsewhere: [] };
+  const sites = requests.filter((r) => r.kind === 'site' && connected.includes(r.clientId));
+  const offered = sites.find((r) => r.origin === here) ?? null;
+  return { offered, elsewhere: offered ? [] : sites.filter((r) => r.origin !== here) };
+}
+
+/**
  * Decides whether a request for access may be put to the user, and what exactly it asks. It is
  * refused where it could never be granted (a site that is blocked or not allowed, a level above
  * the policy's), where the agent has one waiting already, and where the user said no to the same

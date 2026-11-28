@@ -126,8 +126,12 @@ corner of the page, with a pill above it for each thing the agent just did.
 
 - The bar says what the agent is doing now, or that your answer is needed, and has a **Pause**
   button.
-- **Answer** appears before Pause while a question waits for you in this tab's session. It
-  brings the popup back; it allows nothing and declines nothing.
+- **Answer** appears before Pause while a question waits for you in this tab's session, or
+  while the agent of this tab asks for a tab on another site. It brings the popup back; it
+  allows nothing and declines nothing. The notice is only in a page the agent has worked in: an
+  agent's first tab has none to say it in, and neither has a tab whose page the agent has not
+  touched yet. Then the popup comes up by itself where Chrome lets it, and the toolbar icon
+  shows `?`.
 - The notice is not part of what the agent reads and is in none of its screenshots. Scripts of
   the page can neither read it nor press its buttons. It can be switched off under *Settings*.
 
@@ -150,9 +154,13 @@ itself with the request, and the badge shows `?`.
 - **A higher level on a tab it has:** *agent asks for Read / Write access in s1, on site*, with
   its reason in quotation marks. **Allow** gives that level; **Deny** leaves everything as it
   is.
-- **A tab on another site:** this cannot be granted from the popup. Open the site in a tab and
-  click the TabGoblin icon there: the popup says who asked, with the agent and the level
-  already chosen. Change them to give less, then **Authorize**. Or press **Dismiss**.
+- **A tab on a site:** an agent asks this for its first tab too, or for one on a site it has
+  none on. It cannot be granted from the popup. Open the site in a tab and click the TabGoblin
+  icon there: on exactly the site asked for, the popup says who asked, with the agent and the
+  level already chosen. Change them to give less, then **Authorize**. Or press **Dismiss**. On
+  a tab of another site, even one that differs only by `www` or by `http`, the popup names
+  the request beside that tab's site and does not choose its agent and level. A tab you authorize for that agent
+  answers its request, on whatever site.
 
 Asking gives an agent nothing, and it is told nothing about a site before you authorize a tab
 there. A request you declined is not put to you again for five minutes; one that is not

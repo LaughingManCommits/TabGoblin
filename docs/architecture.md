@@ -264,7 +264,7 @@ sequenceDiagram
 ```
 
 A session exists only through this path. No tool creates one, raises its level or adds a site
-to it. An agent can *ask* for a higher level or for a tab on another site
+to it. An agent can *ask* for a higher level or for a tab on a site, also before it has any session
 (`browser_request_access`); the request is shown in the popup and grants nothing by itself.
 
 | Session field | Meaning |
@@ -569,7 +569,7 @@ minimal. The worker sends the page two things (`setNotice` in `background.ts`):
 
 | Sent | When | Carries |
 |---|---|---|
-| A state | A command starts (`working`); the user is asked about a submission or a higher level in that tab's session (`asking`); a session is paused or resumed (`paused`, `idle`) | For `working`, the fixed words of the activity list for the running action |
+| A state | A command starts (`working`); the user is asked about a submission or a higher level in that tab's session, or about a tab on a site for the agent the tab is given to (`asking`); a session is paused or resumed (`paused`, `idle`) | For `working`, the fixed words of the activity list for the running action |
 | A line | A command ends | The activity list's words for it, and for a failure the short note of its error code |
 | `off` | The session ends or is suspended, a screenshot is about to be taken, or the setting is switched off | Nothing |
 
@@ -577,7 +577,8 @@ Nothing of a page, of entered text, of a control's name, of a site or of an agen
 page this way. The notice has two buttons, and both react only to a click the browser marks as
 the user's: **Pause**, which can only restrict, and, while a question waits, **Answer**, which
 sends the worker one fixed message. The worker then opens the popup if a question waits for
-that tab's session, and does nothing otherwise. The answer is given in the popup. The notice
+that tab's session or its agent's request for a site (`requestShownIn` in `policy.ts`), and
+does nothing otherwise. A tab of another agent, or one for any agent, is not told of a request. The answer is given in the popup. The notice
 is taken out of the page before a screenshot and is in no snapshot or extract. How it is drawn
 and timed is in [development](development.md#the-notice-in-the-page).
 

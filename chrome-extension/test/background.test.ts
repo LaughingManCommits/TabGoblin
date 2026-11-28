@@ -2052,6 +2052,23 @@ test('an agent may ask for access, and the user gives it or does not: nothing is
   assert.equal((await popup({ type: 'authorize', tabId: 72, mode: 'read', clientId: 'c-one' })).ok, true);
   assert.deepEqual(await requests(), [], 'the grant took the request with it');
   assert.equal((await state()).sessions.at(-1).mode, 'read', 'the user gave less than was asked, and that is what it has');
+  // Asked for one site and given a tab on another by the user: their click answers it, so that the next request is not held
+  // back. A tab given to another agent, even on the site asked for, answers nothing of this one's.
+  tabs.set(73, { id: 73, url: 'https://builds.example/run/3', status: 'complete', active: false, windowId: 1, title: 'Run 3' });
+  tabs.set(74, { id: 74, url: 'https://www.builds.example/run/3', status: 'complete', active: false, windowId: 1, title: 'Run 3' });
+  assert.equal(code(await ask({ level: 'read', site: 'https://builds.example' })), 'ok');
+  assert.equal((await popup({ type: 'authorize', tabId: 73, mode: 'read', clientId: 'c-two' })).ok, true);
+  assert.equal((await requests()).length, 1, 'a tab for another agent does not answer it');
+  assert.equal((await popup({ type: 'authorize', tabId: 74, mode: 'read', clientId: 'c-one' })).ok, true);
+  assert.deepEqual(await requests(), [], 'the tab the user chose for the agent answered it, on another site');
+  assert.equal((await one.command('status')).result.requests.length, 0);
+  assert.equal(code(await ask({ level: 'read', site: 'https://builds.example' })), 'ok', 'answered is not declined: it may be asked again');
+  await popup({ type: 'answerRequest', id: (await requests())[0].id, allow: false });
+  for (const tabId of [73, 74]) {
+    const given = (await state()).sessions.find((s: { tabId: number }) => s.tabId === tabId);
+    if (given) await popup({ type: 'revoke', session: given.id });
+    tabs.delete(tabId);
+  }
 
   // What could never be granted is not put to the user.
   for (const [params, expected] of [
@@ -2232,6 +2249,62 @@ test('the notice\'s button for a question brings the popup up, only where a ques
   for (const op of ['submit_prepare', 'submit_baseline', 'submit_fire', 'submit_observe']) pageResults.delete(op);
   for (const left of (await state()).sessions) await popup({ type: 'revoke', session: left.id });
   for (const id of [91, 92]) tabs.delete(id);
+});
+
+test('a request for a site is said in the notice of each tab the asking agent has, whose button brings the popup up', async () => {
+  for (const left of (await state()).sessions) await popup({ type: 'revoke', session: left.id });
+  for (const left of (await state()).requests) await popup({ type: 'answerRequest', id: left.id, allow: false });
+  tabs.set(101, { id: 101, url: 'https://docs.example/a', status: 'complete', active: true, windowId: 1, title: 'A' });
+  tabs.set(102, { id: 102, url: 'https://wiki.example/b', status: 'complete', active: false, windowId: 1, title: 'B' });
+  tabs.set(103, { id: 103, url: 'https://other.example/c', status: 'complete', active: false, windowId: 1, title: 'C' });
+  tabs.set(104, { id: 104, url: 'https://shared.example/d', status: 'complete', active: false, windowId: 1, title: 'D' });
+  const mine = (await popup({ type: 'authorize', tabId: 101, mode: 'read', clientId: 'c-one' })).state.sessions.at(-1).id;
+  const resting = (await popup({ type: 'authorize', tabId: 102, mode: 'read', clientId: 'c-one' })).state.sessions.at(-1).id;
+  await popup({ type: 'authorize', tabId: 103, mode: 'read', clientId: 'c-two' });
+  await popup({ type: 'authorize', tabId: 104, mode: 'read' });
+  await popup({ type: 'pause', session: resting });
+  const told = (tabId: number): unknown[] => notices.filter((n) => n.tab === tabId).map((n) => n.state);
+  const asked = notices.length;
+  const showMe = async (tabId: number): Promise<void> => {
+    await popup({ tabgoblin: 'indicator-show' }, { id: EXTENSION_ID, url: tabs.get(tabId)?.url, tab: { id: tabId } });
+    await sleep(20);
+  };
+
+  // The agent asks for a tab on a site it has none on. Its own tab says that an answer is needed; its paused one says paused.
+  assert.equal(code(await one.command('request_access', { params: { level: 'explore', site: 'https://tickets.example/t/9', reason: 'SECRET WHY' } })), 'ok');
+  await until(() => told(101).at(-1) === 'asking', 'the agent\'s tab to say that an answer is needed');
+  assert.notEqual(told(102).at(-1), 'asking', 'a paused tab says that it is paused');
+  // Another agent's tab and a tab for any agent are not told: they are not the asking agent's.
+  assert.ok(!notices.slice(asked).some((n) => (n.tab === 103 || n.tab === 104) && n.state === 'asking'));
+  // A state, and nothing of the request: not the site, not the reason.
+  assert.deepEqual(Object.keys(notices.filter((n) => n.tab === 101).at(-1)!).sort(), ['state', 'tab']);
+  assert.ok(!JSON.stringify(notices).includes('tickets.example') && !JSON.stringify(notices).includes('SECRET WHY'));
+
+  // Its button brings the popup up; in another agent's tab it brings up nothing.
+  let opened = popupsOpened;
+  await showMe(101);
+  assert.equal(popupsOpened, opened + 1);
+  await showMe(103);
+  await showMe(104);
+  assert.equal(popupsOpened, opened + 1);
+  // A command that ends in that tab leaves it saying that an answer is needed.
+  assert.equal(code(await one.command('snapshot', { session: mine })), 'ok');
+  await until(() => told(101).at(-1) === 'asking', 'the notice to say again that an answer is needed');
+  // Taken up again, the paused tab says it as well.
+  await popup({ type: 'resume', session: resting });
+  await until(() => told(102).at(-1) === 'asking', 'the resumed tab to say that an answer is needed');
+
+  // The user gives the agent a tab, on the site asked for: the request is answered, and both notices are at rest.
+  tabs.set(105, { id: 105, url: 'https://tickets.example/t/9', status: 'complete', active: false, windowId: 1, title: 'T' });
+  await popup({ type: 'authorize', tabId: 105, mode: 'read', clientId: 'c-one' });
+  assert.deepEqual((await state()).requests, []);
+  await until(() => told(101).at(-1) === 'idle' && told(102).at(-1) === 'idle', 'the notices to be at rest again');
+  opened = popupsOpened;
+  await showMe(101);
+  assert.equal(popupsOpened, opened, 'answered, there is nothing to show');
+
+  for (const left of (await state()).sessions) await popup({ type: 'revoke', session: left.id });
+  for (const id of [101, 102, 103, 104, 105]) tabs.delete(id);
 });
 
 test('a tab sent to an address that answers late is waited for, and is not said to have stayed', async () => {

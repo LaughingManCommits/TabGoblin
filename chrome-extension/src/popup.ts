@@ -3,7 +3,7 @@
 // only shows state and sends requests.
 
 import { agentsSummary, disconnectCost, sessionsSummary, settingsSummary } from './panels.ts';
-import { blockedBy, hostOf, type Limits } from './policy.ts';
+import { blockedBy, hostOf, offeredHere, type Limits } from './policy.ts';
 
 type Mode = 'read' | 'explore' | 'write';
 
@@ -258,7 +258,8 @@ function renderRequests(s: State): void {
       // The agent's own words, set apart as a quotation: they are not the extension's.
       if (asked.reason) row.append(el('p', 'reason', `Its reason: \u201c${asked.reason}\u201d`));
       if (asked.kind === 'site') {
-        row.append(el('p', 'how', 'To give it: open that site in a tab and click the TabGoblin icon there. Nothing of the site is read before.'));
+        row.append(el('p', 'how', 'To give it: open that site in a tab and click the TabGoblin icon there. '
+          + 'A tab you authorize for this agent on another site answers it as well. Nothing of the site is read before.'));
       }
       const buttons = el('div', 'row');
       const deny = el('button', 'deny-request', asked.kind === 'raise' ? 'Deny' : 'Dismiss');
@@ -505,7 +506,8 @@ function renderSessions(s: State): void {
     agent.value = s.clients.length === 1 || (s.limits.strict && s.clients.length) ? s.clients[0].id : '';
   });
   // An agent asked for a tab on this very site: its request is offered here, where the click that gives it is made.
-  const wanted = s.requests.find((r) => r.kind === 'site' && r.origin === here && s.clients.some((c) => c.id === r.clientId));
+  // One that asked for another site is named beside this tab's, and its agent and level are not chosen (offeredHere).
+  const { offered: wanted, elsewhere } = offeredHere(s.requests, s.clients.map((c) => c.id), here);
   rebuild('offered', wanted?.id ?? '', () => {
     if (!wanted) return;
     $<HTMLSelectElement>('newAccess').value = wanted.level;
@@ -514,6 +516,12 @@ function renderSessions(s: State): void {
   if (wanted && !blockedHere) {
     $('authorizeHint').textContent = `${agentLabel({ name: wanted.clientName, id: wanted.clientId }, s.clients)} asked for ${LEVELS[wanted.level]} access to this site.`
       + ' Authorize gives it as chosen below; change the choices first if you want less.';
+  } else if (elsewhere.length && here && !blockedHere) {
+    const one = elsewhere.length === 1 ? elsewhere[0] : null;
+    $('authorizeHint').textContent = (one
+      ? `${agentLabel({ name: one.clientName, id: one.clientId }, s.clients)} asked for ${LEVELS[one.level]} access to ${displayOrigin(one.origin)}.`
+      : 'Agents asked for other sites, listed above.')
+      + ` This tab is on ${displayOrigin(here)}, another site: the agent and the level asked for are not chosen here. Authorize it only if it is the site you mean.`;
   }
 
 }

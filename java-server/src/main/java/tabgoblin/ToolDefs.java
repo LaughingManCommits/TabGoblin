@@ -172,9 +172,10 @@ final class ToolDefs {
                         "context_lines":{"type":"integer","description":"Lines shown before and after a matching line (default 2, max 20)."}""")));
         tools.add(new Tool("browser_request_access", false,
                 "Ask the user for access you do not have: a higher level on one of your sessions (give level, and "
-                        + "session if you have several), or a tab on another website (give site and level). The user is "
+                        + "session if you have several), or a tab on a website, also when you have no session yet (give site "
+                        + "and level). The user is "
                         + "asked in the TabGoblin popup; nothing is granted by this call, and it returns at once. A tab "
-                        + "on another site is given by the user's click on that tab, and nothing of the site can be read "
+                        + "on a site is given by the user's click on that tab, and nothing of the site can be read "
                         + "before. Give a short reason: it is shown to the user as your words. One request waits at a "
                         + "time, and a request the user declined is not put to them again for a few minutes. "
                         + "browser_status shows what is waiting and what you have.",

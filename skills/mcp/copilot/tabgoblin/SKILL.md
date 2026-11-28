@@ -33,8 +33,15 @@ how much you may do there.
    and go on when they have done it. No tool pairs the browser, and calling one again does not
    help. When it says that another TabGoblin server has the browser, tell the user what it
    says about that server.
-3. **No session:** ask the user to open the site in Chrome, click the TabGoblin icon on that
-   tab, choose an access level and press **Authorize**. Say which level the task needs:
+3. **Connected, no session:** if the task identifies the site, request access to it, once. If
+   the site is unclear, ask the user which site they mean. Give its origin, the lowest level
+   the task needs (`read`, `explore` or `write`), and a short reason. Call the tool without a
+   session: `browser_request_access` with `site`, `level` and `reason`.
+   Tell the user the `origin` the answer names, and ask them to open a tab on exactly that
+   site, click the TabGoblin icon there, check the agent and the level the popup has chosen,
+   and press **Authorize**. On another site the popup says so and does not choose them; a tab
+   they authorize for you there answers your request as well. Once they confirm, check
+   `browser_status` for the session. The levels:
    - **Read** looks at the page that is open.
    - **Explore** also navigates, follows links and expands sections.
    - **Read / Write** also presses buttons, enters text and submits.
@@ -56,8 +63,8 @@ Every call is a turn of yours: a task is quick when it takes few calls and small
 - **Go straight.** If you know the address, `browser_navigate` there instead of clicking
   through. For what loads on scrolling, one `browser_collect` instead of scrolling and reading
   in turns. To wait, one `browser_wait_for` with a timeout, not readings in a loop.
-- **Do not ask twice.** Call `browser_status` once at the start, and again only after a
-  refusal. Do not repeat a call to confirm a result you already have.
+- **Do not ask twice.** Call `browser_status` at the start, after a refusal, or when the user
+  confirms a grant. Do not repeat a call to confirm a result you already have.
 - **Stop when you have what the user asked for.** An example is no permission: click, enter
   and submit only what the task calls for.
 

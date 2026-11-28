@@ -2,6 +2,32 @@
 
 Last updated: 2026-11-28. Claims here go stale; check the date, then `git status` and `git log`.
 
+## First tab for a known site, 2026-11-28
+
+Branch `request-first-tab-access`, commit `58eb73f` from `c4b8014`: all six skills and the CLI
+guide's example instructions tell an agent with a connected browser and no sessions to request
+the site first.
+
+After its review, on branch `claude/brave-cray-om9bhd` from `58eb73f`: the popup offers a
+request for a site with its agent and level chosen only on a tab of exactly that origin, and on
+a tab of another origin names it and does not choose them (`offeredHere` in `policy.ts`). A tab the
+user authorizes for the agent answers its request on any site (`answeredByGrant`), so that the
+next request is not held back. The skills tell the user the exact origin asked for, and the
+level list has its lead-in again. The request tool's description, the server's instructions,
+the tool reference and the pages no longer say "another site" only. The status text that
+still gives only the old first step is in [TODO.md](../../TODO.md) under small faults. Checks
+are in the [validation log](validation-log.md).
+
+Then, on the owner's question whether the notice takes them to the popup: a request for a site
+is said in the notice of every tab given to the agent that asks ("Answer needed in the popup",
+with **Answer**), not in another agent's tab nor in one for any agent (`requestShownIn`). A
+paused tab says it once it is resumed, and the grant puts the notices at rest again. An agent's
+first tab has no notice to say it in: there the popup comes up by itself where Chrome lets it,
+and the badge shows `?`.
+
+**Next:** the owner reviews and takes the commits into `request-first-tab-access`; then a new
+agent session with the updated skill installed.
+
 ## Link opening and CLI connection errors, 2026-11-28
 
 Commit `864d165` on branch `cli-link-handshake-diagnostics`, from `9492189`, distinguishes an

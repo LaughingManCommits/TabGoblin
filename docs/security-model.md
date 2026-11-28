@@ -597,11 +597,14 @@ click.
   authorization, agent, sites, level and expiry; an agent reaches no tab of another agent
   because both are filed together.
 - **A request grants nothing.** An agent can ask for a higher level on a session it has, or
-  for a tab on another site (`browser_request_access`). The popup shows the agent, the level,
-  the site and the agent's reason, cut to 200 characters and shown as quotation. A higher
-  level is given by the user's Allow there, never above the policy's maximum. A tab on another
-  site cannot be given in the popup: it takes the user's click on that tab, as every
-  authorization does.
+  for a tab on a site, also before it has any session (`browser_request_access`). The popup
+  shows the agent, the level, the site and the agent's reason, cut to 200 characters and shown
+  as quotation. A higher level is given by the user's Allow there, never above the policy's
+  maximum. A tab on a site cannot be given in the popup: it takes the user's click on that tab,
+  as every authorization does. The agent and the level are chosen for the user only on a tab of
+  exactly the origin asked for; on any other tab the request is named beside the tab's site and
+  its agent and level are not chosen, so that a form that looks ready does not lead the user to give a tab they
+  did not mean. A tab the user authorizes for the agent answers its request, whatever its site.
 - The agent is told that the user was asked, and nothing else. Nothing of the site or of a tab
   open there is read or reported before the user authorizes it.
 - One request of an agent waits at a time, for ten minutes. A refusal stands for five minutes.
@@ -722,6 +725,7 @@ Each row is a property and the level of test that holds it. "Rules" are the pure
 | An agent is told what the policy restricts and never which sites are allowed | Java |
 | Asking for access grants nothing: the session has what it had, no session comes of it, and nothing of a tab on the site asked for is told; only the popup answers; a no stands; one request waits at a time; what the policy rules out is not asked | Rules, worker, Java, end-to-end |
 | The popup is brought up for a request, and for none that is refused; a request that has only just appeared takes no answer, and Deny comes before Allow | Worker, end-to-end |
+| A request for a site has its agent and level chosen only on a tab of exactly that origin; on a tab of another origin it is named and its agent and level are not chosen; a tab the user gives the agent answers it on any site, and one given to another agent answers nothing of it | Rules, worker, end-to-end |
 | A workspace gives nothing: an agent reaches no tab of another agent in the same workspace, each tab keeps its level, and its buttons do what each tab's own does, for the tabs of that name only | Rules, worker, end-to-end |
 | Refs do not cross documents or sessions; replacements are stale | DOM, end-to-end |
 | Passwords, hidden inputs, scripts, hidden content excluded | DOM, end-to-end |
@@ -750,7 +754,7 @@ Each row is a property and the level of test that holds it. "Rules" are the pure
 | What looks like a credential is taken out of text and addresses; plain words about passwords and tokens stay; a megabyte of text is gone over in bounded time | Rules |
 | Popup requests from a web page or another extension ignored | Worker |
 | Page scripts can neither read nor operate the notice in the page | End-to-end |
-| The notice offers the way to the popup only while an answer is needed; a click a page makes up does nothing; the worker opens the popup only for a tab whose session has a question waiting, and nothing is answered by it; the page is told a state and nothing of the question | DOM, rules, worker, end-to-end |
+| The notice offers the way to the popup only while an answer is needed; a click a page makes up does nothing; the worker opens the popup only for a tab whose session has a question waiting, or whose agent asked for a site, and nothing is answered by it; a tab of another agent or for any agent is not told of a request; the page is told a state and nothing of the question | DOM, rules, worker, end-to-end |
 | The agent's snapshots, texts and screenshots have nothing of the notice; a screenshot also not while the page is busy and draws late | DOM, worker, end-to-end |
 | The notice is told a state and fixed words, and nothing of a page | Rules, DOM, worker |
 | Injected page text changes no session or permission | End-to-end |

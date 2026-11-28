@@ -3,7 +3,47 @@
 Newest first. One entry per session that verified something. Not part of the startup read.
 When this passes about ten entries, fold the oldest into one summary line.
 
-## 2026-11-28, working tree from `864d165`: fixes after the review of the link's error stages
+## 2026-11-28, working tree from `98815c8` on `claude/brave-cray-om9bhd`: the notice says a request for a site
+
+Linux, Java 25, Chromium 1243 headless with `--no-sandbox`. The end-to-end suite passed 110 of
+110; in the MCP section agent one, which has a tab, asks for a site: its tab's notice says
+"Answer needed in the popup" with nothing of the request in the page, the user's click on
+**Answer** brings the popup up, and the grant puts the notice at rest. The extension's `npm run
+check` passed 219 tests; the new worker test (the agent's tabs, a paused one once resumed, not
+another agent's nor one for any agent) failed with the rule's site branch taken out and passes
+with it. Links, drift, personal content and whitespace checks passed. Afterwards, pictures with
+the real extension and server in a visible Chromium under a virtual display: claude-code's tab
+says "Answer needed in the popup" with **Answer**; codex's tab has no notice; Answer brings
+the popup up on the request; after the grant the notice is gone. A first run showed no notice
+in a tab the agent had not yet worked in: the notice is drawn only where a command put the
+content script (`setNotice` never injects), and the developer guide now says so. Not run:
+`mvn verify` (no Java changed), Windows.
+
+## 2026-11-28, working tree from `58eb73f` on `claude/brave-cray-om9bhd`: a request for a site offered on exactly that site
+
+Linux, Java 25, Chromium 1243 headless with `--no-sandbox`. The end-to-end suite passed 110
+of 110 before the change and 110 of 110 after it; the window's section is Windows-only and
+skipped. The new checks are in the command line's second step: a CLI agent with no session
+requests a site; a tab of another origin names it and does not choose the agent and level; on its own site the
+agent and level are chosen, Authorize answers it, and status has the session. The extension's
+`npm run check` passed 218 tests; the new worker check failed against the old clearing rule
+and passes with the new one. `mvn verify` passed 245 unit tests (20 `PanelTest` skipped, no
+display) and eight conformance tests. Links (359), drift, personal content and whitespace
+checks passed. The popup's look, afterwards, with the real extension and server in a visible
+Chromium under a virtual display (popup 354 x 600), dark and light: a request on another
+origin, on its own origin, two requests elsewhere, and after a tab of another origin was
+given to the agent that asked; the hint fits in five lines, nothing is cut off. With two
+requests the Authorize box is below the fold. Not done: a new agent session with the
+updated skill installed, Windows.
+
+## 2026-11-28, `58eb73f` on `request-first-tab-access`: first-tab access requests in the six skills
+
+The nine skill tests and two tool-reference tests passed. A temporary build packaged all six
+skill files in the jar. Links, drift, personal-content and diff whitespace checks passed.
+The edit changes agent instructions only. A fresh agent session using the new instructions
+and the browser end-to-end suite were not run.
+
+## 2026-11-28, `90fa419` on `claude/brave-cray-om9bhd`: fixes after the review of the link's error stages
 
 Linux, Java 25. `mvn verify` passed: 245 unit tests (20 `PanelTest` skipped, no display) and
 eight conformance tests, with the two new `HubTest` cases (the next port after a refused one;

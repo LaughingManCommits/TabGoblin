@@ -103,6 +103,11 @@ taken, which only a Windows machine with such a range shows.
 - Three texts in code still say MCP first: the server's `--help` ("TabGoblin MCP server"), the
   first line of `tabgoblin tools`, and a command's `--help`. `McpMainTest` holds the first word
   for word.
+- With no session, `browser_status` and the "no website is authorized" errors still tell the
+  agent only to ask the user to open the site and authorize the tab (`BrowserService.java`
+  `status`, `policy.ts` `checkGate` and `resolveSession`). The six skills say to request
+  the site first (`browser_request_access`, `request-access`). Both ways work; an agent without
+  the skill never learns of the request. Changing the text is a change of what the tools say.
 - `release/bundle.sh` does not look at an `app.classpath` line of `TabGoblin.cfg`.
 - The download's documentation links to pages it does not hold (`docs/agents/`, `TODO.md`,
   `art/`).

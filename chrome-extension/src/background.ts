@@ -9,7 +9,7 @@ import { clientProof, randomNonce, safeEqual, serverProof } from './pairing.ts';
 import type { NoticeUpdate } from './notice.ts';
 import { foldedOf, withFolded, type Panel } from './panels.ts';
 import {
-  ALLOW_LASTS_MS, CommandError, NOTHING_BLOCKED, NO_LIMITS, NO_STANDS_MS, REQUEST_LASTS_MS, RateLimiter, askUnder, capMode, checkAccessRequest, requestKey, requestReason, workspaceName, checkLimits, endsAt, outsideAllowed, restricted, strictest, RecentIds, activityLabel, badgeFor, blockedAmong, canUse, checkAsk, checkBlocked, checkClick, leadsOn, checkGate, askModeOf, checkKey, endedLine, failureNote, highImpactWord, inScope, isLastingAgent, noticeAtRest, portsToTry,
+  ALLOW_LASTS_MS, CommandError, NOTHING_BLOCKED, NO_LIMITS, NO_STANDS_MS, REQUEST_LASTS_MS, RateLimiter, answeredByGrant, requestShownIn, askUnder, capMode, checkAccessRequest, requestKey, requestReason, workspaceName, checkLimits, endsAt, outsideAllowed, restricted, strictest, RecentIds, activityLabel, badgeFor, blockedAmong, canUse, checkAsk, checkBlocked, checkClick, leadsOn, checkGate, askModeOf, checkKey, endedLine, failureNote, highImpactWord, inScope, isLastingAgent, noticeAtRest, portsToTry,
   needsAsking, noteAnswer, notePassed, rememberAllow, remembersAllow, standingAllows, standingRefusals,
   judgeSubmission, originOf, parseKey, requireMode, resolveNavigation, resolveSession, serverGone, sessionsOfAgent,
   type AccessRequest, type AllowMemory, type AskMemory, type AskMode, type Blocked, type Limits, type ClickTarget, type KeyTarget, type Mode, type SessionAuth, type SubmitHow, type SubmitSignals, type SubmitVerdict,
@@ -373,21 +373,28 @@ function setNotice(session: SessionRecord, update: NoticeUpdate): Promise<void> 
 }
 
 /**
- * Whether the user's answer is waited for in this session: about a submission of it, or about a
- * higher level its agent asked for. A request for a tab on another site belongs to no session.
+ * Whether the user's answer is waited for in this session: about a submission of it, about a
+ * higher level its agent asked for, or about a tab on a site that the agent it was given to asked
+ * for (`requestShownIn`).
  */
 function questionWaits(session: SessionRecord): boolean {
   return [...pendingConfirms.values()].some((c) => c.session === session.id)
-    || waitingRequests().some((r) => r.session === session.id);
-}
-
-/** What a tab's notice says while no command runs there. */
-function atRest(session: SessionRecord): 'paused' | 'asking' | 'idle' {
-  return noticeAtRest(session.paused, questionWaits(session));
+    || waitingRequests().some((r) => requestShownIn(r, session));
 }
 
 /** The sessions whose notice says that an answer is needed because of a request for access: told again when it is gone. */
 const askedForAccess = new Set<string>();
+
+/**
+ * What a tab's notice says while no command runs there. Where that is "answer needed", the session
+ * is noted, so that its notice is put at rest again once the answer is given: also for a tab that
+ * comes to say it after the request, as one the user resumes.
+ */
+function atRest(session: SessionRecord): 'paused' | 'asking' | 'idle' {
+  const state = noticeAtRest(session.paused, questionWaits(session));
+  if (state === 'asking') askedForAccess.add(session.id);
+  return state;
+}
 
 /** Takes "answer needed" out of the notices whose request has been answered or has run out. */
 function settleNotices(): void {
@@ -454,8 +461,10 @@ async function authorize(tabId: number, mode: Mode, clientId: string | null, min
     ...(workspace ? { workspace } : {}),
   };
   persisted.sessions.push(session);
-  // What an agent asked for on this site is answered by this click: the request is not kept beside the grant.
-  accessRequests = accessRequests.filter((r) => !(r.kind === 'site' && r.origin === origin && (!owner || r.clientId === owner.clientId)));
+  // What an agent asked for is answered by this click, on this site or for this agent: the request is not kept beside the grant.
+  accessRequests = accessRequests.filter((r) => !answeredByGrant(r, origin, owner ? owner.clientId : null));
+  // The agent's other tabs said that an answer was needed for it: they are at rest again.
+  settleNotices();
   noteActivity(session.id, `Site authorized (${modeLabel(mode)})`);
   pushState();
 }
@@ -1691,10 +1700,11 @@ function requestAccess(client: Client, command: CommandMessage): object {
   };
   accessRequests.push(request);
   noteActivity(request.session ?? null, 'An agent asked you for access');
-  // The tab it is about says that an answer is needed, and offers the way to the popup.
-  if (session && !session.paused) {
-    askedForAccess.add(session.id);
-    void setNotice(session, { state: 'asking' });
+  // The tabs it is about say that an answer is needed, and offer the way to the popup: the session to
+  // raise, or every tab given to the agent that asks for a site. A paused tab says that it is paused.
+  for (const shown of persisted.sessions.filter((s) => requestShownIn(request, s) && !s.paused)) {
+    askedForAccess.add(shown.id);
+    void setNotice(shown, { state: 'asking' });
   }
   pushState();
   // Seen at once, as a question about a submission is: a request nobody sees runs out unanswered.

@@ -52,7 +52,7 @@ public final class McpMain {
             Take a new snapshot only for refs from the changed page, with diff=true where the page stayed. Few calls \
             with small results are the quickest way. Refs go stale when the page changes; take a new snapshot when told so.
             Asking for access: browser_request_access puts a request to the user, for a higher level on a session \
-            or for a tab on another site. It grants nothing; go on with what you may do, or tell the user.
+            or for a tab on a site, also with no session yet. It grants nothing; go on with what you may do, or tell the user.
             Access levels: Read looks at the current page; Explore also navigates, follows links, hovers and expands \
             sections; Write also presses buttons and enters text. A blocked action names the level it needs.
             Long content: browser_collect reads a page that loads on scrolling, or a list in pages, in one \
