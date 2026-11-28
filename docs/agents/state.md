@@ -18,6 +18,13 @@ the tool reference and the pages no longer say "another site" only. The status t
 still gives only the old first step is in [TODO.md](../../TODO.md) under small faults. Checks
 are in the [validation log](validation-log.md).
 
+Then, on the owner's question whether the notice takes them to the popup: a request for a site
+is said in the notice of every tab given to the agent that asks ("Answer needed in the popup",
+with **Answer**), not in another agent's tab nor in one for any agent (`requestShownIn`). A
+paused tab says it once it is resumed, and the grant puts the notices at rest again. An agent's
+first tab has no notice to say it in: there the popup comes up by itself where Chrome lets it,
+and the badge shows `?`.
+
 **Next:** the owner reviews and takes the commits into `request-first-tab-access`; then a new
 agent session with the updated skill installed.
 

@@ -2446,6 +2446,19 @@ try {
     await pageO.goto(`${other}/page2.html`);
     const site = json(await one.tool('browser_request_access', { site: `${other}/page2.html?token=abc`, level: 'read', reason: 'to read the settings' }));
     assert(site.kind === 'site' && site.origin === other && site.session === undefined, JSON.stringify(site));
+    // The agent's own tab says that an answer is needed and offers the way to the popup, with nothing of the request in the page.
+    await (await findPopup())?.close().catch(() => undefined);
+    await until(async () => !(await findPopup()), 'the popup to close');
+    await page.bringToFront();
+    const askingHere = await until(async () => {
+      const notice = await noticeOf(page);
+      return notice?.show ? notice : null;
+    }, 'the agent\'s own tab to offer the way to its request');
+    assert(askingHere.status === 'Answer needed in the popup' && askingHere.showWords === 'Answer', JSON.stringify(askingHere));
+    assert(!JSON.stringify(askingHere).includes('localhost') && !JSON.stringify(askingHere).includes('to read the settings'), JSON.stringify(askingHere));
+    await page.mouse.click(askingHere.showAt.x, askingHere.showAt.y);
+    const cameUpForSite = await until(findPopup, 'the popup to come up at the user\'s click on Answer', 8000);
+    await cameUpForSite.waitForSelector('.request');
     // Nothing of that tab is the agent's: not in its status, and not behind a session it could name.
     const before = await sessionsOfOne();
     lacks(before, 'Demo Tracker: Settings');
@@ -2471,6 +2484,7 @@ try {
     await until(async () => (await sessionsOfOne()).includes(`Session ${sO}`), 'the new tab to be the agent\'s');
     has(await sessionsOfOne(), '  Workspace: Bug 512');
     lacks(await sessionsOfOne(), 'Access requested');
+    await until(async () => !(await noticeOf(page))?.show, 'the agent\'s first tab to be at rest once its request is answered');
     has(ok(await one.tool('browser_snapshot', { session: sO })).text, 'Page: Demo Tracker: Settings');
 
     // The first tab is filed under the same name: the popup lists both under it, and its buttons act on both.

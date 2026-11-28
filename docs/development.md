@@ -556,7 +556,7 @@ pill for each thing it just did. The worker tells the page two things and nothin
 
 | Sent | When | Carries |
 |---|---|---|
-| A state | A command starts (`working`), the user is asked about a submission or for a higher level in that tab's session (`asking`), a session is paused or resumed (`paused`, `idle`). When a command ends while a question still waits, the state is `asking` again (`noticeAtRest` in `policy.ts`) | For `working`, what runs, in the words of the activity list |
+| A state | A command starts (`working`), the user is asked about a submission or for a higher level in that tab's session, or for a tab on a site by the agent the tab is given to (`asking`, `requestShownIn` in `policy.ts`), a session is paused or resumed (`paused`, `idle`). When a command ends while a question still waits, the state is `asking` again (`noticeAtRest` in `policy.ts`) | For `working`, what runs, in the words of the activity list |
 | A line | A command ends | The activity list's words for it, and for one that did not run through the short note for its error code (`endedLine` in `policy.ts`) |
 | `off` | The session ends or is suspended, a screenshot is about to be taken, or the setting is switched off | Nothing |
 

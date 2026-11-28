@@ -6,7 +6,7 @@ import {
   checkAsk, checkClick, leadsOn, checkGate, checkKey, endedLine, failureNote, highImpactWord, inScope, isHighImpact, needsAsking, noteAnswer, notePassed,
   rememberAllow, remembersAllow, standingAllows, standingRefusals,
   judgeSubmission, looksLikeSearch, looksLikeSubmission, originOf, parseKey, resolveNavigation, resolveSession, sessionsOfAgent, isLastingAgent,
-  NO_LIMITS, REQUEST_LASTS_MS, noticeAtRest, answeredByGrant, checkAccessRequest, offeredHere, requestKey, requestReason, workspaceName, workspacesOf, askUnder, capMode, checkLimits, endsAt, outsideAllowed, strictest, type Limits,
+  NO_LIMITS, REQUEST_LASTS_MS, noticeAtRest, answeredByGrant, checkAccessRequest, offeredHere, requestKey, requestShownIn, requestReason, workspaceName, workspacesOf, askUnder, capMode, checkLimits, endsAt, outsideAllowed, strictest, type Limits,
   HEARTBEATS_UNANSWERED, badgeFor, serverGone,
   NOTHING_BLOCKED, blockedAmong, blockedBy, checkBlocked, hostOf,
   type ClickTarget, type KeyTarget, type Mode, type SessionAuth, type SubmitSignals,
@@ -751,6 +751,17 @@ test('a request for a site is offered on that site only, and a tab the user give
   assert.equal(answeredByGrant(asked, 'https://www.github.com', null), false);
   // A higher level on a session is the user's Allow, never a new tab.
   assert.equal(answeredByGrant(raise, 'https://github.com', 'c-one'), false);
+
+  // The notice says that an answer is needed: for a higher level in its own session's tab, and for a
+  // site in every tab given to the agent that asks. Not in another agent's, and not in one for any agent.
+  const raising = { kind: 'raise' as const, session: 's1', clientId: 'c-one' };
+  const forSite = { kind: 'site' as const, clientId: 'c-one' };
+  assert.equal(requestShownIn(raising, { id: 's1', clientId: 'c-one' }), true);
+  assert.equal(requestShownIn(raising, { id: 's2', clientId: 'c-one' }), false, 'another tab of the same agent');
+  assert.equal(requestShownIn(forSite, { id: 's1', clientId: 'c-one' }), true);
+  assert.equal(requestShownIn(forSite, { id: 's2', clientId: 'c-one' }), true);
+  assert.equal(requestShownIn(forSite, { id: 's3', clientId: 'c-two' }), false);
+  assert.equal(requestShownIn(forSite, { id: 's4', clientId: null }), false);
 });
 
 test('a clock that is set back does not lock an agent out', () => {

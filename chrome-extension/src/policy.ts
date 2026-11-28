@@ -308,6 +308,19 @@ export function answeredByGrant(request: Pick<AccessRequest, 'kind' | 'clientId'
 }
 
 /**
+ * Whether the notice in a session's tab says that an answer is needed for a waiting request, and
+ * offers the way to the popup. A higher level is its own session's. A tab on a site is asked by an
+ * agent that may have tabs already: each tab given to that agent says it, so that the user learns
+ * of it where the agent works. A tab of another agent, or one for any agent, is not told: it is not
+ * the asking agent's, and nothing of the request reaches a page but that an answer is needed.
+ */
+export function requestShownIn(request: Pick<AccessRequest, 'kind' | 'session' | 'clientId'>,
+  session: Pick<SessionAuth, 'id' | 'clientId'>): boolean {
+  if (request.kind === 'raise') return request.session === session.id;
+  return session.clientId !== null && request.clientId === session.clientId;
+}
+
+/**
  * What the popup on a tab makes of the agents' requests for a site. The request for this very
  * site is offered, with its agent and its level chosen. One for another site is only named beside
  * this tab's site, and its agent and level are not chosen: a tab that is not the one asked for is the user's

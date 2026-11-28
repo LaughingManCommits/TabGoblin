@@ -754,7 +754,7 @@ Each row is a property and the level of test that holds it. "Rules" are the pure
 | What looks like a credential is taken out of text and addresses; plain words about passwords and tokens stay; a megabyte of text is gone over in bounded time | Rules |
 | Popup requests from a web page or another extension ignored | Worker |
 | Page scripts can neither read nor operate the notice in the page | End-to-end |
-| The notice offers the way to the popup only while an answer is needed; a click a page makes up does nothing; the worker opens the popup only for a tab whose session has a question waiting, and nothing is answered by it; the page is told a state and nothing of the question | DOM, rules, worker, end-to-end |
+| The notice offers the way to the popup only while an answer is needed; a click a page makes up does nothing; the worker opens the popup only for a tab whose session has a question waiting, or whose agent asked for a site, and nothing is answered by it; a tab of another agent or for any agent is not told of a request; the page is told a state and nothing of the question | DOM, rules, worker, end-to-end |
 | The agent's snapshots, texts and screenshots have nothing of the notice; a screenshot also not while the page is busy and draws late | DOM, worker, end-to-end |
 | The notice is told a state and fixed words, and nothing of a page | Rules, DOM, worker |
 | Injected page text changes no session or permission | End-to-end |

@@ -3,6 +3,17 @@
 Newest first. One entry per session that verified something. Not part of the startup read.
 When this passes about ten entries, fold the oldest into one summary line.
 
+## 2026-11-28, working tree from `98815c8` on `claude/brave-cray-om9bhd`: the notice says a request for a site
+
+Linux, Java 25, Chromium 1243 headless with `--no-sandbox`. The end-to-end suite passed 110 of
+110; in the MCP section agent one, which has a tab, asks for a site: its tab's notice says
+"Answer needed in the popup" with nothing of the request in the page, the user's click on
+**Answer** brings the popup up, and the grant puts the notice at rest. The extension's `npm run
+check` passed 219 tests; the new worker test (the agent's tabs, a paused one once resumed, not
+another agent's nor one for any agent) failed with the rule's site branch taken out and passes
+with it. Links, drift, personal content and whitespace checks passed. Not run: `mvn verify`
+(no Java changed), Windows.
+
 ## 2026-11-28, working tree from `58eb73f` on `claude/brave-cray-om9bhd`: a request for a site offered on exactly that site
 
 Linux, Java 25, Chromium 1243 headless with `--no-sandbox`. The end-to-end suite passed 110
