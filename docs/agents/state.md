@@ -2,6 +2,12 @@
 
 Last updated: 2026-11-28. Claims here go stale; check the date, then `git status` and `git log`.
 
+## First tab for a known site, 2026-11-28
+
+All six skills and the CLI guide's example instructions now tell an agent with a connected
+browser and no sessions to request the site first. Next: review the wording and try it in a
+new agent session with the updated skill installed. Checks are in the [validation log](validation-log.md).
+
 ## Link opening and CLI connection errors, 2026-11-28
 
 Commit `864d165` on branch `cli-link-handshake-diagnostics`, from `9492189`, distinguishes an

@@ -34,8 +34,13 @@ starting with `status`.
    and go on when they have done it. No command pairs the browser. One thing passes by
    itself: after some minutes without a command the extension has to find you again, within
    half a minute or when the user opens the popup. Try once more then, and not in a loop.
-3. **No session:** ask the user to open the site in Chrome, click the TabGoblin icon on that
-   tab, choose an access level and press **Authorize**. Say which level the task needs:
+3. **Connected, no session:** if the task identifies the site, request access first. If the
+   site is unclear, ask the user which site they mean. Use its origin, the lowest level the
+   task needs (`read`, `explore` or `write`), and a short reason. Use your existing agent name:
+   `tabgoblin request-access --agent <name> --site <origin> --level <level> --reason "<reason>"`.
+   When the request is pending, ask the user to open the TabGoblin popup **on the tab they
+   want to share**, review the preselected agent and level, and press **Authorize**. Once
+   they confirm, check `status` for the session. Send the request only once.
    - **Read** looks at the page that is open.
    - **Explore** also navigates, follows links and expands sections.
    - **Read / Write** also presses buttons, enters text and submits.
@@ -65,8 +70,8 @@ shell calls and small answers.
    page stayed, `snapshot --diff`.
 6. **Add `--plain`** to what you read yourself: the answer is then the text alone, and an
    error the line `Error [CODE]: message`. The exit code is the same.
-7. **Do not ask twice.** `status` once at the start, and again only after a refusal. Do not
-   repeat a command to confirm an answer you already have.
+7. **Do not ask twice.** Check `status` at the start, after a refusal, or when the user
+   confirms a grant. Do not repeat a command to confirm an answer you already have.
 8. Do not begin with `tools --json`: it is long, and this skill names the commands.
    `<command> --help` settles one doubt. Give `screenshot` an `--out <file>` every time, and
    open the file before you describe it.

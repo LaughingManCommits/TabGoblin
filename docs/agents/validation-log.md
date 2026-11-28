@@ -3,6 +3,13 @@
 Newest first. One entry per session that verified something. Not part of the startup read.
 When this passes about ten entries, fold the oldest into one summary line.
 
+## 2026-11-28, working tree from `c4b8014`: first-tab access requests in the six skills
+
+The nine skill tests and two tool-reference tests passed. A temporary build packaged all six
+skill files in the jar. Links, drift, personal-content and diff whitespace checks passed.
+The edit changes agent instructions only. A fresh agent session using the new instructions
+and the browser end-to-end suite were not run.
+
 ## 2026-11-28, working tree from `864d165`: fixes after the review of the link's error stages
 
 Linux, Java 25. `mvn verify` passed: 245 unit tests (20 `PanelTest` skipped, no display) and
