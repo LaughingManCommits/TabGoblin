@@ -33,13 +33,15 @@ starting with `status`.
    and go on when they have done it. No command pairs the browser. One thing passes by
    itself: after some minutes without a command the extension has to find you again, within
    half a minute or when the user opens the popup. Try once more then, and not in a loop.
-3. **Connected, no session:** if the task identifies the site, request access first. If the
-   site is unclear, ask the user which site they mean. Use its origin, the lowest level the
-   task needs (`read`, `explore` or `write`), and a short reason. Use your existing agent name:
-   `tabgoblin request-access --agent <name> --site <origin> --level <level> --reason "<reason>"`.
-   When the request is pending, ask the user to open the TabGoblin popup **on the tab they
-   want to share**, review the preselected agent and level, and press **Authorize**. Once
-   they confirm, check `status` for the session. Send the request only once.
+3. **Connected, no session:** if the task identifies the site, request access to it, once. If
+   the site is unclear, ask the user which site they mean. Give its origin, the lowest level
+   the task needs (`read`, `explore` or `write`), and a short reason. Use your existing agent
+   name: `tabgoblin request-access --agent <name> --site <origin> --level <level> --reason "<reason>"`.
+   Tell the user the `origin` the answer names, and ask them to open a tab on exactly that
+   site, click the TabGoblin icon there, check the agent and the level the popup has chosen,
+   and press **Authorize**. On another site the popup says so and does not choose them; a tab
+   they authorize for you there answers your request as well. Once they confirm, check
+   `status` for the session. The levels:
    - **Read** looks at the page that is open.
    - **Explore** also navigates, follows links and expands sections.
    - **Read / Write** also presses buttons, enters text and submits.

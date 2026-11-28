@@ -264,7 +264,7 @@ sequenceDiagram
 ```
 
 A session exists only through this path. No tool creates one, raises its level or adds a site
-to it. An agent can *ask* for a higher level or for a tab on another site
+to it. An agent can *ask* for a higher level or for a tab on a site, also before it has any session
 (`browser_request_access`); the request is shown in the popup and grants nothing by itself.
 
 | Session field | Meaning |

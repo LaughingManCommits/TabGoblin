@@ -774,7 +774,7 @@ public final class BrowserService {
                 throw new BrowserException("INVALID_ARGUMENT", "site must be the address of a website, such as https://example.org.");
             }
             if (a.hasNonNull("session")) {
-                throw new BrowserException("INVALID_ARGUMENT", "Give site for a tab on another site, or session for a higher level on one you have: not both.");
+                throw new BrowserException("INVALID_ARGUMENT", "Give site for a tab on a site, or session for a higher level on one you have: not both.");
             }
             p.put("site", site);
         }

@@ -34,13 +34,15 @@ how much you may do there.
    and go on when they have done it. No tool pairs the browser, and calling one again does not
    help. When it says that another TabGoblin server has the browser, tell the user what it
    says about that server.
-3. **Connected, no session:** if the task identifies the site, request access first. If the
-   site is unclear, ask the user which site they mean. Use its origin, the lowest level the
-   task needs (`read`, `explore` or `write`), and a short reason. Call the tool without a session:
-   `browser_request_access` with `site`, `level` and `reason`.
-   When the request is pending, ask the user to open the TabGoblin popup **on the tab they
-   want to share**, review the preselected agent and level, and press **Authorize**. Once
-   they confirm, check `browser_status` for the session. Send the request only once.
+3. **Connected, no session:** if the task identifies the site, request access to it, once. If
+   the site is unclear, ask the user which site they mean. Give its origin, the lowest level
+   the task needs (`read`, `explore` or `write`), and a short reason. Call the tool without a
+   session: `browser_request_access` with `site`, `level` and `reason`.
+   Tell the user the `origin` the answer names, and ask them to open a tab on exactly that
+   site, click the TabGoblin icon there, check the agent and the level the popup has chosen,
+   and press **Authorize**. On another site the popup says so and does not choose them; a tab
+   they authorize for you there answers your request as well. Once they confirm, check
+   `browser_status` for the session. The levels:
    - **Read** looks at the page that is open.
    - **Explore** also navigates, follows links and expands sections.
    - **Read / Write** also presses buttons, enters text and submits.

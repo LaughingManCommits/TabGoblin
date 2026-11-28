@@ -2052,6 +2052,23 @@ test('an agent may ask for access, and the user gives it or does not: nothing is
   assert.equal((await popup({ type: 'authorize', tabId: 72, mode: 'read', clientId: 'c-one' })).ok, true);
   assert.deepEqual(await requests(), [], 'the grant took the request with it');
   assert.equal((await state()).sessions.at(-1).mode, 'read', 'the user gave less than was asked, and that is what it has');
+  // Asked for one site and given a tab on another by the user: their click answers it, so that the next request is not held
+  // back. A tab given to another agent, even on the site asked for, answers nothing of this one's.
+  tabs.set(73, { id: 73, url: 'https://builds.example/run/3', status: 'complete', active: false, windowId: 1, title: 'Run 3' });
+  tabs.set(74, { id: 74, url: 'https://www.builds.example/run/3', status: 'complete', active: false, windowId: 1, title: 'Run 3' });
+  assert.equal(code(await ask({ level: 'read', site: 'https://builds.example' })), 'ok');
+  assert.equal((await popup({ type: 'authorize', tabId: 73, mode: 'read', clientId: 'c-two' })).ok, true);
+  assert.equal((await requests()).length, 1, 'a tab for another agent does not answer it');
+  assert.equal((await popup({ type: 'authorize', tabId: 74, mode: 'read', clientId: 'c-one' })).ok, true);
+  assert.deepEqual(await requests(), [], 'the tab the user chose for the agent answered it, on another site');
+  assert.equal((await one.command('status')).result.requests.length, 0);
+  assert.equal(code(await ask({ level: 'read', site: 'https://builds.example' })), 'ok', 'answered is not declined: it may be asked again');
+  await popup({ type: 'answerRequest', id: (await requests())[0].id, allow: false });
+  for (const tabId of [73, 74]) {
+    const given = (await state()).sessions.find((s: { tabId: number }) => s.tabId === tabId);
+    if (given) await popup({ type: 'revoke', session: given.id });
+    tabs.delete(tabId);
+  }
 
   // What could never be granted is not put to the user.
   for (const [params, expected] of [

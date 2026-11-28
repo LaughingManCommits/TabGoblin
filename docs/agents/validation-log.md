@@ -3,14 +3,27 @@
 Newest first. One entry per session that verified something. Not part of the startup read.
 When this passes about ten entries, fold the oldest into one summary line.
 
-## 2026-11-28, working tree from `c4b8014`: first-tab access requests in the six skills
+## 2026-11-28, working tree from `58eb73f` on `claude/brave-cray-om9bhd`: a request for a site offered on exactly that site
+
+Linux, Java 25, Chromium 1243 headless with `--no-sandbox`. The end-to-end suite passed 110
+of 110 before the change and 110 of 110 after it; the window's section is Windows-only and
+skipped. The new checks are in the command line's second step: a CLI agent with no session
+requests a site; a tab of another origin names it and does not choose the agent and level; on its own site the
+agent and level are chosen, Authorize answers it, and status has the session. The extension's
+`npm run check` passed 218 tests; the new worker check failed against the old clearing rule
+and passes with the new one. `mvn verify` passed 245 unit tests (20 `PanelTest` skipped, no
+display) and eight conformance tests. Links (359), drift, personal content and whitespace
+checks passed. Not done: the popup's look with the longer hint, a new agent session with the
+updated skill installed, Windows.
+
+## 2026-11-28, `58eb73f` on `request-first-tab-access`: first-tab access requests in the six skills
 
 The nine skill tests and two tool-reference tests passed. A temporary build packaged all six
 skill files in the jar. Links, drift, personal-content and diff whitespace checks passed.
 The edit changes agent instructions only. A fresh agent session using the new instructions
 and the browser end-to-end suite were not run.
 
-## 2026-11-28, working tree from `864d165`: fixes after the review of the link's error stages
+## 2026-11-28, `90fa419` on `claude/brave-cray-om9bhd`: fixes after the review of the link's error stages
 
 Linux, Java 25. `mvn verify` passed: 245 unit tests (20 `PanelTest` skipped, no display) and
 eight conformance tests, with the two new `HubTest` cases (the next port after a refused one;

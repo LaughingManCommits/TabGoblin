@@ -4,9 +4,22 @@ Last updated: 2026-11-28. Claims here go stale; check the date, then `git status
 
 ## First tab for a known site, 2026-11-28
 
-All six skills and the CLI guide's example instructions now tell an agent with a connected
-browser and no sessions to request the site first. Next: review the wording and try it in a
-new agent session with the updated skill installed. Checks are in the [validation log](validation-log.md).
+Branch `request-first-tab-access`, commit `58eb73f` from `c4b8014`: all six skills and the CLI
+guide's example instructions tell an agent with a connected browser and no sessions to request
+the site first.
+
+After its review, on branch `claude/brave-cray-om9bhd` from `58eb73f`: the popup offers a
+request for a site with its agent and level chosen only on a tab of exactly that origin, and on
+a tab of another origin names it and does not choose them (`offeredHere` in `policy.ts`). A tab the
+user authorizes for the agent answers its request on any site (`answeredByGrant`), so that the
+next request is not held back. The skills tell the user the exact origin asked for, and the
+level list has its lead-in again. The request tool's description, the server's instructions,
+the tool reference and the pages no longer say "another site" only. The status text that
+still gives only the old first step is in [TODO.md](../../TODO.md) under small faults. Checks
+are in the [validation log](validation-log.md).
+
+**Next:** the owner reviews and takes the commits into `request-first-tab-access`; then a new
+agent session with the updated skill installed.
 
 ## Link opening and CLI connection errors, 2026-11-28
 

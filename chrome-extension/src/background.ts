@@ -9,7 +9,7 @@ import { clientProof, randomNonce, safeEqual, serverProof } from './pairing.ts';
 import type { NoticeUpdate } from './notice.ts';
 import { foldedOf, withFolded, type Panel } from './panels.ts';
 import {
-  ALLOW_LASTS_MS, CommandError, NOTHING_BLOCKED, NO_LIMITS, NO_STANDS_MS, REQUEST_LASTS_MS, RateLimiter, askUnder, capMode, checkAccessRequest, requestKey, requestReason, workspaceName, checkLimits, endsAt, outsideAllowed, restricted, strictest, RecentIds, activityLabel, badgeFor, blockedAmong, canUse, checkAsk, checkBlocked, checkClick, leadsOn, checkGate, askModeOf, checkKey, endedLine, failureNote, highImpactWord, inScope, isLastingAgent, noticeAtRest, portsToTry,
+  ALLOW_LASTS_MS, CommandError, NOTHING_BLOCKED, NO_LIMITS, NO_STANDS_MS, REQUEST_LASTS_MS, RateLimiter, answeredByGrant, askUnder, capMode, checkAccessRequest, requestKey, requestReason, workspaceName, checkLimits, endsAt, outsideAllowed, restricted, strictest, RecentIds, activityLabel, badgeFor, blockedAmong, canUse, checkAsk, checkBlocked, checkClick, leadsOn, checkGate, askModeOf, checkKey, endedLine, failureNote, highImpactWord, inScope, isLastingAgent, noticeAtRest, portsToTry,
   needsAsking, noteAnswer, notePassed, rememberAllow, remembersAllow, standingAllows, standingRefusals,
   judgeSubmission, originOf, parseKey, requireMode, resolveNavigation, resolveSession, serverGone, sessionsOfAgent,
   type AccessRequest, type AllowMemory, type AskMemory, type AskMode, type Blocked, type Limits, type ClickTarget, type KeyTarget, type Mode, type SessionAuth, type SubmitHow, type SubmitSignals, type SubmitVerdict,
@@ -454,8 +454,8 @@ async function authorize(tabId: number, mode: Mode, clientId: string | null, min
     ...(workspace ? { workspace } : {}),
   };
   persisted.sessions.push(session);
-  // What an agent asked for on this site is answered by this click: the request is not kept beside the grant.
-  accessRequests = accessRequests.filter((r) => !(r.kind === 'site' && r.origin === origin && (!owner || r.clientId === owner.clientId)));
+  // What an agent asked for is answered by this click, on this site or for this agent: the request is not kept beside the grant.
+  accessRequests = accessRequests.filter((r) => !answeredByGrant(r, origin, owner ? owner.clientId : null));
   noteActivity(session.id, `Site authorized (${modeLabel(mode)})`);
   pushState();
 }

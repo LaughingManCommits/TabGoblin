@@ -150,9 +150,13 @@ itself with the request, and the badge shows `?`.
 - **A higher level on a tab it has:** *agent asks for Read / Write access in s1, on site*, with
   its reason in quotation marks. **Allow** gives that level; **Deny** leaves everything as it
   is.
-- **A tab on another site:** this cannot be granted from the popup. Open the site in a tab and
-  click the TabGoblin icon there: the popup says who asked, with the agent and the level
-  already chosen. Change them to give less, then **Authorize**. Or press **Dismiss**.
+- **A tab on a site:** an agent asks this for its first tab too, or for one on a site it has
+  none on. It cannot be granted from the popup. Open the site in a tab and click the TabGoblin
+  icon there: on exactly the site asked for, the popup says who asked, with the agent and the
+  level already chosen. Change them to give less, then **Authorize**. Or press **Dismiss**. On
+  a tab of another site, even one that differs only by `www` or by `http`, the popup names
+  the request beside that tab's site and does not choose its agent and level. A tab you authorize for that agent
+  answers its request, on whatever site.
 
 Asking gives an agent nothing, and it is told nothing about a site before you authorize a tab
 there. A request you declined is not put to you again for five minutes; one that is not
