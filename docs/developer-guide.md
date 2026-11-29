@@ -375,7 +375,10 @@ same agent each time it starts.
 
 The server has no window unless you ask for one. `tabgoblin --panel` brings up the window of
 the running server, or starts a server with its window, which then stays until you stop it.
-Adding `--panel` to the agent's registration shows it whenever that agent runs.
+Adding `--panel` to the agent's registration shows it whenever that agent runs. You can also
+ask your agent for it: its tool `browser_show_panel` (the command `tabgoblin show-panel`)
+brings the window up, also for an agent registered with `--no-panel`. A server whose window an
+agent brought up still ends when its last agent has gone.
 Click the **Sessions**, **Metrics**, **Log** or **Control** heading to collapse or expand that
 section. Each starts expanded and keeps its own state while the window is open. You can also
 focus a heading with Tab and toggle it with Space.
@@ -395,7 +398,7 @@ focus a heading with Tab and toggle it with Space.
 | Pairing token | **Copy** copies the pairing token, which leaves the clipboard after a minute |
 | Blocked sites | The sites on your list and, while a policy is in force, a line *Policy: …*. **Edit** opens the settings file |
 | Stop server, Kill | Stop ends the server in order, for every agent. Kill ends the process at once, for a server that hangs; agents that are still running start a new one. Each takes two clicks |
-| The window itself | It is light or dark as your system is, like the popup, and keeps still where your system asks for less motion. On Windows it has the system's frame around its own header: drag the header to move it and an upper or lower edge to make it higher or lower; its width is fixed, and it has no button to fill the screen. **–** puts it on the taskbar. **×** hides it and ends nothing: the server keeps running, and `tabgoblin --panel` shows the window again. It opens where and as high as you left it, kept in Java's preferences for your user. The server is ended with Stop |
+| The window itself | It is light or dark as your system is, like the popup, and keeps still where your system asks for less motion. On Windows it has the system's frame around its own header: drag the header to move it and an upper or lower edge to make it higher or lower; its width is fixed, and it has no button to fill the screen. **–** puts it on the taskbar. **×** hides it and ends nothing: the server keeps running, and `tabgoblin --panel`, or your agent, shows the window again. It opens where and as high as you left it, kept in Java's preferences for your user. The server is ended with Stop |
 
 One case brings the window up by itself: the browser came with a token that is not the
 server's, because it was mistyped or replaced with `--rotate-token`. The window then says

@@ -633,6 +633,9 @@ is WP-12.
    arguments are the tools' definitions (`Cli.java`).
 5. Test at each level: rule, DOM, routing, end to end.
 
+A tool of the server alone, which sends the browser nothing (`browser_status` for what it adds of
+its own, `browser_show_panel`), skips the first three steps and the tests of the rule and the DOM.
+
 What an agent is told before its first call is in two files of the jar, beside `ToolDefs.java`,
 which reads them once and gives both interfaces the same text:
 

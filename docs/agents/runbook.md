@@ -131,7 +131,7 @@ java -jar java-server/target/tabgoblin.jar tools
 java -jar java-server/target/tabgoblin.jar status --agent try-it --no-panel
 ```
 
-Success: the first prints fourteen commands, without a server. The second prints one JSON
+Success: the first prints fifteen commands, without a server. The second prints one JSON
 object with `"ok":true` and the status in `text`, and exit code 0; the first command of a name
 takes up to ten seconds while no extension is connected. It starts the one server if none
 runs, and that server keeps the agent `try-it` for ten minutes: stop it as below, or start it

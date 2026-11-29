@@ -22,7 +22,8 @@ hands the agent your whole browser profile. TabGoblin takes a narrower path:
 
 - **Your existing sign-ins.** The agent reads the page you have open, signed in as you are.
 - **Generic tools, no per-site code.** Fourteen tools to read, search, navigate, click, fill and
-  submit, on any website, within the [limits](#status-and-limits) below.
+  submit, on any website, within the [limits](#status-and-limits) below, and one that brings up
+  the server's window when you ask your agent for it.
 - **Access per tab.** Nothing is reachable until you authorize a tab, for its exact website.
 - **You stay in control.** By default every submission is shown to you first, and you can pause
   or revoke at any time.

@@ -301,6 +301,18 @@ final class Hub implements ExtensionServer.Links {
         window.run();
     }
 
+    /**
+     * Shows the server's window because an agent asked for it, for its user: as {@link #showWindow},
+     * whether the agent's process was started with --no-panel or not. The server does not stay for
+     * it, as it does for the user's own command: it ends with its last agent as before.
+     *
+     * @return whether the window is on the user's screen
+     */
+    boolean showWindowForAgent() {
+        window.run();
+        return windowUp.getAsBoolean();
+    }
+
     void whenEmpty(Runnable end) {
         this.whenEmpty = end;
     }
@@ -498,7 +510,7 @@ final class Hub implements ExtensionServer.Links {
             if (command) {
                 // A command of a name that has no agent to keep (the user revoked it): served once, by the
                 // command line's own conversation, on an agent that goes with it. Every tool says why.
-                member.agent = Agent.open(settings, server, () -> unpaired(quiet), identity, true);
+                member.agent = Agent.open(settings, server, () -> unpaired(quiet), identity, true, this::showWindowForAgent);
                 member.agent.announce();
                 // One whose key could not be read or made has no label: it is not called "null".
                 String called = identity.label() == null ? "command line" : identity.label() + " (command line)";
@@ -506,7 +518,8 @@ final class Hub implements ExtensionServer.Links {
                 kept = true;
                 return;
             }
-            member.agent = Agent.serve(settings, server, fromLink, conn.out, () -> left(member), () -> unpaired(quiet), identity);
+            member.agent = Agent.serve(settings, server, fromLink, conn.out, () -> left(member), () -> unpaired(quiet), identity,
+                    this::showWindowForAgent);
             member.agent.announce();
             kept = true;
         } catch (IOException | RuntimeException e) {
@@ -609,7 +622,7 @@ final class Hub implements ExtensionServer.Links {
                 member.byKey = identity.id();
                 members.add(member);
                 emptySince = 0;
-                member.agent = Agent.open(settings, server, () -> unpaired(quiet), identity, true);
+                member.agent = Agent.open(settings, server, () -> unpaired(quiet), identity, true, this::showWindowForAgent);
                 member.agent.announce();
                 commanded.put(identity.id(), member);
             }

@@ -32,7 +32,9 @@ const EXTENSION = resolve(HERE, '../chrome-extension/dist');
 const EXTENSION_ID = 'hipkpjlbggddmiognhmjnfihcgimjfop';
 const ENTERED_TEXT = 'Reproduced on build 512 - e2e-unique-comment';
 const TOOLS = ['browser_click', 'browser_collect', 'browser_extract', 'browser_fill', 'browser_hover', 'browser_navigate', 'browser_press_key', 'browser_request_access',
-  'browser_screenshot', 'browser_scroll', 'browser_snapshot', 'browser_status', 'browser_submit', 'browser_wait_for'];
+  'browser_screenshot', 'browser_scroll', 'browser_show_panel', 'browser_snapshot', 'browser_status', 'browser_submit', 'browser_wait_for'];
+// The tools that are of no session: the agent's status, and the server's window.
+const SESSIONLESS = ['browser_show_panel', 'browser_status'];
 
 for (const [what, path] of [['Java server jar', JAR], ['extension build', join(EXTENSION, 'manifest.json')]]) {
   if (!existsSync(path)) {
@@ -156,7 +158,7 @@ try {
   await step('lists exactly the generic tools, each bindable to a session', async () => {
     const { tools } = await one.request('tools/list');
     assert(tools.map((t) => t.name).sort().join(',') === TOOLS.join(','), tools.map((t) => t.name).sort().join(','));
-    for (const tool of tools.filter((t) => t.name !== 'browser_status')) {
+    for (const tool of tools.filter((t) => !SESSIONLESS.includes(t.name))) {
       assert(tool.inputSchema.properties.session, `${tool.name} has no session parameter`);
     }
   });
@@ -2775,11 +2777,24 @@ try {
       await until(async () => (await two.tool('browser_status')).text.includes('Extension: connected'), 'the second agent to be connected again', 40000);
       await until(async () => !(await one.tool('browser_snapshot', { session })).isError, 'a call to go through again', 20000);
     });
-    await step('its close button hides the window and ends nothing; asked for again, the window is there', async () => {
-      press(wsPort, 'Close. Hides the window; the server keeps running.');
-      await until(async () => !inWindow(wsPort).found, 'the window to be hidden');
+    await step('its close button hides the window and ends nothing; asked for again, by a tool, a command or an agent, the window is there', async () => {
+      const hide = async () => {
+        press(wsPort, 'Close. Hides the window; the server keeps running.');
+        await until(async () => !inWindow(wsPort).found, 'the window to be hidden');
+      };
+      await hide();
       has((await one.tool('browser_status')).text, 'Extension: connected');
       assert(!(await one.tool('browser_snapshot', { session })).isError, 'a call failed while the window was hidden');
+      // An agent started with --no-panel brings it back by the tool, when its user asks it to.
+      const shown = await one.tool('browser_show_panel');
+      assert(!shown.isError, shown.text);
+      has(shown.text, "The TabGoblin server's window is open on the user's screen. Closing it only hides it: the server keeps running.");
+      has((await windowOf(wsPort, 'the window to be brought back by the tool')).names.join('\n'), `Port ${wsPort}`);
+      await hide();
+      // The same as a command of the command line.
+      has(went(await cli('show-panel')).text, "The TabGoblin server's window is open on the user's screen.");
+      has((await windowOf(wsPort, 'the window to be brought back by the command')).names.join('\n'), `Port ${wsPort}`);
+      await hide();
       // Another agent that asks for the window brings it back, as "tabgoblin --panel" does.
       assert(await watcher.close() === 0, 'the agent that asked for the window did not exit cleanly');
       watcher = new McpClient('java', asksForWindow('agent-window'), 'agent-window');

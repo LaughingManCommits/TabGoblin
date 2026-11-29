@@ -99,6 +99,8 @@ public final class BrowserService {
             + "seconds, or at once when the user opens the TabGoblin popup. Try again then.";
 
     private final java.util.function.Supplier<Unpaired> unpaired;
+    /** Shows the server's window, or brings it up where it is there, and says whether it is on the user's screen. */
+    private final java.util.function.BooleanSupplier window;
     /** Who this agent is: by a key of its own, or for this start only. */
     private final AgentKeys.Identity identity;
     /** Which way the agent comes: by commands of the command line, or by MCP. The policy can turn one of them off. */
@@ -120,8 +122,17 @@ public final class BrowserService {
     /** @param byCommands the agent comes by commands of the command line, and not by MCP */
     BrowserService(WebSocketBridge bridge, String startupProblem, java.util.function.Supplier<Unpaired> unpaired,
             AgentKeys.Identity identity, boolean byCommands) {
-        this(bridge, startupProblem, Duration.ofSeconds(30), Duration.ofSeconds(10), unpaired, identity, byCommands);
+        this(bridge, startupProblem, unpaired, identity, byCommands, NO_WINDOW);
     }
+
+    /** @param window shows the server's window, or brings it up, and says whether it is on the user's screen */
+    BrowserService(WebSocketBridge bridge, String startupProblem, java.util.function.Supplier<Unpaired> unpaired,
+            AgentKeys.Identity identity, boolean byCommands, java.util.function.BooleanSupplier window) {
+        this(bridge, startupProblem, Duration.ofSeconds(30), Duration.ofSeconds(10), unpaired, identity, byCommands, window);
+    }
+
+    /** A server that has no window to show. */
+    static final java.util.function.BooleanSupplier NO_WINDOW = () -> false;
 
     BrowserService(WebSocketBridge bridge, String startupProblem, Duration defaultTimeout) {
         this(bridge, startupProblem, defaultTimeout, Duration.ZERO);
@@ -143,6 +154,13 @@ public final class BrowserService {
 
     BrowserService(WebSocketBridge bridge, String startupProblem, Duration defaultTimeout, Duration connectGrace,
             java.util.function.Supplier<Unpaired> unpaired, AgentKeys.Identity identity, boolean byCommands) {
+        this(bridge, startupProblem, defaultTimeout, connectGrace, unpaired, identity, byCommands, NO_WINDOW);
+    }
+
+    BrowserService(WebSocketBridge bridge, String startupProblem, Duration defaultTimeout, Duration connectGrace,
+            java.util.function.Supplier<Unpaired> unpaired, AgentKeys.Identity identity, boolean byCommands,
+            java.util.function.BooleanSupplier window) {
+        this.window = window;
         // Without a word on who the agent is, it is the bridge's id for this start.
         this.identity = identity != null ? identity
                 : new AgentKeys.Identity(bridge.clientId(), null, false, () -> false);
@@ -271,6 +289,10 @@ public final class BrowserService {
         if (!policy.everything() && !policy.limits().allows(byCommands)) {
             bridge.refused(null, tool, "INTERFACE_NOT_ALLOWED");
             return ToolResult.error("INTERFACE_NOT_ALLOWED", interfaceOff(byCommands, policy.limits()));
+        }
+        if (tool.equals("browser_show_panel")) {
+            // The window is the server's: it is shown without a browser, and nothing is sent for it.
+            return showPanel();
         }
         long asked = System.nanoTime();
         awaitExtension();
@@ -452,6 +474,25 @@ public final class BrowserService {
                     "session must be an id like \"s1\" as listed by browser_status.");
         }
         return session;
+    }
+
+    /** What the agent is told when the server's window has come up, or was there. */
+    static final String PANEL_SHOWN = "The TabGoblin server's window is open on the user's screen. Closing it only hides "
+            + "it: the server keeps running.";
+    /** What the agent is told when this server has no window to show. */
+    static final String PANEL_UNAVAILABLE = "The TabGoblin server cannot show its window here: it has no display, or the "
+            + "window could not be made (the server's log says which). Nothing else is affected. Tell the user.";
+
+    /**
+     * Shows the server's window for the user, on the agent's word, or brings it up where it is
+     * there. The agent is told whether it is on the screen, and nothing that it shows.
+     */
+    private ToolResult showPanel() {
+        bridge.log().info("window asked for reason=agent");
+        if (!window.getAsBoolean()) {
+            return ToolResult.error("NO_WINDOW", PANEL_UNAVAILABLE);
+        }
+        return ToolResult.ok(PANEL_SHOWN);
     }
 
     private ToolResult status(JsonNode a) {

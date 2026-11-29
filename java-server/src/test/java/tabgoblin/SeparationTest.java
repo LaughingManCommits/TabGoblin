@@ -58,11 +58,11 @@ class SeparationTest {
         List<String> commands = Cli.tools().stream().map(ToolDefs.Tool::name).toList();
         assertEquals(defined, mcp);
         assertEquals(defined, commands);
-        assertEquals(14, defined.size());
+        assertEquals(15, defined.size());
         for (ToolDefs.Tool tool : ToolDefs.ALL) {
             assertTrue(tool.title() != null && !tool.title().isBlank(), tool.name() + " has a title");
-            assertTrue(tool.schema().path("properties").has("session") || tool.name().equals("browser_status"),
-                    tool.name() + " takes a session");
+            assertTrue(tool.schema().path("properties").has("session")
+                    || List.of("browser_status", "browser_show_panel").contains(tool.name()), tool.name() + " takes a session");
         }
     }
 

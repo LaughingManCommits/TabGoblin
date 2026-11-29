@@ -177,7 +177,7 @@ class HubTest {
         assertEquals(port, agent.bridge().getPort(), "the agent is on the server's port");
 
         client.send("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}");
-        assertEquals(14, client.answerTo(1).path("result").path("tools").size());
+        assertEquals(15, client.answerTo(1).path("result").path("tools").size());
 
         FakeExtension ext = FakeExtension.paired(port, TOKEN);
         client.call(2, "browser_status", "{}");
@@ -384,7 +384,7 @@ class HubTest {
         assertNotEquals(firstId, again.bridge().clientId(), "a new server, and a new id");
         // The agent goes on as if nothing had happened to its connection, and sees no second answer to its opening.
         client.send("{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"tools/list\"}");
-        assertEquals(14, client.answerTo(8).path("result").path("tools").size());
+        assertEquals(15, client.answerTo(8).path("result").path("tools").size());
         assertTrue(client.received.stream().noneMatch(msg -> msg.path("id").asInt(-1) == 0), "the opening was answered once");
         assertEquals(1, silent.commands.size(), "nothing was sent to the browser a second time");
         assertTrue(client.log().contains("the server has gone: starting it anew"), client.log());
@@ -609,6 +609,40 @@ class HubTest {
         assertTrue(wishing.connect());
         await(() -> shown.get() == 2, "the window to be asked for by the agent's settings");
         toLink.close();
+    }
+
+    @Test
+    void anAgentAsksForTheWindowForItsUserAndTheServerDoesNotStayForIt() throws Exception {
+        int port = freePort();
+        Hub hub = hub(port, false);
+        AtomicInteger shown = new AtomicInteger();
+        java.util.concurrent.atomic.AtomicBoolean up = new java.util.concurrent.atomic.AtomicBoolean();
+        hub.window(() -> {
+            shown.incrementAndGet();
+            up.set(true);
+        }, up::get);
+        Client agent = new Client(port, TOKEN, () -> { });
+        assertTrue(agent.connect());
+        agent.open("claude-code");
+        await(() -> hub.agents().size() == 1, "the agent");
+        assertEquals(0, shown.get(), "no window comes up by itself for an agent");
+
+        agent.call(41, "browser_show_panel", "{}");
+        assertEquals(BrowserService.PANEL_SHOWN, agent.text(agent.answerTo(41)));
+        assertEquals(1, shown.get());
+        // Asked again, it is brought up again: the user may have hidden it meanwhile.
+        agent.call(42, "browser_show_panel", "{}");
+        assertEquals(BrowserService.PANEL_SHOWN, agent.text(agent.answerTo(42)));
+        assertEquals(2, shown.get());
+        // It was the agent that asked, not the user's own command: the server still ends with its agents.
+        assertFalse(hub.standing());
+
+        // Where the window could not be made, the agent is told so.
+        up.set(false);
+        hub.window(shown::incrementAndGet, up::get);
+        agent.call(43, "browser_show_panel", "{}");
+        String none = agent.text(agent.answerTo(43));
+        assertTrue(none.contains("NO_WINDOW") && none.contains(BrowserService.PANEL_UNAVAILABLE), none);
     }
 
     /** What a tool answers through a client, as text. */

@@ -2,6 +2,23 @@
 
 Last updated: 2026-11-29. Claims here go stale; check the date, then `git status` and `git log`.
 
+## An agent brings up the server's window, 2026-11-29
+
+On branch `claude/optimistic-noether-l0x4k0` from `6201004`, on the owner's word ("i want that
+user can ask the agent/model to raise the panel"): a fifteenth tool, `browser_show_panel` (the
+command `show-panel`), brings the server's window up, or to the front, also for an agent started
+with `--no-panel`, and without a browser. It answers that the window is open, or `NO_WINDOW`
+where the server has no display; nothing of the window comes back. Closing the window still
+only hides it, and a server whose window an agent brought up still ends with its last agent
+(unlike `tabgoblin --panel` by hand). `WindowOnce` in `McpMain` now makes the window once and
+raises only a window that was made: before, a second request on a server without a display
+started JavaFX again and failed. The tool reference, the six skills, the server's instructions
+and the pages that count or list the tools say it. Checks are in the
+[validation log](validation-log.md).
+
+**Next:** the owner reviews; on Windows, the end-to-end section "The server's window" with its
+new steps (the tool and the command bring the hidden window back), which was not run.
+
 ## The SVG diagrams in TabGoblin's look, 2026-11-29
 
 On branch `ccr-f5073cb1-k37am0` from `c7dac3c`, on the owner's word ("redo the diagrams in the

@@ -3,6 +3,23 @@
 Newest first. One entry per session that verified something. Not part of the startup read.
 When this passes about ten entries, fold the oldest into one summary line.
 
+## 2026-11-29, working tree from `6201004` on `claude/optimistic-noether-l0x4k0`: an agent brings up the server's window
+
+Linux, Java 25 (OpenJDK 25.0.5), Node 24, this container's Chrome headless. `mvn verify`: 258
+unit tests (new: `BrowserServiceTest` for the tool without a browser, with nothing sent and a
+revoked agent refused first; `HubTest` for a link's call, the server not staying; `McpMainTest`
+for `WindowOnce`; 20 `PanelTest` skipped, no display) and the eight conformance tests. The
+end-to-end suite passed 110 of 110; its section "The server's window", where the new steps
+are, printed `skip` on Linux. By hand with the jar: `show-panel` without a display answered
+`NO_WINDOW` twice on one server (the first try of this change failed the second time with
+`UnsupportedOperationException`, which `WindowOnce` mends); under Xvfb a `--no-panel` agent's
+`show-panel` brought the window up, its log saying `window asked for reason=agent`, and a
+second call on the same server answered that it is open. Links (372), nothing personal (212
+files) and drift passed. **Not run:** the Windows section with the new steps; closing the
+window and bringing it back on Linux (no window manager under Xvfb to press its close); the
+extension's tests and the editor lab (nothing of the extension changed); an agent of an IDE
+calling the tool.
+
 ## 2026-11-29, working tree from `c7dac3c` on `ccr-f5073cb1-k37am0`: the SVG diagrams in TabGoblin's look
 
 Linux, Node 22.23, this container's Chromium through Playwright, no JDK run. Documentation and

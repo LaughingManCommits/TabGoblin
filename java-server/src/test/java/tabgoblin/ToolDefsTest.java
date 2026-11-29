@@ -54,9 +54,10 @@ class ToolDefsTest {
     }
 
     @Test
-    void theJarsFileHasTheFourteenToolsEachWithItsTitle() {
-        assertEquals(14, ToolDefs.ALL.size());
+    void theJarsFileHasTheFifteenToolsEachWithItsTitle() {
+        assertEquals(15, ToolDefs.ALL.size());
         assertFalse(ToolDefs.named("browser_status").schema().path("properties").has("session"), "status is of no session");
+        assertFalse(ToolDefs.named("browser_show_panel").schema().path("properties").has("session"), "the window is the server's, of no session");
         assertEquals("session", ToolDefs.named("browser_click").schema().path("properties").propertyNames().iterator().next());
     }
 

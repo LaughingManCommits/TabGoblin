@@ -460,10 +460,13 @@ final class Panel {
     }
 
     /**
-     * Brings the window up where it was put away or lies under others: the user asked for it again.
-     * Does nothing while there is no window.
+     * Brings the window up where it was put away or lies under others: the user asked for it again,
+     * or an agent did for them. Does nothing while there is no window; whoever calls it knows
+     * whether one was made.
      */
     static void raise() {
+        // As when it is asked to open: an agent told of it now is told what the user will see.
+        onScreen = true;
         onFxThread(() -> {
             if (window != null) {
                 if (!window.isShowing()) {
