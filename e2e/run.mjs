@@ -349,13 +349,18 @@ try {
       const part = (name) => find(box, (node) => classes(node).includes(name));
       // Two buttons: the way to the popup, there while an answer is needed, and Pause after it.
       const show = part('show');
-      const shown = !!show && attribute(show, 'hidden') === null;
+      let shown = !!show && attribute(show, 'hidden') === null;
       let showAt = null;
       if (shown) {
-        // Where the user would click it: the middle of its box, as the browser has it.
-        const { model } = await client.send('DOM.getBoxModel', { nodeId: show.nodeId });
-        const [x1, y1, , , x3, y3] = model.border;
-        showAt = { x: (x1 + x3) / 2, y: (y1 + y3) / 2 };
+        // Where the user would click it: the middle of its box, as the browser has it. A button the
+        // browser has not laid out yet has no box: no one can see or press it, so it is not shown yet.
+        const laidOut = await client.send('DOM.getBoxModel', { nodeId: show.nodeId }).catch(() => null);
+        if (laidOut) {
+          const [x1, y1, , , x3, y3] = laidOut.model.border;
+          showAt = { x: (x1 + x3) / 2, y: (y1 + y3) / 2 };
+        } else {
+          shown = false;
+        }
       }
       return {
         box: classes(box),

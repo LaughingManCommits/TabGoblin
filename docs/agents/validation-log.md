@@ -20,6 +20,15 @@ nothing given, agent one told nothing); links, nothing personal, drift. The noti
 popup were pictured in a visible Chromium under a virtual display and looked at (not in the
 repository). Not run: Windows, the steps of the diagram skill by a live agent.
 
+CI on `880196b` (pull request): *End to end* on Windows failed the new step, 115 of 116: the
+Answer button had no box yet when it was read (`DOM.getBoxModel`: "Could not compute box
+model"), and `noticeOf` threw instead of waiting. A button without a box now counts as not shown
+yet. The suite run again here on Linux: 111 of 111, the step among them; not run again on Windows. *Java server* failed
+`McpConformanceIT.endOfInputClosesTheConnectionToTheBrowserInOrder` (close code 1006 for 1001)
+with no Java changed since `main`, where it passed; here it passed five runs of five, so it is
+taken for a race on a slow runner, not fixed. *Dependencies* failed as on every pull request
+before: the dependency review needs the repository's dependency graph switched on.
+
 ## 2026-11-29, working tree from `48bada1`, capturing a whole diagram
 
 On Windows the CLI scrolled the Components diagram into view. The first capture showed a

@@ -14,7 +14,12 @@ can use it already. The page is still told a state only, and the other agent not
 Architecture, development, the security model and the developer guide say it. Checks are in the
 [validation log](validation-log.md).
 
-**Next:** the owner reviews, and tries the case by hand in their own browser.
+**Next:** the owner reviews, and tries the case by hand in their own browser; CI's *End to end* on
+Windows with the step's fix. Two CI failures are not this branch's: the dependency review fails
+on every pull request until the repository's dependency graph is switched on (Settings, Security),
+and `McpConformanceIT.endOfInputClosesTheConnectionToTheBrowserInOrder` failed once with 1006
+for 1001, a race at the end of the process that passed five times here; see the
+[validation log](validation-log.md).
 
 ## Capturing a whole diagram, 2026-11-29
 
