@@ -2,73 +2,71 @@
 <title id="t">What an agent can reach</title>
 <desc id="d">TabGoblin checks every command from the agent: who is asking, whether the tab is authorized for it, whether the page is still on its website, whether the access level covers the action, and whether the policy allows it. What passes reaches only the tabs the user authorized (enforced). A submission is shown to the user first by default (configurable); one the user denies or does not answer is not sent. Other tabs, cookies, request headers, website storage, password fields, scripts, the debugger and network requests are out of reach: there is no tool or permission for them (enforced).</desc>
 <style>
-svg { --ground: #FFFFFF; --edge: #D0D7DE; --text: #0F172A; --soft: #475569; --line: #64748B; --tint: 0.07; --red-text: #B91C1C; --green-text: #15803D; --amber-text: #B45309; }
+svg { --ground: #F4F7F3; --edge: #DBE4DC; --card: #FFFFFF; --text: #152019; --soft: #5B6D61; --line: #5B6D61; --stone: #73847A; --stone-fill: #FFFFFF; --stone-text: #5B6D61; --green: #1C8A4B; --green-fill: #DFF3E6; --green-text: #167A40; --gold: #B07A0C; --gold-fill: #FFF4D6; --gold-text: #9A6400; --red: #C0392B; --red-fill: #FBE9E6; --red-text: #C0392B; }
 @media (prefers-color-scheme: dark) {
-  svg { --ground: #0D1117; --edge: #30363D; --text: #E2E8F0; --soft: #94A3B8; --line: #94A3B8; --tint: 0.14; --red-text: #F87171; --green-text: #4ADE80; --amber-text: #FBBF24; }
+  svg { --ground: #0F1612; --edge: #2A3A31; --card: #17201B; --text: #E6F0E9; --soft: #8FA497; --line: #8FA497; --stone: #8FA497; --stone-fill: #17201B; --stone-text: #8FA497; --green: #63D68F; --green-fill: #1D3327; --green-text: #63D68F; --gold: #F3C25C; --gold-fill: #33290F; --gold-text: #F3C25C; --red: #FF8573; --red-fill: #3A1F1B; --red-text: #FF8573; }
 }
 .ground { fill: var(--ground); stroke: var(--edge); }
-.name { fill: var(--text); font-weight: 600; }
+.card { fill: var(--card); }
+.name { fill: var(--text); }
 .sub { fill: var(--soft); }
-.red-text { fill: var(--red-text); }
-.green-text { fill: var(--green-text); }
-.amber-text { fill: var(--amber-text); }
-.tint { fill-opacity: var(--tint); }
-.half { fill-opacity: calc(var(--tint) / 2); }
-.wire { fill: none; stroke: var(--line); stroke-width: 1.25; }
-.wire.red { stroke: #DC2626; }
-.wire.green { stroke: #16A34A; }
-.wire.amber { stroke: #D97706; }
+.wire { fill: none; stroke: var(--line); }
 .tip { fill: var(--line); }
-.rule { stroke: var(--line); stroke-opacity: 0.35; }
+.rule { stroke: var(--edge); }
+.edge-stone { stroke: var(--stone); } .fill-stone { fill: var(--stone-fill); } .text-stone { fill: var(--stone-text); } .dot-stone { fill: var(--stone); }
+.edge-green { stroke: var(--green); } .fill-green { fill: var(--green-fill); } .text-green { fill: var(--green-text); } .dot-green { fill: var(--green); }
+.edge-gold { stroke: var(--gold); } .fill-gold { fill: var(--gold-fill); } .text-gold { fill: var(--gold-text); } .dot-gold { fill: var(--gold); }
+.edge-red { stroke: var(--red); } .fill-red { fill: var(--red-fill); } .text-red { fill: var(--red-text); } .dot-red { fill: var(--red); }
 </style>
 <defs>
-<marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0.8 L7,4 L0,7.2 z" class="tip" fill="#64748B"/></marker>
-<marker id="head-red" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0.8 L7,4 L0,7.2 z" fill="#DC2626"/></marker>
-<marker id="head-green" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0.8 L7,4 L0,7.2 z" fill="#16A34A"/></marker>
-<marker id="head-amber" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0.8 L7,4 L0,7.2 z" fill="#D97706"/></marker>
+<marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0.8 L7,4 L0,7.2 z" class="tip" fill="#5B6D61"/></marker>
+<marker id="head-red" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0.8 L7,4 L0,7.2 z" class="dot-red" fill="#C0392B"/></marker>
+<marker id="head-green" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0.8 L7,4 L0,7.2 z" class="dot-green" fill="#1C8A4B"/></marker>
+<marker id="head-gold" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0.8 L7,4 L0,7.2 z" class="dot-gold" fill="#B07A0C"/></marker>
 </defs>
-<rect class="ground" fill="#FFFFFF" stroke="#D0D7DE" x="0.5" y="0.5" width="759" height="493" rx="12" stroke-width="1"/>
-<rect class="tint" fill-opacity="0.07" x="230" y="24" width="300" height="52" rx="8" fill="#64748B" stroke="#64748B" stroke-width="1.25"/>
-<text class="name" fill="#0F172A" font-weight="600" x="380" y="46.666666666666664" text-anchor="middle" font-size="14">AI coding agent</text>
-<text class="sub" fill="#475569" x="380" y="62.666666666666664" text-anchor="middle" font-size="12">through the CLI or MCP</text>
-<rect class="tint" fill-opacity="0.07" x="80" y="110" width="600" height="92" rx="8" fill="#16A34A" stroke="#16A34A" stroke-width="1.25"/>
-<text class="name" fill="#0F172A" font-weight="600" x="380" y="140" text-anchor="middle" font-size="18">TabGoblin checks every command</text>
-<text class="sub" fill="#475569" x="380" y="162" text-anchor="middle" font-size="14">the agent is who it says · the tab is authorized for it</text>
-<text class="sub" fill="#475569" x="380" y="184" text-anchor="middle" font-size="14">the page is on its website · the level covers it · the policy allows it</text>
-<polyline class="wire" fill="none" stroke="#64748B" stroke-width="1.25" points="380,76 380,110" marker-end="url(#head)"/>
-<rect class="tint" fill-opacity="0.07" x="30" y="262" width="220" height="112" rx="8" fill="#16A34A" stroke="#16A34A" stroke-width="1.25"/>
-<text class="name" fill="#0F172A" font-weight="600" x="140" y="298.6666666666667" text-anchor="middle" font-size="14">Authorized tabs</text>
-<text class="sub" fill="#475569" x="140" y="314.6666666666667" text-anchor="middle" font-size="12">only the tabs you chose</text>
-<text class="sub" fill="#475569" x="140" y="330.6666666666667" text-anchor="middle" font-size="12">on their exact websites</text>
-<text class="sub" fill="#475569" x="140" y="346.6666666666667" text-anchor="middle" font-size="12">Read, Explore or Read / Write</text>
-<rect class="tint" fill-opacity="0.07" x="270" y="262" width="220" height="112" rx="8" fill="#D97706" stroke="#D97706" stroke-width="1.25"/>
-<text class="name" fill="#0F172A" font-weight="600" x="380" y="298.6666666666667" text-anchor="middle" font-size="14">Submissions</text>
-<text class="sub" fill="#475569" x="380" y="314.6666666666667" text-anchor="middle" font-size="12">declared by the agent</text>
-<text class="sub" fill="#475569" x="380" y="330.6666666666667" text-anchor="middle" font-size="12">shown to you first by default</text>
-<text class="sub" fill="#475569" x="380" y="346.6666666666667" text-anchor="middle" font-size="12">you allow or deny</text>
-<rect class="tint" fill-opacity="0.07" x="510" y="262" width="220" height="112" rx="8" fill="#DC2626" stroke="#DC2626" stroke-width="1.25" stroke-dasharray="5 4"/>
-<text class="name" fill="#0F172A" font-weight="600" x="620" y="290.6666666666667" text-anchor="middle" font-size="14">Out of reach</text>
-<text class="sub" fill="#475569" x="620" y="306.6666666666667" text-anchor="middle" font-size="12">other tabs and websites</text>
-<text class="sub" fill="#475569" x="620" y="322.6666666666667" text-anchor="middle" font-size="12">cookies, headers, site storage</text>
-<text class="sub" fill="#475569" x="620" y="338.6666666666667" text-anchor="middle" font-size="12">password fields</text>
-<text class="sub" fill="#475569" x="620" y="354.6666666666667" text-anchor="middle" font-size="12">scripts, debugger, requests</text>
-<polyline class="wire" fill="none" stroke="#64748B" stroke-width="1.25" points="380,202 380,232"/>
-<polyline class="wire green" fill="none" stroke="#16A34A" stroke-width="1.25" points="380,232 140,232 140,262" marker-end="url(#head-green)"/>
-<polyline class="wire amber" fill="none" stroke="#D97706" stroke-width="1.25" points="380,232 380,262" marker-end="url(#head-amber)"/>
-<polyline class="wire red" fill="none" stroke="#DC2626" stroke-width="1.25" points="380,232 620,232 620,262" stroke-dasharray="4 4"/>
-<text class="green-text" fill="#15803D" x="140" y="396" text-anchor="middle" font-size="11" font-weight="600" letter-spacing="0.6">ENFORCED</text>
-<text class="sub" fill="#475569" x="380" y="396" text-anchor="middle" font-size="11" font-weight="600" letter-spacing="0.6">CONFIGURABLE</text>
-<text class="amber-text" fill="#B45309" x="380" y="412" text-anchor="middle" font-size="11">allowed: it runs in the tab</text>
-<text class="amber-text" fill="#B45309" x="380" y="426" text-anchor="middle" font-size="11">denied or unanswered: not sent</text>
-<text class="green-text" fill="#15803D" x="620" y="396" text-anchor="middle" font-size="11" font-weight="600" letter-spacing="0.6">ENFORCED</text>
-<text class="red-text" fill="#B91C1C" x="620" y="412" text-anchor="middle" font-size="11">no tool, no permission for it</text>
-<line class="rule" stroke="#64748B" stroke-opacity="0.35" x1="24" y1="446" x2="736" y2="446" stroke-width="1"/>
-<circle cx="179.602" cy="470" r="5" fill="#64748B"/>
-<text class="sub" fill="#475569" x="191.602" y="474" font-size="12">Your agent</text>
-<circle cx="282.30600000000004" cy="470" r="5" fill="#16A34A"/>
-<text class="sub" fill="#475569" x="294.30600000000004" y="474" font-size="12">TabGoblin · authorized</text>
-<circle cx="447.69800000000004" cy="470" r="5" fill="#D97706"/>
-<text class="sub" fill="#475569" x="459.69800000000004" y="474" font-size="12">Asks you</text>
-<circle cx="540.3820000000001" cy="470" r="5" fill="#DC2626"/>
-<text class="sub" fill="#475569" x="552.3820000000001" y="474" font-size="12">Denied</text>
+<rect class="ground" fill="#F4F7F3" stroke="#DBE4DC" x="0.5" y="0.5" width="759" height="493" rx="16" stroke-width="1"/>
+<rect class="fill-stone edge-stone" fill="#FFFFFF" stroke="#73847A" x="230" y="24" width="300" height="52" rx="10" stroke-width="1.25"/>
+<text class="name" fill="#152019" font-weight="600" x="380" y="46.666666666666664" text-anchor="middle" font-size="14">AI coding agent</text>
+<text class="sub" fill="#5B6D61" x="380" y="62.666666666666664" text-anchor="middle" font-size="12">through the CLI or MCP</text>
+<rect class="fill-green edge-green" fill="#DFF3E6" stroke="#1C8A4B" x="80" y="110" width="600" height="92" rx="10" stroke-width="1.25"/>
+<text class="name" fill="#152019" font-weight="600" x="392" y="140" text-anchor="middle" font-size="18">TabGoblin checks every command</text>
+<text class="sub" fill="#5B6D61" x="392" y="162" text-anchor="middle" font-size="14">the agent is who it says · the tab is authorized for it</text>
+<text class="sub" fill="#5B6D61" x="392" y="184" text-anchor="middle" font-size="14">the page is on its website · the level covers it · the policy allows it</text>
+<g shape-rendering="crispEdges"><path fill="#4fc27b" d="M115,123h18v3h-18zM112,126h6v3h-6zM130,126h6v3h-6zM103,129h12v3h-12zM133,129h12v3h-12zM103,132h3v3h-3zM112,132h3v3h-3zM133,132h3v3h-3zM142,132h3v3h-3zM112,135h3v3h-3zM133,135h3v3h-3zM109,138h3v3h-3zM136,138h3v3h-3zM109,141h3v3h-3zM136,141h3v3h-3zM109,144h3v3h-3zM136,144h3v3h-3zM112,147h3v3h-3zM133,147h3v3h-3zM115,150h3v3h-3zM130,150h3v3h-3z"/><path fill="#09140e" d="M100,126h9v3h-9zM139,126h9v3h-9zM100,129h3v3h-3zM145,129h3v3h-3zM100,132h3v3h-3zM145,132h3v3h-3zM103,135h3v3h-3zM142,135h3v3h-3zM106,138h3v3h-3zM139,138h3v3h-3zM109,147h3v3h-3zM136,147h3v3h-3zM112,150h3v3h-3zM133,150h3v3h-3zM112,153h24v3h-24zM112,156h3v3h-3zM133,156h3v3h-3zM109,159h3v3h-3zM136,159h3v3h-3zM109,162h3v3h-3zM136,162h3v3h-3zM109,165h3v3h-3zM136,165h3v3h-3zM109,168h3v3h-3zM136,168h3v3h-3zM109,171h3v3h-3zM136,171h3v3h-3zM112,174h24v3h-24zM112,177h3v3h-3zM121,177h6v3h-6zM133,177h3v3h-3zM112,180h3v3h-3zM121,180h6v3h-6zM133,180h3v3h-3zM112,183h3v3h-3zM121,183h6v3h-6zM133,183h3v3h-3zM112,186h24v3h-24z"/><path fill="#63d68f" d="M118,126h12v3h-12zM115,129h18v3h-18zM115,132h18v3h-18zM115,135h18v3h-18zM121,138h6v3h-6zM121,141h6v3h-6zM121,144h6v3h-6zM121,150h6v3h-6zM112,162h3v3h-3zM133,162h3v3h-3z"/><path fill="#298b53" d="M106,132h6v3h-6zM136,132h6v3h-6zM106,135h6v3h-6zM136,135h6v3h-6z"/><path fill="#12201a" d="M112,138h3v3h-3zM127,138h3v3h-3zM112,141h3v3h-3zM127,141h3v3h-3zM112,144h9v3h-9zM127,144h9v3h-9zM115,147h3v3h-3zM121,147h6v3h-6zM130,147h3v3h-3z"/><path fill="#f4fff8" d="M115,138h6v3h-6zM130,138h6v3h-6zM115,141h6v3h-6zM130,141h6v3h-6zM118,147h3v3h-3zM127,147h3v3h-3zM118,150h3v3h-3zM127,150h3v3h-3z"/><path fill="#f3c25c" d="M115,156h18v3h-18zM112,159h3v3h-3zM133,159h3v3h-3zM112,165h3v3h-3zM133,165h3v3h-3zM112,168h3v3h-3zM133,168h3v3h-3zM115,171h18v3h-18z"/><path fill="#7a5434" d="M115,159h18v3h-18zM115,162h6v3h-6zM127,162h6v3h-6zM115,165h6v3h-6zM127,165h6v3h-6zM115,168h18v3h-18zM115,177h6v3h-6zM127,177h6v3h-6zM115,180h6v3h-6zM127,180h6v3h-6z"/><path fill="#b4c2ba" d="M121,162h6v3h-6zM121,165h6v3h-6z"/><path fill="#3a6849" d="M112,171h3v3h-3zM133,171h3v3h-3z"/><path fill="#553923" d="M115,183h6v3h-6zM127,183h6v3h-6z"/></g>
+<polyline class="wire" fill="none" stroke="#5B6D61" stroke-width="1.25" points="380,76 380,110" marker-end="url(#head)"/>
+<rect class="fill-green edge-green" fill="#DFF3E6" stroke="#1C8A4B" x="30" y="262" width="220" height="112" rx="10" stroke-width="1.25"/>
+<text class="name" fill="#152019" font-weight="600" x="140" y="298.6666666666667" text-anchor="middle" font-size="14">Authorized tabs</text>
+<text class="sub" fill="#5B6D61" x="140" y="314.6666666666667" text-anchor="middle" font-size="12">only the tabs you chose</text>
+<text class="sub" fill="#5B6D61" x="140" y="330.6666666666667" text-anchor="middle" font-size="12">on their exact websites</text>
+<text class="sub" fill="#5B6D61" x="140" y="346.6666666666667" text-anchor="middle" font-size="12">Read, Explore or Read / Write</text>
+<rect class="fill-gold edge-gold" fill="#FFF4D6" stroke="#B07A0C" x="270" y="262" width="220" height="112" rx="10" stroke-width="1.25"/>
+<text class="name" fill="#152019" font-weight="600" x="380" y="298.6666666666667" text-anchor="middle" font-size="14">Submissions</text>
+<text class="sub" fill="#5B6D61" x="380" y="314.6666666666667" text-anchor="middle" font-size="12">declared by the agent</text>
+<text class="sub" fill="#5B6D61" x="380" y="330.6666666666667" text-anchor="middle" font-size="12">shown to you first by default</text>
+<text class="sub" fill="#5B6D61" x="380" y="346.6666666666667" text-anchor="middle" font-size="12">you allow or deny</text>
+<rect class="fill-red edge-red" fill="#FBE9E6" stroke="#C0392B" x="510" y="262" width="220" height="112" rx="10" stroke-width="1.25" stroke-dasharray="5 4"/>
+<text class="name" fill="#152019" font-weight="600" x="620" y="290.6666666666667" text-anchor="middle" font-size="14">Out of reach</text>
+<text class="sub" fill="#5B6D61" x="620" y="306.6666666666667" text-anchor="middle" font-size="12">other tabs and websites</text>
+<text class="sub" fill="#5B6D61" x="620" y="322.6666666666667" text-anchor="middle" font-size="12">cookies, headers, site storage</text>
+<text class="sub" fill="#5B6D61" x="620" y="338.6666666666667" text-anchor="middle" font-size="12">password fields</text>
+<text class="sub" fill="#5B6D61" x="620" y="354.6666666666667" text-anchor="middle" font-size="12">scripts, debugger, requests</text>
+<polyline class="wire" fill="none" stroke="#5B6D61" stroke-width="1.25" points="380,202 380,232"/>
+<polyline class="wire edge-green" fill="none" stroke="#1C8A4B" stroke-width="1.25" points="380,232 140,232 140,262" marker-end="url(#head-green)"/>
+<polyline class="wire edge-gold" fill="none" stroke="#B07A0C" stroke-width="1.25" points="380,232 380,262" marker-end="url(#head-gold)"/>
+<polyline class="wire edge-red" fill="none" stroke="#C0392B" stroke-width="1.25" points="380,232 620,232 620,262" stroke-dasharray="4 4"/>
+<text class="text-green" fill="#167A40" x="140" y="396" text-anchor="middle" font-size="11" font-weight="700" letter-spacing="0.77">ENFORCED</text>
+<text class="sub" fill="#5B6D61" x="380" y="396" text-anchor="middle" font-size="11" font-weight="700" letter-spacing="0.77">CONFIGURABLE</text>
+<text class="text-gold" fill="#9A6400" x="380" y="412" text-anchor="middle" font-size="11">allowed: it runs in the tab</text>
+<text class="text-gold" fill="#9A6400" x="380" y="426" text-anchor="middle" font-size="11">denied or unanswered: not sent</text>
+<text class="text-green" fill="#167A40" x="620" y="396" text-anchor="middle" font-size="11" font-weight="700" letter-spacing="0.77">ENFORCED</text>
+<text class="text-red" fill="#C0392B" x="620" y="412" text-anchor="middle" font-size="11">no tool, no permission for it</text>
+<line class="rule" stroke="#DBE4DC" x1="24" y1="446" x2="736" y2="446" stroke-width="1"/>
+<circle class="dot-stone" cx="179.602" cy="470" r="5" fill="#73847A"/>
+<text class="sub" fill="#5B6D61" x="191.602" y="474" font-size="12">Your agent</text>
+<circle class="dot-green" cx="282.30600000000004" cy="470" r="5" fill="#1C8A4B"/>
+<text class="sub" fill="#5B6D61" x="294.30600000000004" y="474" font-size="12">TabGoblin · authorized</text>
+<circle class="dot-gold" cx="447.69800000000004" cy="470" r="5" fill="#B07A0C"/>
+<text class="sub" fill="#5B6D61" x="459.69800000000004" y="474" font-size="12">Asks you</text>
+<circle class="dot-red" cx="540.3820000000001" cy="470" r="5" fill="#C0392B"/>
+<text class="sub" fill="#5B6D61" x="552.3820000000001" y="474" font-size="12">Denied</text>
 </svg>

@@ -1,6 +1,20 @@
 # Current state and handoff
 
-Last updated: 2026-11-28. Claims here go stale; check the date, then `git status` and `git log`.
+Last updated: 2026-11-29. Claims here go stale; check the date, then `git status` and `git log`.
+
+## The SVG diagrams in TabGoblin's look, 2026-11-29
+
+On branch `ccr-f5073cb1-k37am0` from `c7dac3c`, on the owner's word ("redo the diagrams in the
+docs to match the TabGoblin theme"): the six SVG pictures have the popup's and the panel's ground,
+cards, text and colours, light and dark, and the four meanings are stone, goblin green, gold and
+red. The goblin is drawn from `art/goblin.ts`: its face before the name of the TabGoblin server
+and extension, on guard in the security boundary, reading in the documentation's picture. No
+box, line or word moved. The Mermaid diagrams keep the viewer's theme, and
+[development.md](../development.md#about-the-diagrams) says why. The script now needs Node 22.18
+or newer, and a change to the goblin means running it as well; both are said there and in the
+task map. Checks are in the [validation log](validation-log.md).
+
+**Next:** the owner looks at the pictures on GitHub, light and dark, and in an editor's preview.
 
 ## What an agent is told, in two files of the jar, 2026-11-28
 

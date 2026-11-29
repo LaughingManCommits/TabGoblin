@@ -67,26 +67,35 @@ ground and both sets of colours: it is light or dark by the reader's own setting
 on any page. A page shows one with the plain Markdown form of an image, `![…](…)`, which
 GitHub and an editor's preview both understand; a `<picture>` element with two files, as they
 had at first, did not show in IntelliJ's preview. They are drawn by one script, which holds
-their common style (four colours, one meaning each: slate for what is not TabGoblin, such as
-the agent and Chrome; green for TabGoblin and what runs with its leave, such as an authorized
-tab, and the CLI and MCP interfaces, which are TabGoblin's code; amber for what waits for the
-user's answer; red for what is denied or refused; rounded boxes, thin lines, dashed borders for
-boundaries). Lines mean one thing each too: a solid line with a head is a request going that
+their common style, and the style is TabGoblin's own: the ground, the cards, the text and the
+colours are the popup's and the server's panel's (`popup.css`, `panel.css`), light and dark, and
+a box that only groups is a card as the popup's is. Four colours, one meaning each: stone grey
+(the goblin's stone) for what is not TabGoblin, such as the agent and Chrome; goblin green for
+TabGoblin and what runs with its leave, such as an authorized tab, and the CLI and MCP
+interfaces, which are TabGoblin's code; gold for what waits for the user's answer, as in the
+popup and the notice; red for what is denied or refused. Rounded boxes, thin lines, dashed
+borders for boundaries. Lines mean one thing each too: a solid line with a head is a request going that
 way, whose answer comes back the same way; heads at both ends, in the data-flow picture only,
 are data going both ways; dashed without a head is files read and written, or what is built from
 a definition, where no request goes; red and dashed without a head is no path at all. A control
 is named *enforced*, *configurable* or *best effort*, the words of the security model's summary
-of controls. Each picture shows one idea: the README has the two simplest, and the detail is in
+of controls. The goblin is drawn from [`art/goblin.ts`](../art/goblin.ts), pixel for pixel, and
+marks TabGoblin and nothing else: its face stands before the name of the TabGoblin server and
+the TabGoblin extension wherever a box is headed by it, and in two pictures it is at a task, on
+guard at the gate of the security boundary (*guarding*, the panel's animation for a refusal)
+and reading by the rules in the documentation's picture (*reading*). Each picture shows one idea: the README has the two simplest, and the detail is in
 the pages that own it:
 
 ```sh
 node docs/assets/diagrams/build.mjs
 ```
 
-Change a diagram in that script, not in an SVG file, and open it afterwards, with the system
-set to light and to dark. The sequence, state and flow diagrams are Mermaid in the pages
-themselves, with the viewer's own theme and no colours of their own; an editor shows them only
-if it draws Mermaid. They keep the same names as the pictures (*Coding agent*, *CLI process*,
+It needs Node 22.18 or newer, which runs `art/goblin.ts` as it is. Change a diagram in that
+script, not in an SVG file, and open it afterwards, with the system set to light and to dark.
+The sequence, state and flow diagrams are Mermaid in the pages themselves, with the viewer's own
+theme and no colours of their own: GitHub draws them on its light or its dark ground, and a set
+of colours of their own would leave their lines and words unread on one of the two. An editor
+shows them only if it draws Mermaid. They keep the same names as the pictures (*Coding agent*, *CLI process*,
 *MCP link*, *TabGoblin server*, *TabGoblin extension*, or *Extension worker* and *Content
 script* where the inside of the extension matters, *Popup*, *User*). A refusal, a cancellation
 or an expiry is a `break` block, which ends the sequence there: nothing is drawn after it as if
@@ -338,8 +347,9 @@ lifecycle, the command line's identity, the first use) and the pictures of the p
 and the notice. When a flow, a component, a responsibility, an interface or a security boundary
 changes, assess every diagram that shows it, and the alt text and the paragraph beside it.
 
-- Keep the visual language: the four colours and what each means, the line kinds, the names of
-  the participants, the layout ([about the diagrams](#about-the-diagrams)). One idea a diagram.
+- Keep the visual language: TabGoblin's ground and cards, the four colours and what each means,
+  the line kinds, the goblin only where TabGoblin is, the names of the participants, the layout
+  ([about the diagrams](#about-the-diagrams)). One idea a diagram.
 - Change an SVG picture in `docs/assets/diagrams/build.mjs` and run it; never edit an SVG file.
 - Check that the Mermaid blocks parse ([runbook](agents/runbook.md#check-the-diagrams)), and open
   a changed diagram with the system set to light and to dark. Check it against the code: the
@@ -411,7 +421,7 @@ How two parts are built that the [architecture](architecture.md) only outlines.
 Every picture of the goblin comes from one drawing, [`art/goblin.ts`](../art/goblin.ts): a
 palette, parts drawn as grids of letters (one letter a pixel), and the frames of each animation
 put together from those parts at whole offsets. Nothing is smoothed or scaled by a fraction.
-[`art/mascot.ts`](../art/mascot.ts) writes the pictures; run it from the repository's root after
+[`art/mascot.ts`](../art/mascot.ts) writes its image files; run it from the repository's root after
 a change:
 
 ```sh
@@ -425,7 +435,10 @@ face trimmed to its edges at three times, shown at its own size), and the pictur
 (`docs/images/mascot.png`). It
 needs Node 22.18 or newer and nothing installed. `chrome-extension/test/mascot.test.ts` fails
 when a file in the tree is not what the script draws, and holds the palette, the sizes, the frame
-counts and the symmetry of the faces.
+counts and the symmetry of the faces. The SVG diagrams draw the goblin from the same file (its
+face, and the *guarding* and *reading* frames; [about the diagrams](#about-the-diagrams)), so
+after a change run `node docs/assets/diagrams/build.mjs` as well: CI fails where a committed
+diagram is not what that script draws.
 
 <img src="images/mascot.png" width="632" alt="The goblin's icons at 16, 32, 48 and 128 pixels, then its eight animations, idle, working, reading, walking, sleeping, confused, waiting and guarding, each frame at its own 32 by 32 pixels and below at three times that">
 

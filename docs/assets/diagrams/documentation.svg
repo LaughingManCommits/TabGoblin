@@ -2,66 +2,64 @@
 <title id="t">How a change keeps the documentation true</title>
 <desc id="d">AGENTS.md is the entry every agent reads: it holds the rule that documentation is part of a change, and the definition of done. The rules themselves are owned by one section of docs/development.md: what a change owes the pages, the impact review by kind of change, the contract for diagrams and pictures, the grades of a security claim, and the checks. They apply to three kinds of artefact: the pages, the pictures (the SVG diagrams drawn by one script, the Mermaid diagrams in the pages, the screenshots made by their scripts) and the six agent skills. Before a change is done, the impact review and the checks run: the contract tests, the link, personal and drift checks, the diagram check. A change is complete when it ends with the documentation review summary.</desc>
 <style>
-svg { --ground: #FFFFFF; --edge: #D0D7DE; --text: #0F172A; --soft: #475569; --line: #64748B; --tint: 0.07; --red-text: #B91C1C; --green-text: #15803D; --amber-text: #B45309; }
+svg { --ground: #F4F7F3; --edge: #DBE4DC; --card: #FFFFFF; --text: #152019; --soft: #5B6D61; --line: #5B6D61; --stone: #73847A; --stone-fill: #FFFFFF; --stone-text: #5B6D61; --green: #1C8A4B; --green-fill: #DFF3E6; --green-text: #167A40; --gold: #B07A0C; --gold-fill: #FFF4D6; --gold-text: #9A6400; --red: #C0392B; --red-fill: #FBE9E6; --red-text: #C0392B; }
 @media (prefers-color-scheme: dark) {
-  svg { --ground: #0D1117; --edge: #30363D; --text: #E2E8F0; --soft: #94A3B8; --line: #94A3B8; --tint: 0.14; --red-text: #F87171; --green-text: #4ADE80; --amber-text: #FBBF24; }
+  svg { --ground: #0F1612; --edge: #2A3A31; --card: #17201B; --text: #E6F0E9; --soft: #8FA497; --line: #8FA497; --stone: #8FA497; --stone-fill: #17201B; --stone-text: #8FA497; --green: #63D68F; --green-fill: #1D3327; --green-text: #63D68F; --gold: #F3C25C; --gold-fill: #33290F; --gold-text: #F3C25C; --red: #FF8573; --red-fill: #3A1F1B; --red-text: #FF8573; }
 }
 .ground { fill: var(--ground); stroke: var(--edge); }
-.name { fill: var(--text); font-weight: 600; }
+.card { fill: var(--card); }
+.name { fill: var(--text); }
 .sub { fill: var(--soft); }
-.red-text { fill: var(--red-text); }
-.green-text { fill: var(--green-text); }
-.amber-text { fill: var(--amber-text); }
-.tint { fill-opacity: var(--tint); }
-.half { fill-opacity: calc(var(--tint) / 2); }
-.wire { fill: none; stroke: var(--line); stroke-width: 1.25; }
-.wire.red { stroke: #DC2626; }
-.wire.green { stroke: #16A34A; }
-.wire.amber { stroke: #D97706; }
+.wire { fill: none; stroke: var(--line); }
 .tip { fill: var(--line); }
-.rule { stroke: var(--line); stroke-opacity: 0.35; }
+.rule { stroke: var(--edge); }
+.edge-stone { stroke: var(--stone); } .fill-stone { fill: var(--stone-fill); } .text-stone { fill: var(--stone-text); } .dot-stone { fill: var(--stone); }
+.edge-green { stroke: var(--green); } .fill-green { fill: var(--green-fill); } .text-green { fill: var(--green-text); } .dot-green { fill: var(--green); }
+.edge-gold { stroke: var(--gold); } .fill-gold { fill: var(--gold-fill); } .text-gold { fill: var(--gold-text); } .dot-gold { fill: var(--gold); }
+.edge-red { stroke: var(--red); } .fill-red { fill: var(--red-fill); } .text-red { fill: var(--red-text); } .dot-red { fill: var(--red); }
 </style>
 <defs>
-<marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0.8 L7,4 L0,7.2 z" class="tip" fill="#64748B"/></marker>
-<marker id="head-red" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0.8 L7,4 L0,7.2 z" fill="#DC2626"/></marker>
-<marker id="head-green" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0.8 L7,4 L0,7.2 z" fill="#16A34A"/></marker>
-<marker id="head-amber" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0.8 L7,4 L0,7.2 z" fill="#D97706"/></marker>
+<marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0.8 L7,4 L0,7.2 z" class="tip" fill="#5B6D61"/></marker>
+<marker id="head-red" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0.8 L7,4 L0,7.2 z" class="dot-red" fill="#C0392B"/></marker>
+<marker id="head-green" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0.8 L7,4 L0,7.2 z" class="dot-green" fill="#1C8A4B"/></marker>
+<marker id="head-gold" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0.8 L7,4 L0,7.2 z" class="dot-gold" fill="#B07A0C"/></marker>
 </defs>
-<rect class="ground" fill="#FFFFFF" stroke="#D0D7DE" x="0.5" y="0.5" width="759" height="649" rx="12" stroke-width="1"/>
-<rect class="tint" fill-opacity="0.07" x="230" y="24" width="300" height="56" rx="8" fill="#16A34A" stroke="#16A34A" stroke-width="1.25"/>
-<text class="name" fill="#0F172A" font-weight="600" x="380" y="48.666666666666664" text-anchor="middle" font-size="14">AGENTS.md</text>
-<text class="sub" fill="#475569" x="380" y="64.66666666666666" text-anchor="middle" font-size="12">the entry: the rule and the definition of done</text>
-<rect class="tint" fill-opacity="0.07" x="170" y="124" width="420" height="72" rx="8" fill="#16A34A" stroke="#16A34A" stroke-width="1.25"/>
-<text class="name" fill="#0F172A" font-weight="600" x="380" y="148.66666666666666" text-anchor="middle" font-size="14">docs/development.md · Documentation</text>
-<text class="sub" fill="#475569" x="380" y="164.66666666666666" text-anchor="middle" font-size="12">owns the rules: what a change owes, the impact review,</text>
-<text class="sub" fill="#475569" x="380" y="180.66666666666666" text-anchor="middle" font-size="12">diagrams and pictures, security claims, the checks</text>
-<polyline class="wire" fill="none" stroke="#64748B" stroke-width="1.25" points="380,80 380,124" marker-end="url(#head)"/>
-<rect class="tint" fill-opacity="0.07" x="30" y="264" width="220" height="72" rx="8" fill="#16A34A" stroke="#16A34A" stroke-width="1.25"/>
-<text class="name" fill="#0F172A" font-weight="600" x="140" y="288.6666666666667" text-anchor="middle" font-size="14">Pages</text>
-<text class="sub" fill="#475569" x="140" y="304.6666666666667" text-anchor="middle" font-size="12">guides · references</text>
-<text class="sub" fill="#475569" x="140" y="320.6666666666667" text-anchor="middle" font-size="12">security model · assessment</text>
-<rect class="tint" fill-opacity="0.07" x="270" y="264" width="220" height="72" rx="8" fill="#16A34A" stroke="#16A34A" stroke-width="1.25"/>
-<text class="name" fill="#0F172A" font-weight="600" x="380" y="288.6666666666667" text-anchor="middle" font-size="14">Pictures</text>
-<text class="sub" fill="#475569" x="380" y="304.6666666666667" text-anchor="middle" font-size="12">SVG by one script · Mermaid</text>
-<text class="sub" fill="#475569" x="380" y="320.6666666666667" text-anchor="middle" font-size="12">screenshots by their scripts</text>
-<rect class="tint" fill-opacity="0.07" x="510" y="264" width="220" height="72" rx="8" fill="#16A34A" stroke="#16A34A" stroke-width="1.25"/>
-<text class="name" fill="#0F172A" font-weight="600" x="620" y="288.6666666666667" text-anchor="middle" font-size="14">Skills</text>
-<text class="sub" fill="#475569" x="620" y="304.6666666666667" text-anchor="middle" font-size="12">three for the CLI, three for MCP</text>
-<text class="sub" fill="#475569" x="620" y="320.6666666666667" text-anchor="middle" font-size="12">the same from the status on</text>
-<polyline class="wire" fill="none" stroke="#64748B" stroke-width="1.25" points="380,196 380,230"/>
-<polyline class="wire" fill="none" stroke="#64748B" stroke-width="1.25" points="140,230 620,230"/>
-<polyline class="wire" fill="none" stroke="#64748B" stroke-width="1.25" points="140,230 140,264" marker-end="url(#head)"/>
-<polyline class="wire" fill="none" stroke="#64748B" stroke-width="1.25" points="380,230 380,264" marker-end="url(#head)"/>
-<polyline class="wire" fill="none" stroke="#64748B" stroke-width="1.25" points="620,230 620,264" marker-end="url(#head)"/>
-<polyline class="wire" fill="none" stroke="#64748B" stroke-width="1.25" points="140,336 140,370 620,370 620,336"/>
-<rect class="tint" fill-opacity="0.07" x="150" y="404" width="460" height="104" rx="8" fill="#16A34A" stroke="#16A34A" stroke-width="1.25"/>
-<text class="name" fill="#0F172A" font-weight="600" x="380" y="436.6666666666667" text-anchor="middle" font-size="14">Before a change is done</text>
-<text class="sub" fill="#475569" x="380" y="452.6666666666667" text-anchor="middle" font-size="12">the impact review, whatever files changed</text>
-<text class="sub" fill="#475569" x="380" y="468.6666666666667" text-anchor="middle" font-size="12">ToolReferenceTest · SkillsTest · the diagram script</text>
-<text class="sub" fill="#475569" x="380" y="484.6666666666667" text-anchor="middle" font-size="12">links · nothing personal · drift · the diagrams parse</text>
-<polyline class="wire" fill="none" stroke="#64748B" stroke-width="1.25" points="380,370 380,404" marker-end="url(#head)"/>
-<rect class="tint" fill-opacity="0.07" x="190" y="556" width="380" height="56" rx="8" fill="#16A34A" stroke="#16A34A" stroke-width="1.25"/>
-<text class="name" fill="#0F172A" font-weight="600" x="380" y="580.6666666666666" text-anchor="middle" font-size="14">Change complete</text>
-<text class="sub" fill="#475569" x="380" y="596.6666666666666" text-anchor="middle" font-size="12">ends with the documentation review summary</text>
-<polyline class="wire" fill="none" stroke="#64748B" stroke-width="1.25" points="380,508 380,556" marker-end="url(#head)"/>
+<rect class="ground" fill="#F4F7F3" stroke="#DBE4DC" x="0.5" y="0.5" width="759" height="649" rx="16" stroke-width="1"/>
+<rect class="fill-green edge-green" fill="#DFF3E6" stroke="#1C8A4B" x="230" y="24" width="300" height="56" rx="10" stroke-width="1.25"/>
+<text class="name" fill="#152019" font-weight="600" x="380" y="48.666666666666664" text-anchor="middle" font-size="14">AGENTS.md</text>
+<text class="sub" fill="#5B6D61" x="380" y="64.66666666666666" text-anchor="middle" font-size="12">the entry: the rule and the definition of done</text>
+<rect class="fill-green edge-green" fill="#DFF3E6" stroke="#1C8A4B" x="170" y="124" width="420" height="72" rx="10" stroke-width="1.25"/>
+<text class="name" fill="#152019" font-weight="600" x="392" y="148.66666666666666" text-anchor="middle" font-size="14">docs/development.md · Documentation</text>
+<text class="sub" fill="#5B6D61" x="392" y="164.66666666666666" text-anchor="middle" font-size="12">owns the rules: what a change owes, the impact review,</text>
+<text class="sub" fill="#5B6D61" x="392" y="180.66666666666666" text-anchor="middle" font-size="12">diagrams and pictures, security claims, the checks</text>
+<polyline class="wire" fill="none" stroke="#5B6D61" stroke-width="1.25" points="380,80 380,124" marker-end="url(#head)"/>
+<g shape-rendering="crispEdges"><path fill="#4fc27b" d="M196,138h12v2h-12zM194,140h4v2h-4zM206,140h4v2h-4zM188,142h8v2h-8zM208,142h8v2h-8zM188,144h2v2h-2zM194,144h2v2h-2zM208,144h2v2h-2zM214,144h2v2h-2zM194,146h2v2h-2zM208,146h2v2h-2zM192,148h2v2h-2zM210,148h2v2h-2zM192,150h2v2h-2zM210,150h2v2h-2zM192,152h2v2h-2zM210,152h2v2h-2zM194,154h2v2h-2zM208,154h2v2h-2zM196,156h2v2h-2zM206,156h2v2h-2z"/><path fill="#09140e" d="M186,140h6v2h-6zM212,140h6v2h-6zM186,142h2v2h-2zM216,142h2v2h-2zM186,144h2v2h-2zM216,144h2v2h-2zM188,146h2v2h-2zM214,146h2v2h-2zM190,148h2v2h-2zM212,148h2v2h-2zM192,154h2v2h-2zM210,154h2v2h-2zM194,156h2v2h-2zM208,156h2v2h-2zM194,158h16v2h-16zM190,162h2v2h-2zM212,162h2v2h-2zM190,166h2v2h-2zM212,166h2v2h-2zM192,170h2v2h-2zM210,170h2v2h-2zM194,172h16v2h-16zM194,174h2v2h-2zM200,174h4v2h-4zM208,174h2v2h-2zM194,176h2v2h-2zM200,176h4v2h-4zM208,176h2v2h-2zM194,178h2v2h-2zM200,178h4v2h-4zM208,178h2v2h-2zM194,180h16v2h-16z"/><path fill="#63d68f" d="M198,140h8v2h-8zM196,142h12v2h-12zM196,144h12v2h-12zM196,146h12v2h-12zM200,148h4v2h-4zM200,150h4v2h-4zM200,152h4v2h-4zM200,156h4v2h-4zM190,164h2v2h-2zM212,164h2v2h-2z"/><path fill="#298b53" d="M190,144h4v2h-4zM210,144h4v2h-4zM190,146h4v2h-4zM210,146h4v2h-4z"/><path fill="#12201a" d="M194,148h6v2h-6zM204,148h6v2h-6zM198,150h2v2h-2zM208,150h2v2h-2zM198,152h2v2h-2zM208,152h2v2h-2zM196,154h2v2h-2zM200,154h4v2h-4zM206,154h2v2h-2zM196,162h8v2h-8zM206,162h4v2h-4zM196,166h6v2h-6zM204,166h6v2h-6z"/><path fill="#f4fff8" d="M194,150h4v2h-4zM204,150h4v2h-4zM194,152h4v2h-4zM204,152h4v2h-4zM198,154h2v2h-2zM204,154h2v2h-2zM198,156h2v2h-2zM204,156h2v2h-2z"/><path fill="#c4ad78" d="M192,160h20v2h-20zM210,164h2v2h-2zM210,166h2v2h-2zM192,168h20v2h-20z"/><path fill="#eadfb8" d="M192,162h4v2h-4zM204,162h2v2h-2zM210,162h2v2h-2zM192,164h18v2h-18zM192,166h4v2h-4zM202,166h2v2h-2z"/><path fill="#3a6849" d="M194,170h2v2h-2zM208,170h2v2h-2z"/><path fill="#4e8560" d="M196,170h12v2h-12z"/><path fill="#7a5434" d="M196,174h4v2h-4zM204,174h4v2h-4zM196,176h4v2h-4zM204,176h4v2h-4z"/><path fill="#553923" d="M196,178h4v2h-4zM204,178h4v2h-4z"/></g>
+<rect class="fill-green edge-green" fill="#DFF3E6" stroke="#1C8A4B" x="30" y="264" width="220" height="72" rx="10" stroke-width="1.25"/>
+<text class="name" fill="#152019" font-weight="600" x="140" y="288.6666666666667" text-anchor="middle" font-size="14">Pages</text>
+<text class="sub" fill="#5B6D61" x="140" y="304.6666666666667" text-anchor="middle" font-size="12">guides · references</text>
+<text class="sub" fill="#5B6D61" x="140" y="320.6666666666667" text-anchor="middle" font-size="12">security model · assessment</text>
+<rect class="fill-green edge-green" fill="#DFF3E6" stroke="#1C8A4B" x="270" y="264" width="220" height="72" rx="10" stroke-width="1.25"/>
+<text class="name" fill="#152019" font-weight="600" x="380" y="288.6666666666667" text-anchor="middle" font-size="14">Pictures</text>
+<text class="sub" fill="#5B6D61" x="380" y="304.6666666666667" text-anchor="middle" font-size="12">SVG by one script · Mermaid</text>
+<text class="sub" fill="#5B6D61" x="380" y="320.6666666666667" text-anchor="middle" font-size="12">screenshots by their scripts</text>
+<rect class="fill-green edge-green" fill="#DFF3E6" stroke="#1C8A4B" x="510" y="264" width="220" height="72" rx="10" stroke-width="1.25"/>
+<text class="name" fill="#152019" font-weight="600" x="620" y="288.6666666666667" text-anchor="middle" font-size="14">Skills</text>
+<text class="sub" fill="#5B6D61" x="620" y="304.6666666666667" text-anchor="middle" font-size="12">three for the CLI, three for MCP</text>
+<text class="sub" fill="#5B6D61" x="620" y="320.6666666666667" text-anchor="middle" font-size="12">the same from the status on</text>
+<polyline class="wire" fill="none" stroke="#5B6D61" stroke-width="1.25" points="380,196 380,230"/>
+<polyline class="wire" fill="none" stroke="#5B6D61" stroke-width="1.25" points="140,230 620,230"/>
+<polyline class="wire" fill="none" stroke="#5B6D61" stroke-width="1.25" points="140,230 140,264" marker-end="url(#head)"/>
+<polyline class="wire" fill="none" stroke="#5B6D61" stroke-width="1.25" points="380,230 380,264" marker-end="url(#head)"/>
+<polyline class="wire" fill="none" stroke="#5B6D61" stroke-width="1.25" points="620,230 620,264" marker-end="url(#head)"/>
+<polyline class="wire" fill="none" stroke="#5B6D61" stroke-width="1.25" points="140,336 140,370 620,370 620,336"/>
+<rect class="fill-green edge-green" fill="#DFF3E6" stroke="#1C8A4B" x="150" y="404" width="460" height="104" rx="10" stroke-width="1.25"/>
+<text class="name" fill="#152019" font-weight="600" x="380" y="436.6666666666667" text-anchor="middle" font-size="14">Before a change is done</text>
+<text class="sub" fill="#5B6D61" x="380" y="452.6666666666667" text-anchor="middle" font-size="12">the impact review, whatever files changed</text>
+<text class="sub" fill="#5B6D61" x="380" y="468.6666666666667" text-anchor="middle" font-size="12">ToolReferenceTest · SkillsTest · the diagram script</text>
+<text class="sub" fill="#5B6D61" x="380" y="484.6666666666667" text-anchor="middle" font-size="12">links · nothing personal · drift · the diagrams parse</text>
+<polyline class="wire" fill="none" stroke="#5B6D61" stroke-width="1.25" points="380,370 380,404" marker-end="url(#head)"/>
+<rect class="fill-green edge-green" fill="#DFF3E6" stroke="#1C8A4B" x="190" y="556" width="380" height="56" rx="10" stroke-width="1.25"/>
+<text class="name" fill="#152019" font-weight="600" x="380" y="580.6666666666666" text-anchor="middle" font-size="14">Change complete</text>
+<text class="sub" fill="#5B6D61" x="380" y="596.6666666666666" text-anchor="middle" font-size="12">ends with the documentation review summary</text>
+<polyline class="wire" fill="none" stroke="#5B6D61" stroke-width="1.25" points="380,508 380,556" marker-end="url(#head)"/>
 </svg>
