@@ -3,6 +3,17 @@
 Newest first. One entry per session that verified something. Not part of the startup read.
 When this passes about ten entries, fold the oldest into one summary line.
 
+## 2026-11-29, working tree from `48bada1`, capturing a whole diagram
+
+On Windows the CLI scrolled the Components diagram into view. The first capture showed a
+sticky header covering its top. After a small upward scroll, visual inspection confirmed all
+edges and the legend in one screenshot. The separate Mermaid frame gave `SCREENSHOT_BLOCKED`.
+In a build copy, `SkillsTest` and `ToolReferenceTest` passed (11 tests), then `mvn package`
+passed. Links, personal-content, drift and whitespace checks passed. The generic Codex skill
+validator accepted both Codex skills. It rejected the existing Claude Code and Copilot
+frontmatter keys (`when_to_use` and `argument-hint`). The MCP capture and overlapping captures
+were not exercised live. No extension or tool behaviour changed.
+
 ## 2026-11-29, working tree from `6201004` on `claude/optimistic-noether-l0x4k0`: an agent brings up the server's window
 
 Linux, Java 25 (OpenJDK 25.0.5), Node 24, this container's Chrome headless. `mvn verify`: 258
@@ -425,11 +436,9 @@ Documentation only. Checked against the code: the setup lines of the three agent
 
 In the same Linux container (OpenJDK 25.0.5, Chromium 1243 through the `--no-sandbox` wrapper). `node art/mascot.ts` wrote the icons, the sprite sheet, its index and `docs/images/mascot.png`; every animation and the icons were looked at enlarged on the panel's ground. The header was drawn in a frame of working, sleeping, confused and guarding with a probe (not in the repository): nothing of a frame meets the words. The real window opened at scale 1 and at `-Dglass.gtk.uiScale=2`: the goblin is sharp at both. `HEADED=1 node screenshots.mjs` drew the popup and the notice again; each changed picture looked at; the three text examples it changed (a page's height, from the font) were put back. The extensions page was taken again by a script of the session (not in the repository) with the steps of `screenshots.mjs`, in Chrome's dark theme as before, and with the line that this container's browser is managed by an organization hidden before the capture: the container's own policies put it there, and a reader's Chrome does not show it. The ID and the card without an *Errors* button, which the installation guide asks to check, are in it. The README's logo is its own picture now, `docs/images/logo.png`, written by `art/mascot.ts` and shown at its own size; looked at beside the README's first lines in a page of the same width. The two full-length pictures of the popup (`popup-full.png`, `popup-full-light.png`) had an empty box for the goblin: they are laid out in an ordinary tab, where the popup's `icons/` path leads nowhere. `screenshots.mjs` now puts the icons into that page; both drawn again and looked at. Passed: the extension's check, 218 tests (`mascot.test.ts` four, the notice's face among `notice.test.ts`); Maven's package under `xvfb-run`, 223 tests and none skipped, with the mood's rules in `PanelModelTest` and the sprite's playing in `PanelTest` (a new mood after a whole round, the wait called off, still while hidden); the end-to-end suite, 110 of 110. Not run: Windows and macOS; the animations seen moving in a real window (frames, and the timeline's state and its rounds through `tick`, were checked).
 
-## 2026-11-25, working tree from `a1107fc`: the fixes of the branch's review
-
-In a Linux container, with OpenJDK 25.0.5 and Chromium 1243 (started with `--no-sandbox` through a wrapper, since the container runs as root). Passed: the extension's check, 214 tests, among them the slow-site case of `navigate`, now driven by Chrome's events, with a load over in one moment and a move from `/later#part` to `/later`; Maven's package, 221 server tests, with `PanelTest` skipped for want of a display, then `PanelTest`'s 19 under `xvfb-run` with the JDK that has its window libraries; and the end-to-end suite, 110 of 110. The real window opened by a probe (not in the repository) on a virtual screen 600 high, without a window manager: 552 high, where it was made 560 before; on a screen 1024 high it opens 824 high with a lowest height of 560; and whether it is on the screen followed hiding, showing again and putting it away. The twenty pictures of the panel drawn the next day under `xvfb-run` and looked at: the header and the Control card are whole in each, `outside scope` ends the refused calls' lines, and the first is `docs/images/server-panel.png` now. Drawn with this system's font (Inter), wider than the Windows one of the picture before: the client id in the header is cut to `c-7240d…`, and a long log line goes on a second row. Not run: a `navigate` that runs out its 20 seconds (no case for it, it would take that long); the window in a system's frame with a title bar, Windows, macOS; the window's tooltip by hand; `mvn verify`.
-
 ## Earlier, in one line each
+
+- 2026-11-25, working tree from `a1107fc`, Linux review fixes. Extension (214), Maven package (221 server tests), panel (19 under Xvfb) and end to end (110) passed. Twenty panel pictures were inspected. The navigation timeout, native desktop frame, Windows, macOS, tooltip and Maven verify were not checked.
 
 - 2026-11-25, working tree from `52143a5` (the server's window, the CLI skills, the MCP test
   client), mostly on Windows 11: the server's tests rose from 218 to 221 over the day, all

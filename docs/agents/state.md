@@ -2,6 +2,12 @@
 
 Last updated: 2026-11-29. Claims here go stale; check the date, then `git status` and `git log`.
 
+## Capturing a whole diagram, 2026-11-29
+
+All six skills now explain how to frame and inspect a diagram with the screenshot and scroll
+tools. The CLI walkthrough and checks are in the [validation log](validation-log.md).
+Ready for owner review.
+
 ## An agent brings up the server's window, 2026-11-29
 
 On branch `claude/optimistic-noether-l0x4k0` from `6201004`, on the owner's word ("i want that

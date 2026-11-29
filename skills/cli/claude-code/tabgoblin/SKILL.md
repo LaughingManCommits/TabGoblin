@@ -158,6 +158,12 @@ user asked for exactly that.
   file and says how much lies above and below it; without `--out` the picture is in the
   answer as base64. Use it for what text does not tell: layout, images, charts. The tab has
   to be the one in front in its window.
+- **Capture a whole diagram:** Find the diagram or its enclosing link in `tabgoblin snapshot`.
+  Bring its ref into view with `tabgoblin scroll --ref <n>`. Open the saved screenshot
+  and check all four edges, including labels and any legend. If a sticky header covers the
+  top, scroll up a little. If the bottom is clipped and there is room above, scroll down.
+  Capture again after adjusting and inspect the result. If the diagram is taller than the
+  usable viewport, take overlapping screenshots and label them in order.
 - Passwords, hidden fields and frames from other websites are never in an answer.
 
 ### Investigate a failed build
@@ -249,7 +255,7 @@ retried for you, and a refusal is never an error to work around.
 | `AGENT_IN_USE` | The server was reached and MCP holds this identity. Tell the user, and leave the choice to them: disconnect the MCP client to use this name here, or choose a separate CLI agent and authorize a tab for it. Do not promise that the MCP agent's tabs carry over to the command line |
 | `USAGE` | The command line was wrong, and nothing was sent. Read the message and the command's `--help` |
 | `APPROVAL_STALE` | What would be submitted changed after the user was asked. Nothing was sent. Take a new snapshot, check the content, and submit again |
-| `SCREENSHOT_BLOCKED` | A frame from another site is in view. Scroll it out of view, or read the page as text |
+| `SCREENSHOT_BLOCKED` | If the requested subject is in the cross-origin frame, tell the user its screenshot is blocked. If the frame is elsewhere, scroll it out of view while keeping the subject visible. You can still read the surrounding page as text |
 | `SETTINGS_UNREADABLE` | Tell the user: the server's window says what is wrong with its settings file |
 | `STALE_REF` | Take a new snapshot and use its refs |
 | `SENSITIVE_FIELD` | Passwords and credentials are off limits. The user enters those |

@@ -113,6 +113,12 @@ failed and what was not tried. Enter and submit nothing unless the user asked fo
 - **Pictures:** `browser_screenshot` shows the visible part of the page and says how much lies
   above and below it. Use it for what text does not tell: layout, images, charts. The tab has
   to be the one in front in its window.
+- **Capture a whole diagram:** Find the diagram or its enclosing link in `browser_snapshot`.
+  Bring its ref into view with `browser_scroll` with `ref`. Inspect the returned screenshot
+  and check all four edges, including labels and any legend. If a sticky header covers the
+  top, scroll up a little. If the bottom is clipped and there is room above, scroll down.
+  Capture again after adjusting and inspect the result. If the diagram is taller than the
+  usable viewport, take overlapping screenshots and label them in order.
 - Passwords, hidden fields and frames from other websites are never in a result.
 
 ### Investigate a failed build
@@ -198,7 +204,7 @@ retried for you, and a refusal is never an error to work around.
 | `AGENT_REVOKED` | The user revoked this agent. No tool works; tell the user and stop |
 | `INTERFACE_NOT_ALLOWED` | The user's settings have MCP turned off. Nothing was sent, and no tool works; tell the user and stop. Do not switch to the command line by yourself |
 | `APPROVAL_STALE` | What would be submitted changed after the user was asked. Nothing was sent. Take a new snapshot, check the content, and submit again |
-| `SCREENSHOT_BLOCKED` | A frame from another site is in view. Scroll it out of view, or read the page as text |
+| `SCREENSHOT_BLOCKED` | If the requested subject is in the cross-origin frame, tell the user its screenshot is blocked. If the frame is elsewhere, scroll it out of view while keeping the subject visible. You can still read the surrounding page as text |
 | `SETTINGS_UNREADABLE` | Tell the user: the server's window says what is wrong with its settings file |
 | `STALE_REF` | Take a new snapshot and use its refs |
 | `SENSITIVE_FIELD` | Passwords and credentials are off limits. The user enters those |
