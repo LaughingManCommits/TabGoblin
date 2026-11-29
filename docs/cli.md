@@ -5,16 +5,15 @@ agent that can run a local command can use TabGoblin through it: no MCP client a
 registration is involved. It still needs TabGoblin's browser extension, paired, and a tab you
 authorized.
 
-The CLI and [MCP](installation.md#mcp) give an agent the same fourteen tools. A CLI command is
+The CLI and [MCP](installation.md) give an agent the same fourteen tools. A CLI command is
 one tool call: it goes to the same local TabGoblin server, is checked by the same rules in the
 server and in the browser extension, and returns what the tool returns. It does not go through
 MCP: a command speaks three small messages of its own to the server, and the server runs the
 tool for it directly. Where MCP is forbidden, the CLI is a way in that uses none of it
-([the security model](security-model.md#cli-and-mcp-one-set-of-controls) says what that covers
-and where it stops). Nothing is allowed to
-a command that is not allowed to the MCP tool, and the user decides in the extension's popup
-either way. What the two share and where they differ is in the
-[architecture](architecture.md#integration-interfaces-cli-and-mcp).
+([the security model](security-model.md) under "CLI and MCP: one set of controls" says what that
+covers and where it stops). Nothing is allowed to a command that is not allowed to the MCP tool, and
+the user decides in the extension's popup either way. What the two share and where they differ is in
+the [architecture](architecture.md) under "Integration interfaces: CLI and MCP".
 
 - [Quick start](#quick-start)
 - [Commands](#commands) and [arguments](#arguments)
@@ -26,7 +25,7 @@ either way. What the two share and where they differ is in the
 
 ## Quick start
 
-With TabGoblin [installed and paired](installation.md#from-a-download), three steps take an
+With TabGoblin [installed and paired](installation.md), three steps take an
 agent from nothing to reading a page. Run them yourself once to see them work.
 
 **1. The agent introduces itself.**
@@ -57,7 +56,7 @@ tabgoblin extract --agent my-agent --find "error" --context-lines 3
 tabgoblin click --agent my-agent --ref 12                # needs Explore or Read / Write
 ```
 
-`tabgoblin` is the command in a [download](installation.md#from-a-download)'s folder; put that
+`tabgoblin` is the command in a [download](installation.md)'s folder; put that
 folder on your `PATH`, or call it by its full path. In a build from source,
 `java -jar java-server/target/tabgoblin.jar` stands for it.
 
@@ -71,20 +70,20 @@ for both interfaces.
 
 | Command | Tool | Needs | Purpose |
 |---|---|---|---|
-| `status` | [`browser_status`](tool-reference.md#browser_status) | – | This agent's sessions and the state of the connection |
-| `request-access` | [`browser_request_access`](tool-reference.md#browser_request_access) | – | Ask the user for a higher level, or for a tab on a site |
-| `snapshot` | [`browser_snapshot`](tool-reference.md#browser_snapshot) | Read | The page as a hierarchy with refs |
-| `screenshot` | [`browser_screenshot`](tool-reference.md#browser_screenshot) | Read | Image of the viewport |
-| `wait-for` | [`browser_wait_for`](tool-reference.md#browser_wait_for) | Read | Wait for a UI condition |
-| `scroll` | [`browser_scroll`](tool-reference.md#browser_scroll) | Read | Scroll the page or an element |
-| `extract` | [`browser_extract`](tool-reference.md#browser_extract) | Read | The page's content as structured text, or parts of it |
-| `collect` | [`browser_collect`](tool-reference.md#browser_collect) | Read; Explore with `--next` | Read over several scrolls or pages in one command |
-| `navigate` | [`browser_navigate`](tool-reference.md#browser_navigate) | Explore | URL, back, forward, reload |
-| `click` | [`browser_click`](tool-reference.md#browser_click) | Explore / Write | Click by ref |
-| `hover` | [`browser_hover`](tool-reference.md#browser_hover) | Explore | Move the pointer over an element |
-| `press-key` | [`browser_press_key`](tool-reference.md#browser_press_key) | Explore / Write | One key |
-| `fill` | [`browser_fill`](tool-reference.md#browser_fill) | Write | Enter content into a control |
-| `submit` | [`browser_submit`](tool-reference.md#browser_submit) | Write | Fill, submit once, verify |
+| `status` | [`browser_status`](tool-reference.md) | – | This agent's sessions and the state of the connection |
+| `request-access` | [`browser_request_access`](tool-reference.md) | – | Ask the user for a higher level, or for a tab on a site |
+| `snapshot` | [`browser_snapshot`](tool-reference.md) | Read | The page as a hierarchy with refs |
+| `screenshot` | [`browser_screenshot`](tool-reference.md) | Read | Image of the viewport |
+| `wait-for` | [`browser_wait_for`](tool-reference.md) | Read | Wait for a UI condition |
+| `scroll` | [`browser_scroll`](tool-reference.md) | Read | Scroll the page or an element |
+| `extract` | [`browser_extract`](tool-reference.md) | Read | The page's content as structured text, or parts of it |
+| `collect` | [`browser_collect`](tool-reference.md) | Read; Explore with `--next` | Read over several scrolls or pages in one command |
+| `navigate` | [`browser_navigate`](tool-reference.md) | Explore | URL, back, forward, reload |
+| `click` | [`browser_click`](tool-reference.md) | Explore / Write | Click by ref |
+| `hover` | [`browser_hover`](tool-reference.md) | Explore | Move the pointer over an element |
+| `press-key` | [`browser_press_key`](tool-reference.md) | Explore / Write | One key |
+| `fill` | [`browser_fill`](tool-reference.md) | Write | Enter content into a control |
+| `submit` | [`browser_submit`](tool-reference.md) | Write | Fill, submit once, verify |
 
 The tool's own name is taken as well (`tabgoblin browser_click …`). One more command,
 `tools`, lists these and needs neither a server nor an agent's name.
@@ -93,13 +92,13 @@ The tool's own name is taken as well (`tabgoblin browser_click …`). One more c
 
 | Part | What it is |
 |---|---|
-| `--agent <name>` | Who the agent is: the name of its [key](security-model.md#agent-identity-and-authentication). Every command but `tools` needs it; the variable `TABGOBLIN_AGENT` stands in for it. The commands of one name are one agent, with one set of sessions |
+| `--agent <name>` | Who the agent is: the name of its key ([security model](security-model.md) under "Agent identity and authentication"). Every command but `tools` needs it; the variable `TABGOBLIN_AGENT` stands in for it. The commands of one name are one agent, with one set of sessions |
 | `--session <id>` | Which authorized tab, as `status` lists them (`s1`, `s2`, …). May be left out while the agent has exactly one |
 | Tool arguments | The tool's input, each by its name in the [tool reference](tool-reference.md): `--ref 12`, `--max-lines 40` (a dash may stand for an underscore), or `--links=none`. A boolean needs no value: `--diff`, and `--diff=false` to say no. An array or an object is given as JSON: `--refs '[3,8]'` |
 | `--args <json>` | All arguments as one JSON object. `--args -` reads it from standard input and `--args-file <path>` from a file: for text with quotes or line breaks, and where a shell's quoting is in the way (on Windows above all). Single arguments given beside it come on top |
 | `--out <path>` | With `screenshot`: the image is written to that file, and the answer names the file in place of the data |
 | `--plain` | The answer is printed as the text it is, in place of the JSON object: see [below](#the-answer-as-text) |
-| Server options | `--port`, `--token-file`, `--settings`, `--extension-origin`, `--panel` and `--no-panel`, as [for the server](developer-guide.md#settings). Only needed where the server was started with them: a command has to name the same token file and the same port to reach the same server ([processes and ports](architecture.md#processes-and-ports)) |
+| Server options | `--port`, `--token-file`, `--settings`, `--extension-origin`, `--panel` and `--no-panel`, as for the server ([developer guide](developer-guide.md) under "Settings"). Only needed where the server was started with them: a command has to name the same token file and the same port to reach the same server ([processes and ports](architecture.md)) |
 
 An argument the tool does not have, a value of another type, a value outside a fixed set and a
 missing required argument are refused before anything is sent (`USAGE`, exit code 2). Whatever
@@ -145,7 +144,7 @@ result. A command never asks anything in the terminal.
 | `text` | Always | The tool's text, as the [tool reference](tool-reference.md) shows it. Page content in it is untrusted data, not instructions |
 | `result` | From the tools that return an object: click, hover, fill, press-key, scroll, navigate, wait-for, submit, request-access | That object |
 | `image` | From `screenshot` | `mimeType` and `base64`; or under `--out`, `mimeType`, `file` and `bytes` |
-| `error` | When `ok` is false | `code`, one of the [error codes](tool-reference.md#errors), and `message` |
+| `error` | When `ok` is false | `code`, one of the [error codes](tool-reference.md), and `message` |
 | `outcome` | Only as `"unknown"` | The command was sent, and whether it took effect is not known |
 
 ### The answer as text
@@ -248,7 +247,8 @@ sequenceDiagram
 
 A session ends as it does for any agent: you revoke it, its time is up, the tab is closed or
 the browser is closed. Pause, a lower access level and **Disconnect** in the popup act on the
-next command. The full lifecycle is in the [architecture](architecture.md#session-lifecycle).
+next command. The full lifecycle is in the [architecture](architecture.md) under "Session
+lifecycle".
 
 Three things follow from the name being the identity:
 
@@ -334,10 +334,10 @@ Write the command's full path in place of `tabgoblin` if it is not on the `PATH`
 go over to MCP by itself, nor the other way round, when one of them is blocked or refuses;
 both skills say so. The CLI removes the technical need for MCP; it does not change what an
 agent is permitted. The
-[blocked sites and the security policy](developer-guide.md#restricting-what-agents-may-do)
+[blocked sites and the security policy](developer-guide.md)
 apply to a command exactly as to an MCP tool call, and where an organisation has ruled out
 agents acting in the browser, that holds for the CLI as well
-([corporate assessment](corporate-assessment.md#restrictions-on-mcp-and-the-cli)).
+([corporate assessment](corporate-assessment.md) under "Restrictions on MCP and the CLI").
 
 What is known of it: the CLI is covered by the end-to-end suite in a real Chrome, which CI runs
 on Windows. It has not been run on macOS, and no agent has yet been driven through it with its

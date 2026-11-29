@@ -107,8 +107,8 @@ several outcomes end the same way, they lead to one named state (*Not submitted*
 the end marker, whose lines otherwise cross the whole diagram. A legend in an SVG picture is
 spaced by an estimate of each word's width (`textWidth` in the script), so its gaps are even.
 `docs/agents/check-diagrams.mjs` renders each block with Mermaid in a headless Chrome and
-reports the ones that do not parse ([runbook](agents/runbook.md#check-the-diagrams)); the pages
-were last rendered with Mermaid 11.4.1.
+reports the ones that do not parse ([runbook](agents/runbook.md) under "Check the diagrams"); the
+pages were last rendered with Mermaid 11.4.1.
 
 ### About the screenshots
 
@@ -118,7 +118,7 @@ interface. Run the script with `HEADED=1`: a visible Chrome gives the popup its 
 the exception: they lay the popup's live content out at full length in an ordinary tab, to show
 what is below the fold and what the light theme looks like. The popup itself cannot be captured
 at full length: such a picture shows its header twice. Why, and what to do instead, is in the
-[runbook](agents/runbook.md#regenerate-screenshots-and-examples).
+[runbook](agents/runbook.md) under "Regenerate screenshots and examples".
 
 The confirmation prompt has more cases than the documentation shows. `node screenshots.mjs prompts`
 pictures all of them, in the dark and the light colour scheme, into `e2e/prompt-pictures/` (not in
@@ -132,7 +132,7 @@ reads the same texts, so wording cannot change unnoticed; how it looks, only eye
 The picture of the server's panel, `docs/images/server-panel.png`, is not a capture: a class
 among the server's tests, `PanelPictures`, draws the panel in twenty states with the server's own
 code, without a window. The command, and what to look at in the real window besides, is in the
-[runbook](agents/runbook.md#look-at-the-servers-panel).
+[runbook](agents/runbook.md) under "Look at the server's panel".
 
 ## Continuous integration
 
@@ -175,8 +175,8 @@ nothing, because the extension is loaded unpacked and Chrome compares no version
 | Publish | Linux | Only with *publish*, after every other job passed. Writes `SHA256SUMS.txt` for the three downloads and the two lists and has GitHub attest where each was built; then commits the version onto the commit the run was started on, tags it `v` and the version, and pushes both in one push to the branch, which is refused if the branch moved on since the run started; then makes the release with `gh`, a beta as a pre-release: its notes are `release/notes.md` with the version filled in, followed by the list GitHub makes of the pull requests merged since that tag (`--generate-notes`). It is the only job that may write to the repository; the others read. If `main` has a rule that refuses pushes that are not from a pull request, the rule has to let this workflow through, or the push is refused |
 
 What a download holds and how a person uses it is in the
-[installation guide](installation.md#from-a-download); how a release is made is in the
-[runbook](agents/runbook.md#make-a-release). The downloads are not signed: that takes
+[installation guide](installation.md) under "From a download"; how a release is made is in the
+[runbook](agents/runbook.md) under "Make a release". The downloads are not signed: that takes
 certificates, which cost money every year, and is the owner's to decide.
 
 ## The editor lab
@@ -239,8 +239,8 @@ Run them by hand with `node demo-site/server.mjs`.
   that hidden content and credentials stay out.
 - **Errors are for the agent.** Each has a stable code and says what to do next.
 - **The server's panel gives an agent nothing,** and shows nothing of a page and no secret. The
-  rules are in the [security model](security-model.md#the-servers-panel); what it shows is decided in
-  `PanelModel`, without a window, so that a test can hold them.
+  rules are in the [security model](security-model.md) under "The server's panel"; what it shows is
+  decided in `PanelModel`, without a window, so that a test can hold them.
 - **What is shown says what is so now.** The badge, the popup and the panel are set from the
   state as it is, not from what was true when something last changed: the badge says `ON` only
   while an agent that may act is connected, and a server is called connected only while it
@@ -255,8 +255,8 @@ Run them by hand with `node demo-site/server.mjs`.
 - **Nothing personal in the repository.** No home directory, no mail address outside the example
   domains, no link to an agent's session, in a file or in a commit message. A path in an example
   is written with a placeholder (`<folder>`). A check keeps the files so
-  ([runbook](agents/runbook.md#check-that-nothing-personal-is-in-the-files)); pictures and commit
-  messages it does not read.
+  ([runbook](agents/runbook.md) under "Check that nothing personal is in the files"); pictures and
+  commit messages it does not read.
 
 ## Documentation
 
@@ -314,6 +314,11 @@ and every contributor, agent or person:
   the six skills say the same of it.
 - **Plain, short, consistent, easy to find.** The names of the [vocabulary](architecture.md) and
   of the diagrams, the same in every page; no detail a reader of that page does not need.
+- **A link to another page goes to the page, and names the section in words:**
+  `[runbook](agents/runbook.md) under "Check the diagrams"`, or only the page where the link's own
+  words name the section. IntelliJ's Markdown preview, as the owner uses it, does not follow a link
+  to a heading in another page; a link to a heading in the same page (`#errors`) works there and on
+  GitHub. `check-links.mjs` refuses the other kind.
 
 ### The impact review
 
@@ -329,7 +334,7 @@ where it does not.
 | Installation, configuration or startup | [Installation](installation.md), README, developer guide, CLI guide, the skills |
 | The popup, the window, the notice, or how the user is asked | The pictures, the developer guide, the README, the flows that show the interaction (architecture, installation) |
 | Dependencies, the build or a release | This page, installation, [CONTRIBUTING](../CONTRIBUTING.md), the [runbook](agents/runbook.md) |
-| Tests, what is possible, or where something stops | The reference it belongs to, the security model's [table of what is verified](security-model.md#what-is-verified-by-tests), the validation log |
+| Tests, what is possible, or where something stops | The reference it belongs to, the security model's [table of what is verified](security-model.md), the validation log |
 
 Then search the whole repository, not the files already open, for the words of the change: the
 names of what was removed, the old default, the old number, the old message. Comments, tests,
@@ -351,12 +356,12 @@ changes, assess every diagram that shows it, and the alt text and the paragraph 
   the line kinds, the goblin only where TabGoblin is, the names of the participants, the layout
   ([about the diagrams](#about-the-diagrams)). One idea a diagram.
 - Change an SVG picture in `docs/assets/diagrams/build.mjs` and run it; never edit an SVG file.
-- Check that the Mermaid blocks parse ([runbook](agents/runbook.md#check-the-diagrams)), and open
-  a changed diagram with the system set to light and to dark. Check it against the code: the
-  participants, the arrows and their direction, the order of the steps, the labels, the
-  boundaries. Look for a participant that no longer exists, a path that cannot happen, a step out
-  of order, a label that runs out of its box, a boundary drawn where the code does not enforce
-  one; and that the picture renders and can be read at the size the page shows it.
+-  Check that the Mermaid blocks parse ([runbook](agents/runbook.md) under "Check the diagrams"),
+  and open a changed diagram with the system set to light and to dark. Check it against the code:
+  the participants, the arrows and their direction, the order of the steps, the labels, the
+  boundaries. Look for a participant that no longer exists, a path that cannot happen, a step out of
+  order, a label that runs out of its box, a boundary drawn where the code does not enforce one; and
+  that the picture renders and can be read at the size the page shows it.
 - Regenerate a picture with its script only ([about the screenshots](#about-the-screenshots)),
   and open it before it is used.
 
@@ -367,9 +372,9 @@ the same thing in four grades, and a change keeps the grade: a boundary that is 
 always and by TabGoblin; a control the user's settings **configure**, enforced once set; a
 protection that is **best effort** and has holes; and a **limitation** or residual risk. A claim
 is never made stronger than the implementation and a test show; a weaker one is said as such.
-The CLI and MCP share one set of controls ([security model](security-model.md#cli-and-mcp-one-set-of-controls)):
-a page that describes one interface says what is shared and names any actual difference, and
-says no difference where there is none.
+The CLI and MCP share one set of controls ([security model](security-model.md) under "CLI and MCP:
+one set of controls"): a page that describes one interface says what is shared and names any actual
+difference, and says no difference where there is none.
 
 ### Checks before a change is done
 
@@ -383,10 +388,10 @@ before a change is done:
 |---|---|
 | `ToolReferenceTest` | The tool reference to the server's tool definitions: every tool and argument |
 | `SkillsTest` | The six skills to the tools, to the reference's codes and to each other |
-| `node docs/agents/check-links.mjs` | Every relative link and heading anchor |
+| `node docs/agents/check-links.mjs` | Every relative link and heading anchor; no link to a heading in another page |
 | `node docs/agents/check-personal.mjs` | Nothing personal in the files |
 | `node docs/agents/check-drift.mjs` | No retired name anywhere; the protocol version, the link version and the server's ports the same in both parts and in every page, skill, example and diagram source that quotes them; every code file and every `TABGOBLIN_*` variable a page names is in the tree |
-| `node docs/agents/check-diagrams.mjs` | Every Mermaid block parses ([runbook](agents/runbook.md#check-the-diagrams)) |
+| `node docs/agents/check-diagrams.mjs` | Every Mermaid block parses ([runbook](agents/runbook.md) under "Check the diagrams") |
 | `node docs/assets/diagrams/build.mjs` | The SVG pictures are what the script draws; CI fails where a committed file differs |
 | `node release/version.mjs` | One version in every file that carries it |
 
@@ -477,10 +482,10 @@ from the same grid ([below](#the-notice-in-the-page)).
 
 ### The server's panel
 
-What the window shows is in the [developer guide](developer-guide.md#the-servers-panel), and what it
-may and may not do in the [security model](security-model.md#the-servers-panel). The window's
-code is loaded when a window is first shown: for `--panel` (or `TABGOBLIN_PANEL=1`), or when the
-browser has to be paired. How it is built:
+What the window shows is in the [developer guide](developer-guide.md) under "The server's panel",
+and what it may and may not do in the [security model](security-model.md) under "The server's
+panel". The window's code is loaded when a window is first shown: for `--panel` (or
+`TABGOBLIN_PANEL=1`), or when the browser has to be paired. How it is built:
 
 - **A model, a window, five commands.** Once a second the window asks for a `PanelModel`: a
   record made from what the status tool also reads of each agent (`WebSocketBridge`, `Timings`)
@@ -525,7 +530,7 @@ browser has to be paired. How it is built:
   looked at, until it is switched on. A refused handshake is not a failed pairing and counts
   nothing towards the lockout. The extension is not told why. It goes on looking for the server
   every half minute, as for a server it cannot reach, so switching on needs nothing in the
-  popup. Meanwhile a tool call is answered [`NOT_CONNECTED`](tool-reference.md#errors), with words that
+  popup. Meanwhile a tool call is answered [`NOT_CONNECTED`](tool-reference.md), with words that
   say where the connection was switched off.
 - **The log is kept for the window, which may come up at any time:** the last 300 lines, in
   memory, from the server's first line on. They are the lines written to standard error at the level `TABGOBLIN_LOG`
@@ -570,8 +575,8 @@ browser has to be paired. How it is built:
   JavaFX draws with is to be removed. The jar is 19.2 MB with JavaFX 27.
 
 A drawing of the panel can be right where the window is not: how to look at the window after a
-change is in the [runbook](agents/runbook.md#look-at-the-servers-panel), and what was run on
-which system in the [validation log](agents/validation-log.md).
+change is in the [runbook](agents/runbook.md) under "Look at the server's panel", and what was run
+on which system in the [validation log](agents/validation-log.md).
 
 ### The notice in the page
 
@@ -681,8 +686,8 @@ again as `agents` whenever one comes, goes or says its name; a command names its
 names the agent it is for, and so does a `sessions` event, which the extension sends for each
 agent. An agent's `id` is who it is: `a-` and twelve hexadecimal digits for an agent with a key
 of its own, the same at every start; anything else is an id for one start
-([architecture](architecture.md#browser-session-authorization)). The `name` is what the user is
-shown; an agent names itself when it opens its connection to the server (`initialize`), so the
+([architecture](architecture.md) under "Browser session authorization"). The `name` is what the user
+is shown; an agent names itself when it opens its connection to the server (`initialize`), so the
 name may be empty at first and come with a later `agents`. The name decides nothing.
 
 On a connection the server sends `auth_ok` before anything else, and may send a command right
@@ -701,14 +706,14 @@ user allows it again, when the next `agents_refused` no longer names it. A comma
 granted by any of this: a tab is still the user's click in the popup, on an agent the server
 has proven by its key.
 
-`policy` is the user's list of [blocked sites](security-model.md#blocked-sites), as the server's settings
+`policy` is the user's list of [blocked sites](security-model.md), as the server's settings
 have it: the domains, in lower case and in their encoded form; `unreadable` is true while the
 settings file cannot be read and every site is refused. The extension takes the list whole or not
 at all. The server sends it when the extension has said its first word as a paired one, which it
 does at once with its agents refused and its sessions, and again when the list has changed. What an
 entry blocks is decided in two places, `BlockedSites.java` and `blockedBy` in `policy.ts`; both are
 held to one list of cases, `java-server/src/test/resources/tabgoblin/blocked-sites-cases.json`.
-The same message carries the rest of the user's [security policy](security-model.md#the-security-policy):
+The same message carries the rest of the user's [security policy](security-model.md):
 `strict`, `allowed` (domains, matched as blocked ones are), `screenshots`, `maxAccess`, and the
 two times in minutes, 0 for none. A field that is missing restricts nothing; one that is there
 and cannot be read makes the message no message. The server's side is `Limits` in
@@ -726,13 +731,13 @@ Without a valid `auth_ok` before it, any other message is a failed pairing (4401
 the extension, how long it waited before that for its turn in the tab's queue, and how much of
 the running was waiting for the user's answer. The server cannot see inside the round trip; with
 these it says where the time of a tool call went (`Timings.java`,
-[tool-reference.md](tool-reference.md#where-the-time-went)).
+[tool-reference.md](tool-reference.md) under "Where the time went").
 
 `session` comes with the answer of every command that ran in a session, failed ones too: the
 id of that session. A command may name none and be given the agent's only one, and the
 server's panel shows the times and the calls of one tab
-([architecture](architecture.md#the-servers-panel)). The status and a command that was refused
-before a session was looked for have none.
+([architecture](architecture.md) under "The server's panel"). The status and a command that was
+refused before a session was looked for have none.
 
 Between the process an agent starts and the one server there is a second, smaller protocol, on
 the same port: a WebSocket connection on the path `/link`, each message a text frame
@@ -786,7 +791,7 @@ it came; it is answered with `counted`, and the server's window counts it.
 two messages that begin with `tabgoblin` are the server's to the link itself and never reach the
 agent: a line of the agent's log, and the word that the user stopped the server, without which
 a link takes the server's end for a loss and starts it anew
-([architecture](architecture.md#how-a-server-ends)).
+([architecture](architecture.md) under "How a server ends").
 
 | Close code | Meaning |
 |---|---|
@@ -798,7 +803,7 @@ a link takes the server's end for a loss and starts it anew
 | 4429 | Too many messages |
 
 Two codes of the WebSocket standard are used as well: 1001 ("going away") when a server ends in
-order, or when its connection is switched off in [its panel](architecture.md#the-servers-panel);
+order, or when its connection is switched off in [its panel](architecture.md);
 1009 when a message is larger than the receiver takes.
 
 Proofs are `HMAC-SHA256(token, "client:" + serverNonce + ":" + clientNonce)` and the same with

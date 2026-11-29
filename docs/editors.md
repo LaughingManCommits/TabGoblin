@@ -72,7 +72,7 @@ is added when the tab is in the background and the effect could not be confirmed
 
 When a result could not be confirmed, the agent should not fill again. It should take a
 snapshot once the tab is visible. The exact notes are in the
-[tool reference](tool-reference.md#browser_fill).
+[tool reference](tool-reference.md) under `browser_fill`.
 
 ## Limits
 
@@ -128,7 +128,7 @@ BACKGROUND=1 npm test    # tab in the background
 ```
 
 The options, and how to add an editor, are in
-[development](development.md#the-editor-lab).
+[development](development.md) under "The editor lab".
 
 ### On the makers' own demo pages
 

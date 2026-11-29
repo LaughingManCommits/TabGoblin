@@ -42,4 +42,4 @@ Not vulnerabilities, because the security model states them as limits:
 - gaps in the best-effort controls (redaction by shape, recognition of credential fields other
   than passwords, recognition of submitting and high-impact controls by English labels), though reports that improve them are welcome as ordinary issues.
 
-The [residual risks](docs/security-model.md#residual-risks) list them in full.
+The [residual risks](docs/security-model.md) list them in full.

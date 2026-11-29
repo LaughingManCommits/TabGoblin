@@ -100,7 +100,7 @@ asks by which interface a command came. The CLI is described for its users in th
 | Agent | One identity that uses the tools: an MCP client, or the CLI commands that are run under one name |
 | Session | One authorized tab, bound to one agent: `s1`, `s2`, … |
 | Origin | Scheme, host and port, such as `https://app.example.com`. A session covers the origins the user gave it |
-| Access level | Read, Explore, or Read / Write ([developer guide](developer-guide.md#access-levels)) |
+| Access level | Read, Explore, or Read / Write ([developer guide](developer-guide.md) under "Access levels") |
 | Ref | The number of an element in a snapshot, such as `[12]`. Tools act on refs |
 | Suspended | The tab left the session's origins. Nothing is readable until the user resumes it on that tab |
 | Policy | Restrictions from the local settings file that apply to every agent |
@@ -143,10 +143,10 @@ with. The extension has no port setting: it looks at these three and at no other
 asks for the token alone. An agent whose server is on the second or the third is told so in its
 status (`Ports.note`), with nothing for the user to set. `--port` names another port, for a
 server the browser is not to pair with: a second server beside the one, as the end-to-end suite
-runs its own and a developer opens the window on one ([runbook](agents/runbook.md#look-at-the-servers-panel));
-a link or a command reaches such a server only with the same `--port`, and an agent of it is told
-in its status that the extension does not look there. The suite tells its extension the port by
-writing it into the extension's storage, which no popup does.
+runs its own and a developer opens the window on one ([runbook](agents/runbook.md) under "Look at
+the server's panel"); a link or a command reaches such a server only with the same `--port`, and an
+agent of it is told in its status that the extension does not look there. The suite tells its
+extension the port by writing it into the extension's storage, which no popup does.
 
 Both kinds of connection are on `127.0.0.1` only. Agents share the process and nothing else: no
 tool tells one agent anything about another.
@@ -240,7 +240,7 @@ An agent the user disconnected in the popup stays an agent of the server: the ex
 the server which agents it refuses (`agents_refused`), runs no command of theirs, and the server
 tells each such agent that it has no browser until the user allows it again. The extension sends a heartbeat every 20 seconds, and a server that leaves two in a
 row unanswered is treated as gone. The messages and close codes are in the
-[protocol reference](development.md#protocol-reference).
+[protocol reference](development.md).
 
 ## Browser session authorization
 
@@ -353,7 +353,7 @@ frames of another origin are reported as blocked.
 - **Collect** (`collect.ts`) reads over several scrolls or pages in one call, within limits;
   each step is checked like a command of its own.
 - **Completeness** is computed for every result: `COMPLETE`, `PARTIAL`, `TRUNCATED`, `BLOCKED`
-  or `UNKNOWN` ([tool reference](tool-reference.md#completeness)).
+  or `UNKNOWN` ([tool reference](tool-reference.md) under "Completeness").
 
 ### Element refs
 
@@ -553,7 +553,7 @@ stays until it is stopped.
 When the server's process is gone and nobody stopped it, each link that still has its agent
 starts the server again or connects to the one another link started. Three things keep that
 from sending anything twice: the link itself answers every request its agent was waiting for
-(a tool call gets [`CONNECTION_LOST`](tool-reference.md#errors): outcome unknown, nothing
+(a tool call gets [`CONNECTION_LOST`](tool-reference.md): outcome unknown, nothing
 retried); it proves its agent's key to the new server and replays only the agent's opening
 message; and a message that had not reached the old server goes to the new one once. When the
 user stopped the server, links are told first and do not start it again.
@@ -580,7 +580,7 @@ sends the worker one fixed message. The worker then opens the popup if a questio
 that tab's session or its agent's request for a site (`requestShownIn` in `policy.ts`), and
 does nothing otherwise. A tab of another agent, or one for any agent, is not told of a request. The answer is given in the popup. The notice
 is taken out of the page before a screenshot and is in no snapshot or extract. How it is drawn
-and timed is in [development](development.md#the-notice-in-the-page).
+and timed is in [development](development.md) under "The notice in the page".
 
 ## The server's panel
 
@@ -591,9 +591,9 @@ tool calls went, and the last 300 log lines. Its controls stop the server, switc
 connection to the browser off, copy the pairing token to the clipboard, and open the settings
 file. It authorizes no tab and changes no access level, and it opens no port: it is a window
 of the server's process. What a user does with it is in the
-[developer guide](developer-guide.md#the-servers-panel), its rules in the
-[security model](security-model.md#the-servers-panel), and how it is built in
-[development](development.md#the-servers-panel).
+[developer guide](developer-guide.md) under "The server's panel", its rules in the
+[security model](security-model.md) under "The server's panel", and how it is built in
+[development](development.md) under "The server's panel".
 
 ## Where things are
 

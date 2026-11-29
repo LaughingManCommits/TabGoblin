@@ -41,11 +41,11 @@ tool answers `STALE_REF`.
 Every tool that works in a session is checked before it runs, and again right before it touches
 the page: the session exists and is this agent's, is not paused, suspended or expired, the tab
 is on one of the session's sites, the access level covers the action, and the user's
-[blocked sites](developer-guide.md#blocked-sites) and
-[security policy](developer-guide.md#the-security-policy) allow it. The codes of these checks
+[blocked sites](developer-guide.md) and
+[security policy](developer-guide.md) allow it. The codes of these checks
 (`NOT_CONNECTED`, `NOT_AUTHORIZED`, `PAUSED`, `SITE_BLOCKED` and the like) can come from any
 tool and are not repeated under each one. The access levels are described in the
-[guide](developer-guide.md#access-levels).
+[guide](developer-guide.md).
 
 The outputs shown are real, from the demo sites. Longer ones are shortened here; complete ones
 are in [`examples/`](examples/).
@@ -107,7 +107,7 @@ Session s1
 | `This agent` | The agent's id, and who it is: `identity "…": the same agent at every start` for an agent started with `--agent`; otherwise that it has an id for this start only and its tabs do not come back after a restart |
 | `Ports: …` | Only where the system keeps the usual port back and the server uses another of its list: `Ports: this machine's system keeps the usual port 47821 back, so this server uses 37821. The extension looks there by itself: the user has nothing to set.` Nothing for the agent to do |
 | `Submissions need user confirmation` | The user's general setting: *yes*; *yes, the first time for each control; what the user allowed passes for a while*; or *no (only high-impact ones are put to the user)*. A submission is declared the same way under every setting |
-| `Security policy: …` | Only where the user's [security policy](developer-guide.md#the-security-policy) restricts something: the strict profile, no screenshots, the highest access level, how long an authorization lasts, and that agents work only on the sites the user allows. The sites are not listed |
+| `Security policy: …` | Only where the user's [security policy](developer-guide.md) restricts something: the strict profile, no screenshots, the highest access level, how long an authorization lasts, and that agents work only on the sites the user allows. The sites are not listed |
 | `Sessions: N` | With more than one it adds `(pass session=<id> to every tool)`. Without any, the result says `Authorized origin: none` and what to ask the user for |
 | `Access` | `read only`, `explore (read, navigate, open links and expand sections)` or `read/write` |
 | `Access requested, waiting for the user: …` | A request of this agent that the user has not answered |
@@ -121,7 +121,7 @@ A session's block has further lines where they apply:
 | `All authorized sites of this session: …` | The session spans several sites |
 | `State: suspended …` | The tab left the session's sites; the user has to resume it |
 | `Owner: not yet claimed …` | The tab was authorized for any agent; this agent's first command on it claims it, and no other agent can use it after that |
-| `Blocked: …` | The session is on a site the user has [blocked](developer-guide.md#blocked-sites). The line names that site; the agent is not given the list. Every other tool answers `SITE_BLOCKED` in that session |
+| `Blocked: …` | The session is on a site the user has [blocked](developer-guide.md). The line names that site; the agent is not given the list. Every other tool answers `SITE_BLOCKED` in that session |
 | `Not allowed: …` | The policy limits agents to certain sites and this one is not among them. Every other tool answers `SITE_NOT_ALLOWED` |
 
 ```text
@@ -177,7 +177,7 @@ The browser holds a token that is not this server's. Ask the user to pair the br
   reason, which names the port and says whether another program holds it or the system keeps
   it back, and what the user can set instead. The agent has no browser until that is settled.
 - The user switched this server's connection off in the
-  [server's panel](developer-guide.md#the-servers-panel):
+  [server's panel](developer-guide.md):
 
 ```text
 Extension: not connected (switched off in this server's window)
@@ -384,7 +384,7 @@ characters, a field value up to 80, a line of text up to 300.
 **Restrictions:** never includes passwords, the values of credential-like fields, hidden
 inputs, scripts or raw HTML. A frame from another origin is not read. What looks like a
 credential is replaced by `[redacted]`
-([security model](security-model.md#sensitive-information-handling)).
+([security model](security-model.md) under "Sensitive information handling").
 
 **Example call**
 
@@ -1165,7 +1165,8 @@ that of a key press with `submitted: false`, and no submission is recorded.
 
 - The user is asked before anything is entered, according to their setting; a high-impact
   action (deleting, paying, publishing and the like) is always put to them. Declining leaves the
-  page untouched ([security model](security-model.md#submission-approval-and-replay-protection)).
+  page untouched ([security model](security-model.md) under "Submission approval and replay
+  protection").
 - Only one question waits at a time (`CONFIRMATION_PENDING`). A no stands for five minutes for
   the same control, and after three requests in a row that were declined or not answered the
   session is not heard for five minutes (`SUBMIT_DENIED`).
@@ -1226,13 +1227,13 @@ Every failure is `Error [CODE]: message`. This table has every code.
 | `EXPLORE_NOT_AUTHORIZED`, `WRITE_NOT_AUTHORIZED` | The session's access level is too low. `WRITE_NOT_AUTHORIZED` also when the access changed while the user was asked about a submission |
 | `NAVIGATION_BLOCKED` | The destination is outside the session's sites, is not an `http` or `https` address, or has credentials in it; a link leads to another origin; or there is no page of this site to go back or forward to |
 | `ORIGIN_MISMATCH` | The tab ended up outside the session's sites. The session is suspended |
-| `SITE_BLOCKED` | The site is on the user's list of [blocked sites](developer-guide.md#blocked-sites): the session's own site, a site the user added to it, or the address to go to. The message names that one site. Nothing was sent to the browser. There is no other way to that site through these tools; tell the user |
-| `SITE_NOT_ALLOWED` | The user's [security policy](developer-guide.md#the-security-policy) limits agents to certain sites, and this one is not among them. The message names the one site. Nothing was sent to the browser |
+| `SITE_BLOCKED` | The site is on the user's list of [blocked sites](developer-guide.md): the session's own site, a site the user added to it, or the address to go to. The message names that one site. Nothing was sent to the browser. There is no other way to that site through these tools; tell the user |
+| `SITE_NOT_ALLOWED` | The user's [security policy](developer-guide.md) limits agents to certain sites, and this one is not among them. The message names the one site. Nothing was sent to the browser |
 | `ACCESS_RESTRICTED` | The policy allows no session the access level this needs, whatever the session was given. Only the user can change the policy |
 | `SCREENSHOTS_DISABLED` | The policy allows no screenshots. Read the page with `browser_snapshot` or `browser_extract` |
 | `AGENT_REVOKED` | The user revoked this agent on this machine. No tool works. Do not try another way; tell the user |
 | `SETTINGS_UNREADABLE` | The server cannot read its settings file, so it refuses every site until the user has mended the file. The server's window says what is wrong with it |
-| `INTERFACE_NOT_ALLOWED` | The user's [security policy](developer-guide.md#the-security-policy) has the interface this agent comes by turned off (`interfaces = cli` turns MCP off; `interfaces = mcp` the command line). Nothing was sent. Only the user can change that; do not switch to the other interface by yourself, tell the user. An MCP agent's program whose start finds MCP off does not start at all: it ends with the reason on its standard error |
+| `INTERFACE_NOT_ALLOWED` | The user's [security policy](developer-guide.md) has the interface this agent comes by turned off (`interfaces = cli` turns MCP off; `interfaces = mcp` the command line). Nothing was sent. Only the user can change that; do not switch to the other interface by yourself, tell the user. An MCP agent's program whose start finds MCP off does not start at all: it ends with the reason on its standard error |
 | `SUBMIT_INTENT_REQUIRED` | The action submits; state it as a submission |
 | `SUBMIT_DENIED`, `SUBMIT_NOT_CONFIRMED` | The user declined, or did not answer within 60 seconds. `SUBMIT_DENIED` also comes without a question: for a request the user declined in the last five minutes, and for a session whose last three requests were declined or not answered. Do not retry; tell the user, who can let the session ask again in the popup |
 | `CONFIRMATION_PENDING` | The user is being asked about another submission. Try again when that is answered |
@@ -1252,5 +1253,5 @@ Every failure is `Error [CODE]: message`. This table has every code.
 | `PAGE_UNAVAILABLE` | Browser pages, the Web Store and error pages are off limits |
 | `RATE_LIMITED`, `DUPLICATE_COMMAND`, `STALE_COMMAND` | Protocol protections. `RATE_LIMITED`: more than a burst of 40 commands and 20 a second after it, or twenty commands waiting for one tab already; wait for the answers. `STALE_COMMAND`: the command waited past its deadline and was dropped without running |
 | `INVALID_ARGUMENT`, `INVALID_URL`, `UNKNOWN_TOOL`, `UNSUPPORTED_ACTION` | The request itself is wrong |
-| `USAGE`, `NO_SERVER`, `AGENT_IN_USE` | Only from [the command line](#the-command-line), and nothing was sent. `USAGE`: the command line was not understood. `NO_SERVER`: the command could not establish a server connection; the reason identifies the failed stage (see [troubleshooting](developer-guide.md#troubleshooting)). `AGENT_IN_USE`: an agent of that name is connected through MCP; a command does not become a second agent beside it. Tell the user; do not change to another way or another name by yourself |
+| `USAGE`, `NO_SERVER`, `AGENT_IN_USE` | Only from [the command line](#the-command-line), and nothing was sent. `USAGE`: the command line was not understood. `NO_SERVER`: the command could not establish a server connection; the reason identifies the failed stage (see [troubleshooting](developer-guide.md)). `AGENT_IN_USE`: an agent of that name is connected through MCP; a command does not become a second agent beside it. Tell the user; do not change to another way or another name by yourself |
 | `PAGE_ERROR`, `EXTENSION_ERROR`, `ERROR` | Something failed that has no code of its own: in the page, in the extension, or in the server. The message says what |

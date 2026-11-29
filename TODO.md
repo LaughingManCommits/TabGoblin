@@ -79,8 +79,8 @@ port, as WebSocket connections on the path `/link`, one message a frame. Protoco
 counted anew from this release; a peer of the release before (which said 3) is refused with the
 word to update both. The status says the server's port and no port of the agent's; the window
 and the popup list agents without ports. Described in
-[architecture.md](docs/architecture.md#processes-and-ports) and the
-[protocol reference](docs/development.md#protocol-reference).
+[architecture.md](docs/architecture.md) under "Processes and ports" and the
+[protocol reference](docs/development.md).
 
 **Acceptance.** The three suites and the end-to-end suite pass (done, see the validation log);
 the suite has two agents through one server, a command-line agent beside an MCP agent, an agent

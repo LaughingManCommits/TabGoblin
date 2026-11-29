@@ -14,7 +14,7 @@ than fits, the popup scrolls.
 ## Install and connect an agent
 
 The [installation guide](installation.md) has every step: unpack the download, set up your
-agent for the [CLI or MCP](installation.md#cli-or-mcp) with `tabgoblin --setup <agent>`, load the
+agent for the [CLI or MCP](installation.md) with `tabgoblin --setup <agent>`, load the
 extension, and pair once.
 
 Everything on this page holds for both interfaces: authorizing, access levels, sessions,
@@ -187,7 +187,7 @@ sign-in ever widens what an agent can reach.
 
 Anything that sends or changes data is a submission and is handled apart from reading and
 filling in fields. The rules behind this are in the
-[security model](security-model.md#submission-approval-and-replay-protection).
+[security model](security-model.md) under "Submission approval and replay protection".
 
 <img src="images/popup-confirm.png" width="354" alt="The popup asking to allow a submission by a click"> <img src="images/popup-confirm-enter.png" width="354" alt="The popup asking to allow pressing Enter in a text box">
 
@@ -351,7 +351,7 @@ off unless it says `on`.
 
 What these settings hold back and what they do not, in particular that the file is only as
 protected as your home folder, is in the
-[security model](security-model.md#the-security-policy).
+[security model](security-model.md) under "The security policy".
 
 ### Agents
 
@@ -410,7 +410,7 @@ registration, or `TABGOBLIN_PANEL=0`, prevents that for that agent.
 | *Not connected: disconnected in the extension's popup* | Press *Allow again* next to the agent in the popup |
 | *Not paired: the browser has another token* | Press **Copy token** and paste it into the popup |
 | *Not connected: the extension is of another version* | Update both parts to the same release and reload the extension |
-| *Not connected: this server has no port to listen on* | See [installation problems](installation.md#problems) |
+| *Not connected: this server has no port to listen on* | See [installation problems](installation.md) |
 | *Switched off here: the extension is not let in* | Switch the connection on |
 
 The panel grants nothing: authorizing a tab, changing a level and revoking stay in the popup.
@@ -515,6 +515,6 @@ Commands an agent runs through the CLI: `tabgoblin tools --json`,
 | "This tab cannot be authorized" | Browser pages and the Web Store are off limits | Use a normal `http(s)` page |
 | Screenshot refused | The tab is not the visible one in its window, a frame from another site is in view, or the policy disables screenshots | Bring the tab to the front, or scroll the frame out of view; the agent can read the page as text |
 | The page stopped responding | A native `alert` or `confirm` dialog is open | Dismiss the dialog |
-| Working through TabGoblin is slow | The time goes to the agent and its model, to the browser, or to waiting for you | Ask the agent to call `browser_status` with `diagnostics`: it says [where the time went](tool-reference.md#where-the-time-went) |
+| Working through TabGoblin is slow | The time goes to the agent and its model, to the browser, or to waiting for you | Ask the agent to call `browser_status` with `diagnostics`: it says [where the time went](tool-reference.md) |
 | `--panel` is set and no window appears | The server found no display, or runs on a system the jar has no window for | The server's log has a line `panel not shown reason=…` |
-| *Could not listen on port 47821* | Another program holds the port, or the system keeps all three of the server's ports back | See [installation problems](installation.md#problems) |
+| *Could not listen on port 47821* | Another program holds the port, or the system keeps all three of the server's ports back | See [installation problems](installation.md) |

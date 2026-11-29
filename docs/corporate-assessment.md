@@ -28,7 +28,7 @@ Two different things can be restricted, and they should not be mistaken for each
   can use TabGoblin without an MCP client. A control that only blocks MCP servers does not
   prevent this. The CLI does not use MCP internally either: a command runs through classes
   that import nothing of the MCP library, which a test holds
-  ([security model](security-model.md#cli-and-mcp-one-set-of-controls)).
+  ([security model](security-model.md) under "CLI and MCP: one set of controls").
 - **MCP can be turned off.** `interfaces = cli` in the settings file turns the MCP interface
   off in the server: an MCP start ends with the reason before any MCP message is exchanged,
   and the server refuses MCP connections. The server's window shows the state of both
@@ -46,7 +46,7 @@ Two different things can be restricted, and they should not be mistaken for each
 
 The differences between the interfaces, which concern how an agent is identified over time and
 not what it may do, are in the
-[security model](security-model.md#cli-and-mcp-one-set-of-controls).
+[security model](security-model.md) under "CLI and MCP: one set of controls".
 
 ## Deployment model
 
@@ -123,8 +123,8 @@ encrypted; they do not leave the loopback interface. There are no outbound conne
 | Agent identity | A per-agent key of 256 random bits (`--agent <name>`; optional through MCP, required by the CLI), proven by HMAC-SHA256. The agent's id is derived from the key. Sessions are bound to that id and never pass to another. `--revoke-agent` deletes a key |
 | User and extension | None beyond the browser profile: whoever operates the browser operates the popup |
 
-Detail: [agent identity](security-model.md#agent-identity-and-authentication),
-[local transport](security-model.md#local-transport-security).
+Detail: [agent identity](security-model.md),
+[local transport](security-model.md).
 
 ## Credential handling
 
@@ -137,7 +137,7 @@ Detail: [agent identity](security-model.md#agent-identity-and-authentication),
   page displays is page content and is delivered to the agent: personal data, internal
   figures, and a secret that the page shows in plain text. Text that looks like a credential
   is taken out by shape, which is best effort and incomplete
-  ([detail](security-model.md#sensitive-information-handling)).
+  (detail in the [security model](security-model.md) under "Sensitive information handling").
 - **TabGoblin's own secrets** are the pairing token (`~/.tabgoblin/pairing-token`,
   and in the extension's storage) and the agents' keys (`~/.tabgoblin/agents/`).
   They are files with owner-only permissions where the system supports that. They are not
@@ -222,7 +222,7 @@ approvals) are not in the audit file; a refused or declined command appears by i
 - **Automated tests** at four levels: pure rules, DOM operations under jsdom, the extension's
   worker against a fake browser, and an end-to-end suite that drives the real extension in a
   real Chrome through real server processes. The security properties each level covers are
-  listed in the [security model](security-model.md#what-is-verified-by-tests). They include
+  listed in the [security model](security-model.md) under "What is verified by tests". They include
   negative tests: wrong token, wrong origin, another agent's session, forged session ids,
   replayed commands, content changed after approval, access ended mid-command.
 - **Continuous integration** runs all suites on every pull request, with `npm audit` and
@@ -238,7 +238,7 @@ approvals) are not in the audit file; a refused or declined command appears by i
 ## Known limitations and residual risks
 
 The full list, with reasons, is under
-[residual risks](security-model.md#residual-risks). For an assessment the central ones are:
+[residual risks](security-model.md). For an assessment the central ones are:
 
 1. **Data leaves through the agent.** Everything visible in an authorized tab can reach the
    agent's model provider. Local execution of TabGoblin does not provide confidentiality.

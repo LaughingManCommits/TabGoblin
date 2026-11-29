@@ -144,9 +144,9 @@ What follows from the differences, and is to be weighed:
 settings file's policy applies to it unchanged. It does remove the technical dependency on
 MCP: an agent that can run a local program can use TabGoblin where no MCP server can be added.
 A rule that is meant to keep agents out of the browser therefore has to be about that, not
-about the protocol ([corporate assessment](corporate-assessment.md#restrictions-on-mcp-and-the-cli)). TabGoblin's own material
-tells agents not to change interface by themselves when one is blocked
-([skills](../skills/README.md)); that is advice to a model, and best effort.
+about the protocol ([corporate assessment](corporate-assessment.md) under "Restrictions on MCP and
+the CLI"). TabGoblin's own material tells agents not to change interface by themselves when one is
+blocked ([skills](../skills/README.md)); that is advice to a model, and best effort.
 
 ## Least privilege
 
@@ -679,7 +679,11 @@ is the organisation's task. It does not record what the user did in the popup.
 
 ## What is verified by tests
 
-Each row is a property and the level of test that holds it. "Rules" are the pure functions in `policy.ts`; "DOM" the snapshot, extract and interaction tests under jsdom; "worker" the extension's worker run against a fake Chrome; "Java" the server's tests; "end-to-end" the real extension in a real Chrome, driven through real server processes. How to run them is in [development](development.md#tests).
+Each row is a property and the level of test that holds it. "Rules" are the pure functions in
+`policy.ts`; "DOM" the snapshot, extract and interaction tests under jsdom; "worker" the extension's
+worker run against a fake Chrome; "Java" the server's tests; "end-to-end" the real extension in a
+real Chrome, driven through real server processes. How to run them is in
+[development](development.md) under "Tests".
 
 | Property | Where |
 |---|---|

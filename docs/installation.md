@@ -19,7 +19,7 @@ an agent that runs commands in a terminal (nothing is registered), or **MCP**, f
 that is an MCP client (one line registers the server). Both give the same tools, go through the
 same server and extension, and are held to the same checks. Choose one per agent; both can be
 in use on one machine, for different agents. How they differ in detail is in the
-[architecture](architecture.md#integration-interfaces-cli-and-mcp).
+[architecture](architecture.md) under "Integration interfaces: CLI and MCP".
 
 ## From a download
 
@@ -84,7 +84,7 @@ Nothing is registered with the agent. Two things are yours to do:
 
 An agent that setup does not know needs no skill: a few lines of instructions are enough, and
 it learns the commands from `tabgoblin tools --json`. The lines are in the
-[CLI guide](cli.md#agents-and-ides-without-mcp), with everything else about the commands.
+[CLI guide](cli.md) under "Agents and IDEs without MCP", with everything else about the commands.
 
 ### MCP
 
@@ -270,7 +270,7 @@ Four things to get right:
 - **`--agent` has a different name for each agent** ([below](#the-agents-name)).
 
 Add `--panel` as a further argument to have the server's window open whenever that agent
-runs ([the server's panel](developer-guide.md#the-servers-panel)).
+runs ([the server's panel](developer-guide.md)).
 
 Restart the agent, or reload its MCP servers, so it picks the server up.
 
@@ -294,7 +294,7 @@ in the [CLI guide](cli.md).
 each agent. By it the agent has a key of its own and is the same agent every time: its tabs
 are its own again after a restart, and from one CLI command to the next. Through MCP it is
 optional: without it everything works, and the tabs have to be authorized again after each
-restart ([agents](developer-guide.md#agents)). A CLI command always needs it.
+restart ([agents](developer-guide.md)). A CLI command always needs it.
 
 You can connect several agents at once. Whichever of them needs TabGoblin first starts the one
 server, and the others connect to it.
@@ -329,7 +329,7 @@ Port:          47821
 Click the goblin in Chrome's toolbar, paste the token into **Pairing token** and press **Save and
 connect**. There is no port to set: the extension finds the server by itself.
 
-A server that shows [its panel](developer-guide.md#the-servers-panel) saves you the command: its
+A server that shows [its panel](developer-guide.md) saves you the command: its
 **Copy** button puts the token on the clipboard.
 
 <img src="images/popup-pairing.png" width="354" alt="The popup before pairing">
@@ -409,8 +409,9 @@ cd ..
 
 Then press the **reload** arrow on TabGoblin's card at `chrome://extensions`, and restart your
 agent so it starts the new server. A server that still runs is not replaced by a new build:
-stop it first ([stopping](developer-guide.md#stopping)). Server and extension must come from the same version; if they
-do not, the popup says *Server and extension versions differ*. The pairing survives an update.
+stop it first ([stopping](developer-guide.md)). Server and extension must come from the same
+version; if they do not, the popup says *Server and extension versions differ*. The pairing survives
+an update.
 
 ## Uninstalling
 
@@ -435,6 +436,6 @@ do not, the popup says *Server and extension versions differ*. The pairing survi
 | Agent: *Could not listen on port 47821*, and the server's window says the same | The message says which. Another program that is not a TabGoblin server holds the port. Or the system does not give it out: Windows keeps ranges of ports back for its own networking where Hyper-V, WSL or Docker is used, and they move when those start anew (`netsh interface ipv4 show excludedportrange protocol=tcp` lists them). For that case the server tries 37821 and then 27821 by itself, and the extension finds it there; the message appears only when all three are kept back, or when a port was set with `--port` | Taken: close that program; the server does not step over a port another program holds. Kept back: free one of the three, which are the only ports the extension looks at |
 
 What the popup and the agent say once everything is installed (*Disconnected*, *Paste the server's current token*,
-"not connected") is in the developer guide's [troubleshooting](developer-guide.md#troubleshooting).
+"not connected") is in the developer guide's [troubleshooting](developer-guide.md).
 
 Chrome is the only browser this has been run in. Other Chromium browsers may work but are untested.

@@ -31,7 +31,7 @@ java -jar java-server/target/tabgoblin.jar --install-skill claude-code
 
 with `claude-code`, `codex` or `copilot`. It says where it put the skill. `--setup` with
 the same name does this as its first step, and goes on to say how the agent is told about the
-server ([installation guide](../docs/installation.md#from-a-download)). Run again when the
+server ([installation guide](../docs/installation.md) under "From a download"). Run again when the
 skill is there already, it writes nothing. If a skill of that name is there and is not this one,
 yours perhaps, it is left as it is and the command says so; `--replace` after the agent's name
 overwrites it. Files in that folder that the skill does not have are not touched.
@@ -47,7 +47,7 @@ cp -r skills/mcp/claude-code/tabgoblin <your project>/.claude/skills/
 
 Start the agent again if it does not show the skill. A skill for MCP does not add the server:
 the agent has to know TabGoblin's MCP server first
-([installation](../docs/installation.md#mcp)). A skill for the CLI
+([installation](../docs/installation.md) under "MCP"). A skill for the CLI
 needs nothing registered, only that the agent finds the `tabgoblin` command.
 
 ## The skills for the command line
@@ -76,7 +76,7 @@ The three for MCP say the same about TabGoblin, and so do the three for the comm
 themselves. That part begins at "Start with the status" and is word for word the same in the
 three of a kind; a test of the server's suite (`SkillsTest`) fails when one of
 them drifts from the others, when a skill names a tool the server does not have or leaves one
-out, and when it names an error code that the [tool reference](../docs/tool-reference.md#errors) does
+out, and when it names an error code that the [tool reference](../docs/tool-reference.md) does
 not know. For the command line it also fails when a skill names an option that no command has,
 or an MCP tool. What differs is each one's head:
 

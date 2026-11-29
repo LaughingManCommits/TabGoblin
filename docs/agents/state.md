@@ -2,6 +2,19 @@
 
 Last updated: 2026-11-29. Claims here go stale; check the date, then `git status` and `git log`.
 
+## Links to another page go to the page, 2026-11-29
+
+On the same branch, after the diagrams, on the owner's word: in the owner's IntelliJ a link to a
+heading in another page did not open, while a link to a whole page and a link to a heading in the
+same page did. The 150 links to a heading in another page now go to the page; where the link's
+own words do not name the section, `under "Section"` follows it (86 of them). In-page links are
+as they were. `check-links.mjs` refuses the other kind from now on, and the rule is in
+[development.md](../development.md) under "Documentation is part of a change". IntelliJ's own
+source, read on this day, follows such links; why the owner's does not was not found (version not
+known). Checks are in the [validation log](validation-log.md).
+
+**Next:** the owner clicks a few of the changed links in IntelliJ.
+
 ## The SVG diagrams in TabGoblin's look, 2026-11-29
 
 On branch `ccr-f5073cb1-k37am0` from `c7dac3c`, on the owner's word ("redo the diagrams in the
@@ -10,8 +23,8 @@ cards, text and colours, light and dark, and the four meanings are stone, goblin
 red. The goblin is drawn from `art/goblin.ts`: its face before the name of the TabGoblin server
 and extension, on guard in the security boundary, reading in the documentation's picture. No
 box, line or word moved. The Mermaid diagrams keep the viewer's theme, and
-[development.md](../development.md#about-the-diagrams) says why. The script now needs Node 22.18
-or newer, and a change to the goblin means running it as well; both are said there and in the
+[development.md](../development.md) under "About the diagrams" says why. The script now needs Node
+22.18 or newer, and a change to the goblin means running it as well; both are said there and in the
 task map. Checks are in the [validation log](validation-log.md).
 
 **Next:** the owner looks at the pictures on GitHub, light and dark, and in an editor's preview.
@@ -26,7 +39,7 @@ shared session argument and the output schema written once. Both are in
 `java-server/src/main/resources/tabgoblin`; `ToolDefs` reads them and refuses a file out of
 form. Two commits: the instructions (`266f601`), then the tools. What both interfaces send was
 compared with the jar before the move, and is identical. The rules of the two files are in
-[development.md](../development.md#adding-a-tool). Checks are in the
+[development.md](../development.md) under "Adding a tool". Checks are in the
 [validation log](validation-log.md).
 
 **Next:** the owner reviews both commits.
@@ -45,7 +58,7 @@ rules fold a line in one function. The end-to-end scripts and the editor lab sha
 `e2e/support.mjs`, tested by `support.test.mjs`, which `npm test` there runs first.
 `screenshots.mjs` called `until` without defining it, and would have stopped at its first
 pairing; it now has it from the shared module, but was not run. The convention is in
-[development.md](../development.md#conventions). What was looked at and left apart, and why,
+[development.md](../development.md) under "Conventions". What was looked at and left apart, and why,
 is said there too. Checks are in the [validation log](validation-log.md).
 
 **Next:** the owner reviews the commit on `ccr-ac9e87da-yvycz1`. Not run: the two live scripts,
@@ -81,7 +94,7 @@ agent session with the updated skill installed.
 
 Commit `864d165` on branch `cli-link-handshake-diagnostics`, from `9492189`, distinguishes an
 open timeout from a connection that ended before opening, and reports the stage in the CLI
-answer. See the [protocol reference](../development.md#protocol-reference) and
+answer. See the [protocol reference](../development.md) and
 [validation log](validation-log.md). The live server still uses its existing jar.
 
 Fixes after its review, in the commit after it on branch `claude/brave-cray-om9bhd`: an I/O error before opening stays an I/O error, so that
@@ -99,13 +112,13 @@ unverified.
 
 On branch `simpler-agent-setup-docs`, made from `main` at `354952c`, on the owner's word
 ("update the docs to make it simple for developers"). Not committed. In
-[installation.md](../installation.md#through-mcp) the part for a build from source now has the
-one command every agent is told, setup as the short way, a row for each agent with its own
-line (Claude Code, Codex, Copilot's command line and VS Code, IntelliJ IDEA), the JSON, and
-four things to get right: an absolute path, a Java 25, no `--port`, a name for each agent. The
-lines are the ones `Setup.java` `registration` prints. Taken out as no longer so: "up to eight
-at once" in the installation guide, the developer guide and the architecture's vocabulary
-(WP-33 dropped the limit; no code has it). **Next:** the owner reviews and commits.
+[installation.md](../installation.md) under "Through MCP" the part for a build from source now has
+the one command every agent is told, setup as the short way, a row for each agent with its own line
+(Claude Code, Codex, Copilot's command line and VS Code, IntelliJ IDEA), the JSON, and four things
+to get right: an absolute path, a Java 25, no `--port`, a name for each agent. The lines are the
+ones `Setup.java` `registration` prints. Taken out as no longer so: "up to eight at once" in the
+installation guide, the developer guide and the architecture's vocabulary (WP-33 dropped the limit;
+no code has it). **Next:** the owner reviews and commits.
 
 Seen the same day with the live server from `main`'s build (port 47821, agent `claude-code`,
 one tab at Explore): eleven tools answered, a fill and a navigation to another site were
@@ -135,16 +148,16 @@ and the acceptance by hand on Windows that WP-33 in [TODO.md](../../TODO.md) lis
 
 A second commit on the branch, the same day, on the owner's word ("review and strengthen
 TabGoblin's documentation maintenance rules"): the rules that documentation is part of a change
-are in [development.md](../development.md#documentation-is-part-of-a-change) (the owner), with
-the impact review's table, the contract for diagrams and pictures, the four grades of a security
-claim, the checks and the review summary that ends a task, with a picture of the flow at its
-head (`documentation.svg`, the sixth of the script's); `AGENTS.md` and `CONTRIBUTING.md`
-point there. Two checks are new: `check-drift.mjs` (retired names; the protocol version, the
-link version and the ports the same in both parts and in the pages; in CI, in the job now
-called *Documentation*, with the link check) and `check-diagrams.mjs` (every Mermaid block
-parses; in CI too, with a Mermaid installed outside the tree, since its dependencies carry
-advisories, and the SVG files held to their script there). The drift check also holds every
-code file and `TABGOBLIN_*` variable a page names to the tree.
+are in [development.md](../development.md) under "Documentation is part of a change" (the owner),
+with the impact review's table, the contract for diagrams and pictures, the four grades of a
+security claim, the checks and the review summary that ends a task, with a picture of the flow at
+its head (`documentation.svg`, the sixth of the script's); `AGENTS.md` and `CONTRIBUTING.md` point
+there. Two checks are new: `check-drift.mjs` (retired names; the protocol version, the link version
+and the ports the same in both parts and in the pages; in CI, in the job now called *Documentation*,
+with the link check) and `check-diagrams.mjs` (every Mermaid block parses; in CI too, with a Mermaid
+installed outside the tree, since its dependencies carry advisories, and the SVG files held to their
+script there). The drift check also holds every code file and `TABGOBLIN_*` variable a page names to
+the tree.
 
 Then, on the owner's word ("no port needed as input on the extension"): the popup's pairing
 form takes the token alone. The extension looks at the three ports a server may be on and at no
@@ -253,7 +266,7 @@ the browser first; the message to an agent without a browser names only a server
 has it, and so says "is connected", where it said "likely". A file whose process is gone is
 passed over without a connection, and taken out by the next server that opens. Left out as
 redundant: the version and the start time, which nothing would read. Owned by
-[architecture.md](../architecture.md#processes-and-ports). **Not decided, the owner's:**
+[architecture.md](../architecture.md) under "Processes and ports". **Not decided, the owner's:**
 whether a process that names `--port` should go to the server with the browser when its own has
 none; it does not, and is told the port instead. **Not tried:** the flag with a real browser
 (the hub's test pairs a fake extension over a real connection).
@@ -270,8 +283,8 @@ skills"):
   in place of the pairing help (`Hub.unpaired`, `BrowserService.otherServer`; in a process that
   serves its agent alone too). A command of the command line is told to give that `--port`, an
   MCP agent to have the user change its setup. Nothing is said once a browser has come to this
-  server. Owned by [architecture.md](../architecture.md#processes-and-ports); the text is in the
-  tool reference.
+  server. Owned by [architecture.md](../architecture.md) under "Processes and ports"; the text is in
+  the tool reference.
 - **The six skills share the rules for few calls,** where only the two for Codex had them: a
   section "Use few commands" or "Use few calls" with the table of shortest ways and the smoke
   test, from "Start with the status" on. The common part says to leave `--port` out unless the
@@ -295,10 +308,10 @@ Codex slow and without a browser:
   without `--port` looks there before the list (`McpMain.main`, `commandLink`). A port from
   the file is used only where something opens with the server's greeting, and the proofs
   follow as before. A process that names a port still looks at that port alone. Owned by
-  [architecture.md](../architecture.md#processes-and-ports).
+  [architecture.md](../architecture.md) under "Processes and ports".
 - **`--plain` on the command line** prints the answer's text as it is, and an error as the one
   line `Error [CODE]: message`; `screenshot` needs `--out` with it. In `Cli.java`, the guide
-  ([cli.md](../cli.md#the-answer-as-text)) and the three skills for the command line.
+  ([cli.md](../cli.md) under "The answer as text") and the three skills for the command line.
 - **The server's instructions** (`McpMain.java`) say to read with an extract, to read what an
   action returns, and to take a new snapshot only for refs.
 
@@ -780,7 +793,7 @@ Looked at with two programs that drive the window's own code (in the session's s
   high-contrast colours.
 - **Disconnect holds for one run of an agent's server.** The agent is refused by an id that its
   server makes when it starts; started again, it is connected again, without a tab.
-  [security-model.md](../security-model.md#agent-identity-and-authentication) says so.
+  [security-model.md](../security-model.md) under "Agent identity and authentication" says so.
 - **The tree's `chrome-extension/dist` was built on 2026-11-22 at 15:47,** by the owner, and
   has everything of `by-hand-panel`. One thing came after: an answer names the session its
   command ran in, without which a call that names no session is in no tab's metrics.
