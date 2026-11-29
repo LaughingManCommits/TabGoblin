@@ -160,7 +160,11 @@ itself with the request, and the badge shows `?`.
   level already chosen. Change them to give less, then **Authorize**. Or press **Dismiss**. On
   a tab of another site, even one that differs only by `www` or by `http`, the popup names
   the request beside that tab's site and does not choose its agent and level. A tab you authorize for that agent
-  answers its request, on whatever site.
+  answers its request, on whatever site. The notice in the asking agent's tabs says *Answer
+  needed in the popup* with **Answer**, and so does the notice in a tab of exactly that site
+  that you gave to another agent. The popup there says the tab is that agent's: authorizing it
+  again would end its session, so open the site in another tab. A tab you authorized for any
+  agent is one the asking agent can use already; the popup says so.
 
 Asking gives an agent nothing, and it is told nothing about a site before you authorize a tab
 there. A request you declined is not put to you again for five minutes; one that is not

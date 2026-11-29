@@ -3,7 +3,7 @@
 // only shows state and sends requests.
 
 import { agentsSummary, disconnectCost, sessionsSummary, settingsSummary } from './panels.ts';
-import { blockedBy, hostOf, offeredHere, originOf, type Limits } from './policy.ts';
+import { blockedBy, hostOf, offeredHere, originOf, requestHeldHere, type Limits } from './policy.ts';
 
 type Mode = 'read' | 'explore' | 'write';
 
@@ -235,7 +235,9 @@ const LEVELS: Record<Mode, string> = { read: 'Read', explore: 'Explore', write: 
  */
 function renderRequests(s: State): void {
   $('requests').hidden = !s.requests.length;
-  rebuild('requests', [s.requests, s.clients], () => {
+  const sessionHere = s.sessions.find((x) => x.tabId === currentTab?.id) ?? null;
+  const holder = sessionHere && [sessionHere.id, sessionHere.clientId, sessionHere.clientName, sessionHere.origins, sessionHere.suspended];
+  rebuild('requests', [s.requests, s.clients, currentTab, holder], () => {
     const box = $('requests');
     box.replaceChildren();
     for (const asked of s.requests) {
@@ -249,8 +251,19 @@ function renderRequests(s: State): void {
       // The agent's own words, set apart as a quotation: they are not the extension's.
       if (asked.reason) row.append(el('p', 'reason', `Its reason: \u201c${asked.reason}\u201d`));
       if (asked.kind === 'site') {
-        row.append(el('p', 'how', 'To give it: open that site in a tab and click the TabGoblin icon there. '
-          + 'A tab you authorize for this agent on another site answers it as well. Nothing of the site is read before.'));
+        // On a tab of exactly that site that is not the asking agent's, the notice sent the user here: say what this tab is.
+        const held = requestHeldHere(asked, sessionHere, currentTab?.origin ?? null);
+        if (held === 'another' && sessionHere) {
+          const owner = agentLabel({ name: sessionHere.clientName, id: sessionHere.clientId }, s.clients);
+          row.append(el('p', 'how', `This tab is given to ${owner}, and a tab is for one agent: authorizing it again would end ${sessionHere.id}. `
+            + `To give ${who} a tab, open ${displayOrigin(asked.origin)} in another tab and click the TabGoblin icon there.`));
+        } else if (held === 'any' && sessionHere) {
+          row.append(el('p', 'how', `This tab is authorized for any agent, so ${who} can use it already: Dismiss if that is enough. `
+            + `For a tab of its own, open ${displayOrigin(asked.origin)} in another tab and click the TabGoblin icon there.`));
+        } else {
+          row.append(el('p', 'how', 'To give it: open that site in a tab and click the TabGoblin icon there. '
+            + 'A tab you authorize for this agent on another site answers it as well. Nothing of the site is read before.'));
+        }
       }
       const buttons = el('div', 'row');
       const deny = el('button', 'deny-request', asked.kind === 'raise' ? 'Deny' : 'Dismiss');

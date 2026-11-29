@@ -605,6 +605,10 @@ click.
   exactly the origin asked for; on any other tab the request is named beside the tab's site and
   its agent and level are not chosen, so that a form that looks ready does not lead the user to give a tab they
   did not mean. A tab the user authorizes for the agent answers its request, whatever its site.
+  A tab of exactly that site that is another agent's says in its notice that an answer is
+  needed, as the asking agent's own tabs do; its popup says that the tab is that agent's and
+  that authorizing it again would end its session, and sends the user to another tab. Nothing
+  of the request reaches that tab's page or its agent but the notice's state.
 - The agent is told that the user was asked, and nothing else. Nothing of the site or of a tab
   open there is read or reported before the user authorizes it.
 - One request of an agent waits at a time, for ten minutes. A refusal stands for five minutes.
@@ -755,7 +759,7 @@ Each row is a property and the level of test that holds it. "Rules" are the pure
 | What looks like a credential is taken out of text and addresses; plain words about passwords and tokens stay; a megabyte of text is gone over in bounded time | Rules |
 | Popup requests from a web page or another extension ignored | Worker |
 | Page scripts can neither read nor operate the notice in the page | End-to-end |
-| The notice offers the way to the popup only while an answer is needed; a click a page makes up does nothing; the worker opens the popup only for a tab whose session has a question waiting, or whose agent asked for a site, and nothing is answered by it; a tab of another agent or for any agent is not told of a request; the page is told a state and nothing of the question | DOM, rules, worker, end-to-end |
+| The notice offers the way to the popup only while an answer is needed; a click a page makes up does nothing; the worker opens the popup only for a tab whose session has a question waiting, or whose agent asked for a site, or whose session has exactly the site another agent asked for, and nothing is answered by it; a tab of another agent or for any agent on any other site is not told of a request; on a tab of the site asked for that another agent holds, the popup says so and offers nothing that would end its session; the page is told a state and nothing of the question | DOM, rules, worker, end-to-end |
 | The agent's snapshots, texts and screenshots have nothing of the notice; a screenshot also not while the page is busy and draws late | DOM, worker, end-to-end |
 | The notice is told a state and fixed words, and nothing of a page | Rules, DOM, worker |
 | Injected page text changes no session or permission | End-to-end |

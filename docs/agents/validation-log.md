@@ -3,6 +3,23 @@
 Newest first. One entry per session that verified something. Not part of the startup read.
 When this passes about ten entries, fold the oldest into one summary line.
 
+## 2026-11-29, working tree from `3582b68` on `skills/diagram-capture`: the review's fixes, and a request said in a tab of its site
+
+Linux, OpenJDK 25.0.5 from the system's packages, Node 24, Chromium 1243 through a
+`--no-sandbox` wrapper. The skills' steps checked against the code: `svg` and `canvas` are left
+out of a snapshot and an image is only `[image: alt]` (`snapshot.ts`); a scroll without `amount`
+moves most of a viewport, a ref that scrolls by itself is scrolled inside, and one that does not
+is centred (`tools.json`, `interact.ts` `scrollPage`); `browser_scroll` returns no picture.
+Passed: `SkillsTest` and `ToolReferenceTest` (11); `mvn package`, 258 tests, 20 `PanelTest`
+skipped (no display); the extension's check, 219 tests, among them the new cases of
+`requestShownIn` and `requestHeldHere` and the worker's (another agent's tab and one for any
+agent on the site asked for are told, a `www` neighbour is not, Answer there brings the popup
+up), which fail with the old rule; the end-to-end suite, 111 of 111, with the new step (agent
+two asks for agent one's site: Answer in agent one's tab by a real click, the popup's words,
+nothing given, agent one told nothing); links, nothing personal, drift. The notice and the
+popup were pictured in a visible Chromium under a virtual display and looked at (not in the
+repository). Not run: Windows, the steps of the diagram skill by a live agent.
+
 ## 2026-11-29, working tree from `48bada1`, capturing a whole diagram
 
 On Windows the CLI scrolled the Components diagram into view. The first capture showed a
