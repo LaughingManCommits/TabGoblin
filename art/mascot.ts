@@ -1,7 +1,8 @@
-// Writes every picture of the goblin from what art/goblin.ts draws: the icons of the extension
+// Writes every image file of the goblin from what art/goblin.ts draws: the icons of the extension
 // (which are also the server's window icon), the panel's animated sprite sheet and its index, the
 // README's logo, and the picture of them all for the documentation. Run `node art/mascot.ts` from the repository's
-// root after a change. `chrome-extension/test/mascot.test.ts` fails when a file in the tree no
+// root after a change. The SVG diagrams of the documentation draw the goblin from the same file,
+// with their own script (docs/assets/diagrams/build.mjs), which is run after a change as well. `chrome-extension/test/mascot.test.ts` fails when a file in the tree no
 // longer shows what is drawn.
 //
 // Everything is pixels on whole coordinates: a part is a grid of letters, one letter a pixel, and

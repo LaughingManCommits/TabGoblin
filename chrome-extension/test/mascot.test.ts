@@ -1,5 +1,6 @@
-// The goblin's pictures are written by art/mascot.ts, and by nothing else: each file in the tree
-// must show what it draws. Pixels are compared, not bytes, since the compression may differ
+// The goblin's image files are written by art/mascot.ts, and by nothing else (the SVG diagrams,
+// which draw it too, are held to their own script by CI): each file in the tree must show what it
+// draws. Pixels are compared, not bytes, since the compression may differ
 // between versions of zlib.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

@@ -3,6 +3,20 @@
 Newest first. One entry per session that verified something. Not part of the startup read.
 When this passes about ten entries, fold the oldest into one summary line.
 
+## 2026-11-29, working tree from `c7dac3c` on `ccr-f5073cb1-k37am0`: the SVG diagrams in TabGoblin's look
+
+Linux, Node 22.23, this container's Chromium through Playwright, no JDK run. Documentation and
+its script only. `node docs/assets/diagrams/build.mjs` wrote the six pictures, twice, and the
+second run left them byte for byte as the first; each file parses as XML. Each was rendered in
+Chromium with the system light and dark, before and after, and looked at: the boxes, lines,
+labels and legends are where they were, and the goblin's face and its two figures are drawn in
+whole pixels (looked at at three times). The colours' contrast was computed: every text colour
+is 4.5 to 1 or more on its ground, and every line 3 to 1 or more. `chrome-extension/test/mascot.test.ts`
+(5 of 5, run with Node alone), the links (367), nothing personal (212 files), drift, and the
+checks' own tests (5 and 5) passed. **Not run:** the Mermaid check (no Mermaid block changed);
+the suites (no product code changed, only a comment in a test and in `art/mascot.ts`); the pages
+on GitHub itself and in an editor's preview.
+
 ## 2026-11-28, `266f601` and the commit after it on `ccr-ac9e87da-yvycz1`: what an agent is told, in two files of the jar
 
 Linux, Java 25, Chromium 1243 headless with `--no-sandbox` through a wrapper outside the tree.
