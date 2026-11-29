@@ -314,13 +314,32 @@ export function answeredByGrant(request: Pick<AccessRequest, 'kind' | 'clientId'
  * Whether the notice in a session's tab says that an answer is needed for a waiting request, and
  * offers the way to the popup. A higher level is its own session's. A tab on a site is asked by an
  * agent that may have tabs already: each tab given to that agent says it, so that the user learns
- * of it where the agent works. A tab of another agent, or one for any agent, is not told: it is not
- * the asking agent's, and nothing of the request reaches a page but that an answer is needed.
+ * of it where the agent works. A tab of another agent, or one for any agent, says it only where its
+ * session has exactly the site asked for: the user may be looking at that site there. Such a tab is
+ * not given by the answer (a tab holds one authorization), and the popup on it says so. Any other
+ * tab is not told, and nothing of the request reaches a page but that an answer is needed.
  */
-export function requestShownIn(request: Pick<AccessRequest, 'kind' | 'session' | 'clientId'>,
-  session: Pick<SessionAuth, 'id' | 'clientId'>): boolean {
+export function requestShownIn(request: Pick<AccessRequest, 'kind' | 'session' | 'clientId' | 'origin'>,
+  session: Pick<SessionAuth, 'id' | 'clientId' | 'origins'>): boolean {
   if (request.kind === 'raise') return request.session === session.id;
-  return session.clientId !== null && request.clientId === session.clientId;
+  if (session.clientId !== null && request.clientId === session.clientId) return true;
+  return session.origins.includes(request.origin);
+}
+
+/**
+ * Who holds the tab the popup is opened on, where an agent asked for a tab on exactly its site and
+ * the tab is not the asking agent's: `another` when it is given to another agent, which authorizing
+ * it again would end (a tab holds one authorization), `any` when it is for any agent, the asking one
+ * included. Null everywhere else, where the request needs nothing said of this tab.
+ *
+ * @param here the tab's origin, or null for a tab that cannot be authorized
+ */
+export function requestHeldHere(request: Pick<AccessRequest, 'kind' | 'clientId' | 'origin'>,
+  sessionHere: Pick<SessionAuth, 'clientId' | 'origins' | 'suspended'> | null, here: string | null): 'another' | 'any' | null {
+  if (request.kind !== 'site' || !sessionHere || sessionHere.suspended || here !== request.origin) return null;
+  if (!sessionHere.origins.includes(here)) return null;
+  if (sessionHere.clientId === null) return 'any';
+  return sessionHere.clientId === request.clientId ? null : 'another';
 }
 
 /**

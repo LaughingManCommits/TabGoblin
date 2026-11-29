@@ -1287,7 +1287,7 @@ Every failure is `Error [CODE]: message`. This table has every code.
 | `TIMEOUT`, `CONNECTION_LOST`, `PAGE_TIMEOUT`, `PAGE_NAVIGATED`, `INTERRUPTED` | No answer, or the call was interrupted while it ran; the outcome is unknown and nothing was retried. `CONNECTION_LOST` is also what a call answers that was running when the server's process ended: the server is started anew by itself, and the next call goes to it |
 | `CANCELLED` | Stopped at its next safe point: by the user (pause, a lower access level), because the session ended or the tab left its sites, or because the call was cancelled. A CLI command ended while it ran says `CANCELLED` with an unknown outcome. A call the client itself cancels gets no answer at all |
 | `TAB_NOT_VISIBLE`, `SCREENSHOT_FAILED` | The tab could not be captured |
-| `SCREENSHOT_BLOCKED` | A frame from another site is in view, and a picture would show what is in it. Scroll it out of view, or read the page as text |
+| `SCREENSHOT_BLOCKED` | A frame from another site is in view, and a picture would show what is in it. Nothing was captured. What is inside that frame cannot be pictured at all; a frame beside what is wanted can be scrolled out of view while that stays in view. The page around it can still be read as text |
 | `PAGE_UNAVAILABLE` | Browser pages, the Web Store and error pages are off limits |
 | `RATE_LIMITED`, `DUPLICATE_COMMAND`, `STALE_COMMAND` | Protocol protections. `RATE_LIMITED`: more than a burst of 40 commands and 20 a second after it, or twenty commands waiting for one tab already; wait for the answers. `STALE_COMMAND`: the command waited past its deadline and was dropped without running |
 | `INVALID_ARGUMENT`, `INVALID_URL`, `UNKNOWN_TOOL`, `UNSUPPORTED_ACTION` | The request itself is wrong |

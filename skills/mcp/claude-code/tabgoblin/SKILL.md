@@ -112,6 +112,15 @@ failed and what was not tried. Enter and submit nothing unless the user asked fo
 - **Pictures:** `browser_screenshot` shows the visible part of the page and says how much lies
   above and below it. Use it for what text does not tell: layout, images, charts. The tab has
   to be the one in front in its window.
+- **Capture a whole diagram:** A picture has no ref of its own: a snapshot shows an image only
+  as `[image: …]` and leaves drawings out. Take the ref of the heading above the diagram, or of
+  a link around it, and bring that into view with `browser_scroll` and `ref`; it lands in the
+  middle of the viewport. An element that scrolls by itself is scrolled inside instead: then
+  scroll the page. Take `browser_screenshot` and check all four edges of the diagram, with its
+  labels and any legend. Adjust with a small `amount`, such as the height of a sticky header
+  (`direction: "up"`, `amount: 120`): without `amount` a scroll moves most of a viewport. Take
+  a new screenshot after each scroll and look at it. A diagram taller than the viewport takes
+  overlapping screenshots; label them in order.
 - Passwords, hidden fields and frames from other websites are never in a result.
 
 ### Investigate a failed build
@@ -197,7 +206,7 @@ retried for you, and a refusal is never an error to work around.
 | `AGENT_REVOKED` | The user revoked this agent. No tool works; tell the user and stop |
 | `INTERFACE_NOT_ALLOWED` | The user's settings have MCP turned off. Nothing was sent, and no tool works; tell the user and stop. Do not switch to the command line by yourself |
 | `APPROVAL_STALE` | What would be submitted changed after the user was asked. Nothing was sent. Take a new snapshot, check the content, and submit again |
-| `SCREENSHOT_BLOCKED` | A frame from another site is in view. Scroll it out of view, or read the page as text |
+| `SCREENSHOT_BLOCKED` | If the requested subject is in the cross-origin frame, tell the user its screenshot is blocked. If the frame is elsewhere, scroll it out of view while keeping the subject visible. You can still read the surrounding page as text |
 | `SETTINGS_UNREADABLE` | Tell the user: the server's window says what is wrong with its settings file |
 | `STALE_REF` | Take a new snapshot and use its refs |
 | `SENSITIVE_FIELD` | Passwords and credentials are off limits. The user enters those |

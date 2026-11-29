@@ -349,13 +349,18 @@ try {
       const part = (name) => find(box, (node) => classes(node).includes(name));
       // Two buttons: the way to the popup, there while an answer is needed, and Pause after it.
       const show = part('show');
-      const shown = !!show && attribute(show, 'hidden') === null;
+      let shown = !!show && attribute(show, 'hidden') === null;
       let showAt = null;
       if (shown) {
-        // Where the user would click it: the middle of its box, as the browser has it.
-        const { model } = await client.send('DOM.getBoxModel', { nodeId: show.nodeId });
-        const [x1, y1, , , x3, y3] = model.border;
-        showAt = { x: (x1 + x3) / 2, y: (y1 + y3) / 2 };
+        // Where the user would click it: the middle of its box, as the browser has it. A button the
+        // browser has not laid out yet has no box: no one can see or press it, so it is not shown yet.
+        const laidOut = await client.send('DOM.getBoxModel', { nodeId: show.nodeId }).catch(() => null);
+        if (laidOut) {
+          const [x1, y1, , , x3, y3] = laidOut.model.border;
+          showAt = { x: (x1 + x3) / 2, y: (y1 + y3) / 2 };
+        } else {
+          shown = false;
+        }
       }
       return {
         box: classes(box),
@@ -2467,6 +2472,38 @@ try {
     await until(async () => !(await sessionsOfOne()).includes('Workspace:'), 'the workspace to be gone');
     await pageO.close();
     await page.bringToFront();
+    await openPopup(page, { fresh: true });
+  });
+  await step('a request for a site is said in another agent\'s tab on exactly that site, whose popup does not give that tab', async () => {
+    // Agent one's tab is on the demo site; agent two asks for a tab there.
+    const asked = json(await two.tool('browser_request_access', { site: `${demo.originA}/`, level: 'read', reason: 'to read the issues' }));
+    assert(asked.kind === 'site' && asked.origin === demo.originA, JSON.stringify(asked));
+    await (await findPopup())?.close().catch(() => undefined);
+    await until(async () => !(await findPopup()), 'the popup to close');
+    await page.bringToFront();
+    const asking = await until(async () => {
+      const notice = await noticeOf(page);
+      return notice?.show ? notice : null;
+    }, 'agent one\'s tab on that site to offer the way to the request');
+    assert(asking.status === 'Answer needed in the popup' && asking.showWords === 'Answer', JSON.stringify(asking));
+    lacks(JSON.stringify(asking), 'to read the issues');
+    // Agent one learns nothing of another agent's request.
+    lacks((await one.tool('browser_status')).text, 'Access requested');
+    // The user's click on Answer brings the popup up; it says whose the tab is, and offers nothing that would end that session.
+    await page.mouse.click(asking.showAt.x, asking.showAt.y);
+    const popup = await until(findPopup, 'the popup to come up at the user\'s click on Answer', 8000);
+    await popup.waitForSelector('.request');
+    const text = await popup.$eval('.request', (el) => el.innerText.replace(/\s+/g, ' '));
+    has(text, `This tab is given to agent-one, and a tab is for one agent: authorizing it again would end ${sA}.`);
+    has(text, `open ${demo.originA} in another tab`);
+    assert(await popup.$('.request .allow-request') === null, 'nothing in the popup gives the tab');
+    assert(await popup.$eval('#authorizeBox', (el) => el.hidden), 'the tab is not offered for authorizing');
+    // Dismissed, the notice is at rest again, and agent one's session is as it was.
+    await popup.waitForFunction(() => ![...document.querySelectorAll('main > *')].some((part) => part.inert)
+      && !document.querySelector('.request .deny-request').disabled);
+    await popup.click('.request .deny-request');
+    await until(async () => !(await noticeOf(page))?.show, 'the notice to be at rest once the request is dismissed');
+    has(ok(await one.tool('browser_snapshot', { session: sA })).text, 'Page: Demo Tracker');
     await openPopup(page, { fresh: true });
   });
   await step('the security policy in the server\'s settings file takes away screenshots, access levels and sites, in force at once', async () => {

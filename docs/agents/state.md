@@ -2,6 +2,36 @@
 
 Last updated: 2026-11-29. Claims here go stale; check the date, then `git status` and `git log`.
 
+## A request for a site is said in a tab of that site, 2026-11-29
+
+On branch `skills/diagram-capture`, on the owner's word (an agent asked for a site that another
+agent's tab was on, and that tab's notice had no Answer; chosen: "show it on that site"): a
+request for a site is said, with **Answer**, in the asking agent's tabs as before and now also
+in a tab of another agent, or one for any agent, whose session has exactly that origin
+(`requestShownIn`). The popup on such a tab says whose it is and that authorizing it again
+would end that session (`requestHeldHere`), or, for a tab for any agent, that the asking agent
+can use it already. The page is still told a state only, and the other agent nothing.
+Architecture, development, the security model and the developer guide say it. Checks are in the
+[validation log](validation-log.md).
+
+**Next:** the owner reviews, and tries the case by hand in their own browser; CI's *End to end* on
+Windows with the step's fix. Two CI failures are not this branch's: the dependency review fails
+on every pull request until the repository's dependency graph is switched on (Settings, Security),
+and `McpConformanceIT.endOfInputClosesTheConnectionToTheBrowserInOrder` failed once with 1006
+for 1001, a race at the end of the process that passed five times here; see the
+[validation log](validation-log.md).
+
+## Capturing a whole diagram, 2026-11-29
+
+On branch `skills/diagram-capture` from `48bada1`: all six skills explain how to frame and look
+at a diagram with the scroll and screenshot tools. After the review the steps fit what the tools
+do: a picture has no ref in a snapshot, so the heading's or a link's ref is scrolled to; a scroll
+is adjusted with a small `amount`; the screenshot is a call of its own. The tool reference's row
+for `SCREENSHOT_BLOCKED` says what the skills say, and the runbook asks for JDK 25, as `pom.xml`
+does. Checks are in the [validation log](validation-log.md).
+
+**Next:** the owner reviews. Not done: the steps by an agent with the new skill, over MCP.
+
 ## An agent brings up the server's window, 2026-11-29
 
 On branch `claude/optimistic-noether-l0x4k0` from `6201004`, on the owner's word ("i want that

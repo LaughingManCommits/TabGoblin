@@ -6,7 +6,7 @@ import {
   checkAsk, checkClick, leadsOn, checkGate, checkKey, endedLine, failureNote, highImpactWord, inScope, isHighImpact, needsAsking, noteAnswer, notePassed,
   rememberAllow, remembersAllow, standingAllows, standingRefusals,
   judgeSubmission, looksLikeSearch, looksLikeSubmission, originOf, parseKey, resolveNavigation, resolveSession, sessionsOfAgent, isLastingAgent,
-  NO_LIMITS, REQUEST_LASTS_MS, noticeAtRest, answeredByGrant, checkAccessRequest, offeredHere, requestKey, requestShownIn, requestReason, workspaceName, workspacesOf, askUnder, capMode, checkLimits, endsAt, outsideAllowed, strictest, type Limits,
+  NO_LIMITS, REQUEST_LASTS_MS, noticeAtRest, answeredByGrant, checkAccessRequest, offeredHere, requestKey, requestShownIn, requestHeldHere, requestReason, workspaceName, workspacesOf, askUnder, capMode, checkLimits, endsAt, outsideAllowed, strictest, type Limits,
   HEARTBEATS_UNANSWERED, badgeFor, serverGone,
   NOTHING_BLOCKED, blockedAmong, blockedBy, checkBlocked, hostOf,
   type ClickTarget, type KeyTarget, type Mode, type SessionAuth, type SubmitSignals,
@@ -753,15 +753,35 @@ test('a request for a site is offered on that site only, and a tab the user give
   assert.equal(answeredByGrant(raise, 'https://github.com', 'c-one'), false);
 
   // The notice says that an answer is needed: for a higher level in its own session's tab, and for a
-  // site in every tab given to the agent that asks. Not in another agent's, and not in one for any agent.
-  const raising = { kind: 'raise' as const, session: 's1', clientId: 'c-one' };
-  const forSite = { kind: 'site' as const, clientId: 'c-one' };
-  assert.equal(requestShownIn(raising, { id: 's1', clientId: 'c-one' }), true);
-  assert.equal(requestShownIn(raising, { id: 's2', clientId: 'c-one' }), false, 'another tab of the same agent');
-  assert.equal(requestShownIn(forSite, { id: 's1', clientId: 'c-one' }), true);
-  assert.equal(requestShownIn(forSite, { id: 's2', clientId: 'c-one' }), true);
-  assert.equal(requestShownIn(forSite, { id: 's3', clientId: 'c-two' }), false);
-  assert.equal(requestShownIn(forSite, { id: 's4', clientId: null }), false);
+  // site in every tab given to the agent that asks. Another agent's tab, or one for any agent, says it
+  // only where its session has exactly the site asked for.
+  const SITE = 'https://tickets.example';
+  const OTHER = 'https://other.example';
+  const raising = { kind: 'raise' as const, session: 's1', clientId: 'c-one', origin: SITE };
+  const forSite = { kind: 'site' as const, clientId: 'c-one', origin: SITE };
+  assert.equal(requestShownIn(raising, { id: 's1', clientId: 'c-one', origins: [OTHER] }), true);
+  assert.equal(requestShownIn(raising, { id: 's2', clientId: 'c-one', origins: [SITE] }), false, 'another tab of the same agent');
+  assert.equal(requestShownIn(raising, { id: 's3', clientId: 'c-two', origins: [SITE] }), false, 'a higher level is its own session\'s alone');
+  assert.equal(requestShownIn(forSite, { id: 's1', clientId: 'c-one', origins: [OTHER] }), true);
+  assert.equal(requestShownIn(forSite, { id: 's2', clientId: 'c-one', origins: [OTHER] }), true);
+  assert.equal(requestShownIn(forSite, { id: 's3', clientId: 'c-two', origins: [OTHER] }), false);
+  assert.equal(requestShownIn(forSite, { id: 's4', clientId: null, origins: [OTHER] }), false);
+  assert.equal(requestShownIn(forSite, { id: 's5', clientId: 'c-two', origins: [SITE] }), true, 'another agent\'s tab on that site');
+  assert.equal(requestShownIn(forSite, { id: 's6', clientId: null, origins: [OTHER, SITE] }), true, 'a tab for any agent with that site');
+  assert.equal(requestShownIn(forSite, { id: 's7', clientId: 'c-two', origins: ['https://www.tickets.example'] }), false, 'exactly that origin');
+  assert.equal(requestShownIn(forSite, { id: 's8', clientId: 'c-two', origins: ['http://tickets.example'] }), false, 'not another scheme');
+
+  // The popup on such a tab says who holds it: another agent, whose session a new authorization would end, or any agent.
+  const held = (over: { clientId: string | null; origins?: string[]; suspended?: boolean }, here: string | null = SITE) =>
+    requestHeldHere(forSite, { origins: [SITE], suspended: false, ...over }, here);
+  assert.equal(held({ clientId: 'c-two' }), 'another');
+  assert.equal(held({ clientId: null }), 'any');
+  assert.equal(held({ clientId: 'c-one' }), null, 'the asking agent\'s own tab');
+  assert.equal(held({ clientId: 'c-two', suspended: true }), null, 'a suspended session holds no site now');
+  assert.equal(held({ clientId: 'c-two' }, 'https://www.tickets.example'), null, 'exactly that origin');
+  assert.equal(held({ clientId: 'c-two', origins: [OTHER] }, SITE), null, 'a site the session does not have');
+  assert.equal(requestHeldHere(forSite, null, SITE), null, 'no session on the tab');
+  assert.equal(requestHeldHere(raising, { clientId: 'c-two', origins: [SITE], suspended: false }, SITE), null, 'a higher level');
 });
 
 test('a clock that is set back does not lock an agent out', () => {

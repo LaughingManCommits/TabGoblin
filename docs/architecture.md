@@ -577,8 +577,10 @@ Nothing of a page, of entered text, of a control's name, of a site or of an agen
 page this way. The notice has two buttons, and both react only to a click the browser marks as
 the user's: **Pause**, which can only restrict, and, while a question waits, **Answer**, which
 sends the worker one fixed message. The worker then opens the popup if a question waits for
-that tab's session or its agent's request for a site (`requestShownIn` in `policy.ts`), and
-does nothing otherwise. A tab of another agent, or one for any agent, is not told of a request. The answer is given in the popup. The notice
+that tab's session or a request for a site that the tab is told of (`requestShownIn` in `policy.ts`), and
+does nothing otherwise. A request for a site is told to every tab of the agent that asks, and to a tab of another
+agent, or one for any agent, only where its session has exactly the site asked for: the user may be looking at it
+there. No other tab is told of it. The answer is given in the popup. The notice
 is taken out of the page before a screenshot and is in no snapshot or extract. How it is drawn
 and timed is in [development](development.md#the-notice-in-the-page).
 

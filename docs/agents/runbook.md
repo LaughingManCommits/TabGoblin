@@ -10,7 +10,7 @@ variable beforehand instead of in front of the command: `$env:BACKGROUND = '1'; 
 
 | Tool | Version | Source of the requirement |
 |---|---|---|
-| JDK | 21 or newer (the build targets release 21) | `java-server/pom.xml` |
+| JDK | 25 or newer (the build targets release 25) | `java-server/pom.xml` |
 | Maven | 3.8 or newer | used locally; CI uses the runner's |
 | Node | 24 (tests are TypeScript run directly by `node --test`) | `.github/workflows/ci.yml` |
 | Chrome | 120 or newer, installed | `chrome-extension/manifest.json`; needed for `e2e` only |
