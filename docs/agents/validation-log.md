@@ -17,19 +17,6 @@ checks' own tests (5 and 5) passed. **Not run:** the Mermaid check (no Mermaid b
 the suites (no product code changed, only a comment in a test and in `art/mascot.ts`); the pages
 on GitHub itself and in an editor's preview.
 
-Then the links. All 392 links of the 29 Markdown files were listed in every form (inline, image,
-HTML `src`, reference, bare address): the 383 relative ones resolve, with the case of the tree,
-and their anchors by GitHub's rules with repeated headings numbered; each link's words were read
-beside the heading it reaches. Of the outside addresses, the release and `nodejs.org` answered;
-the CI workflow was confirmed through the GitHub API; `adoptium.net`, `maven.apache.org`,
-`git-scm.com` and `agentskills.io` are outside this container's network and were not reached.
-The 150 links to a heading in another page were then made links to the page by a script outside
-the tree, and the diff was read word by word (one row of `cli.md` with two links was put right by
-hand). `check-links.mjs` was tried on a tree outside this one with a link to a heading in another
-page, one to its own page by name and one to no heading: it refused all three and exited 1. On
-the tree: links (367), nothing personal, drift, the checks' tests (10) passed. **Not run:** a
-click in IntelliJ, which is not in this container.
-
 ## 2026-11-28, `266f601` and the commit after it on `ccr-ac9e87da-yvycz1`: what an agent is told, in two files of the jar
 
 Linux, Java 25, Chromium 1243 headless with `--no-sandbox` through a wrapper outside the tree.

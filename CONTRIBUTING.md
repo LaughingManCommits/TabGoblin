@@ -26,7 +26,7 @@ The end-to-end suite needs both parts built. After rebuilding the extension, rel
 
 These decide whether a change can be accepted. The reasons are in the
 [security model](docs/security-model.md) and under
-[conventions](docs/development.md).
+[conventions](docs/development.md#conventions).
 
 - **The security boundaries are fixed.** No cookies, headers, storage, tokens, raw HTTP,
   debugger or script evaluation. The extension's permissions stay `activeTab`, `scripting`,
@@ -50,11 +50,11 @@ These decide whether a change can be accepted. The reasons are in the
 Documentation is part of a change, not a task after it: a change is complete when the pages,
 diagrams, pictures and skills that describe what it touched say what is so now, and nothing of
 what was. Each fact has one page, and the others link to it; the
-[table of pages](docs/development.md) under "Documentation" says which page owns what, and the rules
+[table of pages](docs/development.md#documentation) says which page owns what, and the rules
 under it say what to assess for each kind of change, how diagrams and security claims are kept
 true, and which checks to run. Document what is implemented and what was measured, and say
 where it stops. Do not describe planned work as done. A change is complete by the
-[definition of done](AGENTS.md) in the agent guide, which holds for a person
+[definition of done](AGENTS.md#definition-of-done) in the agent guide, which holds for a person
 as for an agent.
 
 ## Pull requests
@@ -62,10 +62,10 @@ as for an agent.
 - Keep a change small and add a test at each level it touches: rule, DOM, worker, end to end.
 - Say in the description what was run and what was not.
 - A security-relevant change says which row of
-  [what is verified by tests](docs/security-model.md) it adds or
+  [what is verified by tests](docs/security-model.md#what-is-verified-by-tests) it adds or
   changes.
 - End the description with the
-  [documentation review](docs/development.md): what was updated, what
+  [documentation review](docs/development.md#the-documentation-review): what was updated, what
   was verified as unaffected, what was run, what could not be checked; or that the impact was
   assessed and why nothing was affected.
 

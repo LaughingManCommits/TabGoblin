@@ -1,7 +1,4 @@
 // Checks that relative links in the Markdown files resolve to files, and their #anchors to headings.
-// A link to a heading names it in the same page only (`#errors`): a link to a heading in another
-// page (`tool-reference.md#errors`) is refused, since IntelliJ's Markdown preview does not follow
-// it. Such a link goes to the page, and the section is named in words.
 //   node docs/agents/check-links.mjs        from the repository root
 // Prints each broken link and exits 1, or prints the number of links checked.
 
@@ -37,7 +34,6 @@ for (const file of markdownFiles(ROOT)) {
     const [path, anchor] = target.split('#');
     const to = path ? resolve(dirname(file), path) : file;
     if (!existsSync(to)) broken.push(`${file}: ${target} (no such file)`);
-    else if (anchor && path && to.endsWith('.md')) broken.push(`${file}: ${target} (a heading in ${to === file ? 'this page: write #' + anchor : 'another page: link the page, and name the section in words'})`);
     else if (anchor && to.endsWith('.md') && !anchors(to).has(anchor)) broken.push(`${file}: ${target} (no such heading)`);
   }
 }

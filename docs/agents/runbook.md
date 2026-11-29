@@ -77,9 +77,8 @@ ONLY=monaco,quill CHECKS=lines,indent npm test
 
 Success: exit 0 and a table with one row per editor. A cell marked `fail` is an honest, documented
 limit and does not fail the run. `SILENT` fails it: the tool reported success for text the editor
-does not hold. `VERBOSE=1` prints what the tool answered each time. Expected totals are in
-[Editors](../editors.md) under "Results"; a change to `editor.ts` or to `editorSurface` in
-`snapshot.ts` needs both the front and the background run.
+does not hold. `VERBOSE=1` prints what the tool answered each time. Expected totals are in [Editors](../editors.md#results); a change to `editor.ts` or
+to `editorSurface` in `snapshot.ts` needs both the front and the background run.
 
 `node live.mjs` tries public demo pages. It needs the internet, and those pages change; treat a
 failure as a lead.
@@ -147,7 +146,7 @@ ends by itself three seconds after its last agent has gone, and by **Stop server
 window. The process an agent starts is a pipe to it and ends when the agent closes it; run in a
 terminal without an option it waits on its input and looks like a hang, and Ctrl+C ends it. Ending
 the server's process is no stop: agents that still run start it again. Finding it by its port
-is in the [developer guide](../developer-guide.md) under "Stopping".
+is in the [developer guide](../developer-guide.md#stopping).
 
 ## Regenerate screenshots and examples
 
@@ -298,14 +297,14 @@ the files disagree. There is no changelog; git history and the tags are the reco
 A release is the owner's: it is made by starting the workflow *Release* by hand, which sets the
 version, runs the suites, makes the downloads, and only then commits, tags and publishes. The
 workflow is `.github/workflows/release.yml`, described in
-[development.md](../development.md) under "Releases".
+[development.md](../development.md#releases).
 
 1. What is to be released is on the branch: `main` for a release, any other branch for a beta.
 2. Try it first: on GitHub under *Actions*, *Release*, *Run workflow*, choose the branch, type
    the version (three numbers, as `0.3.0`; from a branch other than `main` its next beta is
    made), and leave *publish* off. The run's summary names the version it would make. It runs
    the suites and makes the three downloads, which are kept with the run; nothing is written.
-   Download one and use it as the [installation guide](../installation.md) under "From a download"
+   Download one and use it as the [installation guide](../installation.md#from-a-download)
    says.
 3. Run it again on the same branch with the same version and *publish* on. If the branch got a
    commit after the run started, the push is refused and nothing is published: start it again.
@@ -348,9 +347,7 @@ node docs/agents/check-links.mjs
 ```
 
 Success: `N links, all resolve`. It checks relative links and heading anchors in every Markdown
-file, outside code blocks, and refuses a link to a heading in another page, which IntelliJ's
-preview does not follow: link the page, and name the section in words
-([development.md](../development.md) under "Documentation is part of a change").
+file, outside code blocks.
 
 ## Check that nothing personal is in the files
 
@@ -414,7 +411,7 @@ node docs/assets/diagrams/build.mjs
 
 writes the six files in `docs/assets/diagrams`, and `git status` says whether the script and
 the files agreed. Open a changed picture with the system set to light and to dark; the rules for
-what to look for are in [development.md](../development.md) under "Diagrams and pictures".
+what to look for are in [development.md](../development.md#diagrams-and-pictures).
 
 ## Common problems
 

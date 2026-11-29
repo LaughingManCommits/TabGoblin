@@ -95,7 +95,7 @@ You need Google Chrome 120 or newer.
 [latest release](https://github.com/LaughingManCommits/TabGoblin/releases/latest) and unpack it
 where it can stay. It is one folder, `tabgoblin`, with its own Java runtime; put it on your
 `PATH` (on Linux and macOS the command is `./tabgoblin` inside it). To build it from source
-instead, see the [installation guide](docs/installation.md) under "From source".
+instead, see the [installation guide](docs/installation.md#from-source).
 
 **2. Load the extension.** At `chrome://extensions`, switch on **Developer mode**, press
 **Load unpacked** and choose the folder's `extension` folder.
@@ -109,8 +109,8 @@ tabgoblin --setup claude-code                # the agent uses MCP: run the one l
 
 Setup installs a [skill](skills/README.md) that teaches the agent the tools, and prints what is
 left with your own paths. Any other agent works too: see
-[the installation guide](docs/installation.md) under "5. Connect your agent" for MCP and the
-[CLI guide](docs/cli.md) under "Agents and IDEs without MCP" for commands.
+[the installation guide](docs/installation.md#5-connect-your-agent) for MCP and the
+[CLI guide](docs/cli.md#agents-and-ides-without-mcp) for commands.
 
 **4. Pair once.** `tabgoblin --panel` opens the server's window: press **Copy** next to
 *Pairing token*, and paste it into the TabGoblin popup in Chrome.
@@ -122,7 +122,7 @@ request and list the changes they ask for."*
 
 The [installation guide](docs/installation.md) has each step with what you should see, how to
 verify a download, and what to do when something goes wrong. More prompts are in the
-[developer guide](docs/developer-guide.md) under "Example prompts".
+[developer guide](docs/developer-guide.md#example-prompts).
 
 ## Documentation
 
@@ -150,7 +150,7 @@ verify a download, and what to do when something goes wrong. More prompts are in
 - When a tab moves to another website, Chrome withdraws the extension's access. A session that
   spans two websites needs one click from you per move.
 - Frames from another website and closed shadow roots are not read. Editors that draw to a
-  canvas cannot be filled ([which editors work](docs/editors.md)).
+  canvas cannot be filled ([which editors work](docs/editors.md#results)).
 - Hovering sends the events a page's script listens for. What a page shows through a hover
   style alone does not appear.
 
