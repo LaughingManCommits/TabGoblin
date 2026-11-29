@@ -459,6 +459,15 @@
           "description": "Allow submitting content identical to a recent submission (default false)."
         }
       }
+    },
+    {
+      "name": "browser_show_panel",
+      "title": "Show the server's window",
+      "readOnly": false,
+      "structured": false,
+      "takesSession": false,
+      "description": "Bring the TabGoblin server's window (its panel) up on the user's screen, or to the front where it is open already. Call it only when the user asks to see the window. It is the user's: it shows them every agent's sessions, the log, the connection switch and Copy for the pairing token, and nothing of it comes back to you. Closing it only hides it; the server keeps running.",
+      "arguments": {}
     }
   ]
 }

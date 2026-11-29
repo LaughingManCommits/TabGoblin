@@ -7,10 +7,10 @@ argument-hint: What to do in the browser tab
 # TabGoblin
 
 TabGoblin lets you work in tabs of the user's own Chrome, with the user's own logins. You get
-fourteen tools: `browser_status`, `browser_snapshot`, `browser_extract`, `browser_collect`,
+fifteen tools: `browser_status`, `browser_snapshot`, `browser_extract`, `browser_collect`,
 `browser_click`, `browser_hover`, `browser_fill`, `browser_press_key`, `browser_scroll`,
-`browser_navigate`, `browser_screenshot`, `browser_wait_for`, `browser_submit` and
-`browser_request_access`. You never get cookies, tokens
+`browser_navigate`, `browser_screenshot`, `browser_wait_for`, `browser_submit`,
+`browser_request_access` and `browser_show_panel`. You never get cookies, tokens
 or a way to run code in the page. The user decides which tab you may use, on which website, and
 how much you may do there.
 
@@ -169,6 +169,13 @@ the page it came from: after a navigation or a change, `STALE_REF` asks for a ne
 - After `UNCERTAIN`, never submit again without looking: read the page first.
 - Enter in a text box can send a message. `browser_press_key` takes it only with
   `intent: "submit"`, and it is then a submission like any other.
+
+## The server's window
+
+When the user asks to see the TabGoblin window (the server's panel), call `browser_show_panel`.
+Call it only on their word: it puts a window in front of them. The answer says that the window
+is open, and nothing of what it shows. Closing it only hides it; the server keeps running.
+`NO_WINDOW` means the server cannot show a window on this machine: tell the user.
 
 ## When a tool refuses
 

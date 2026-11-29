@@ -552,7 +552,7 @@ class BrowserServiceTest {
         List<SyncToolSpecification> specs = McpMain.toolSpecs(service, McpJsonDefaults.getMapper());
         assertEquals(List.of("browser_status", "browser_snapshot", "browser_extract", "browser_click",
                 "browser_fill", "browser_press_key", "browser_scroll", "browser_hover", "browser_collect", "browser_request_access", "browser_navigate", "browser_screenshot",
-                "browser_wait_for", "browser_submit"),
+                "browser_wait_for", "browser_submit", "browser_show_panel"),
                 specs.stream().map(s -> s.tool().name()).toList());
 
         ext.responder = cmd -> FakeExtension.ok(cmd, args().put("text", "filled"));
@@ -569,7 +569,7 @@ class BrowserServiceTest {
         for (SyncToolSpecification spec : specs) {
             Map<String, Object> schema = spec.tool().inputSchema();
             assertEquals("object", schema.get("type"), spec.tool().name());
-            if (!spec.tool().name().equals("browser_status")) {
+            if (!List.of("browser_status", "browser_show_panel").contains(spec.tool().name())) {
                 assertTrue(((Map<?, ?>) schema.get("properties")).containsKey("session"),
                         spec.tool().name() + " must be bindable to a session");
             }
@@ -966,5 +966,47 @@ class BrowserServiceTest {
         assertFalse(service.call("browser_status", args()).isError());
         // The status says what holds.
         assertTrue(service.call("browser_status", args()).text().contains("the command line is off"));
+    }
+
+    @Test
+    void showsTheServersWindowOnTheAgentsWordWithoutABrowserAndSendsNothing() {
+        java.util.concurrent.atomic.AtomicInteger asked = new java.util.concurrent.atomic.AtomicInteger();
+        java.util.concurrent.atomic.AtomicBoolean shows = new java.util.concurrent.atomic.AtomicBoolean(true);
+        // No browser at all, and a wait of ten seconds for one: the window is the server's, and does not wait for it.
+        WebSocketBridge alone = new WebSocketBridge(null, "c-" + Pairing.randomHex(4));
+        BrowserService without = new BrowserService(alone, null, Duration.ofSeconds(30), Duration.ofSeconds(10),
+                () -> BrowserService.Unpaired.NOTHING_KNOWN, null, false, () -> {
+                    asked.incrementAndGet();
+                    return shows.get();
+                });
+        long began = System.nanoTime();
+        BrowserService.ToolResult shown = without.call("browser_show_panel", args());
+        assertTrue(Duration.ofNanos(System.nanoTime() - began).toMillis() < 2000, "it waited for a browser");
+        assertFalse(shown.isError(), shown.text());
+        assertEquals(BrowserService.PANEL_SHOWN, shown.text());
+        assertEquals(1, asked.get());
+
+        // A server that has no window to show says so; nothing is retried.
+        shows.set(false);
+        BrowserService.ToolResult none = without.call("browser_show_panel", args());
+        assertEquals("NO_WINDOW", none.code());
+        assertEquals(BrowserService.PANEL_UNAVAILABLE, none.text().substring(none.text().indexOf(BrowserService.PANEL_UNAVAILABLE)));
+        assertEquals(2, asked.get());
+
+        // With a browser, nothing goes to it.
+        BrowserService paired = new BrowserService(bridge, null, () -> BrowserService.Unpaired.NOTHING_KNOWN, null, false, () -> true);
+        assertFalse(paired.call("browser_show_panel", args()).isError());
+        assertTrue(ext.commands.isEmpty(), "nothing went to the browser");
+        // A service that was given no window has none.
+        assertEquals("NO_WINDOW", service.call("browser_show_panel", args()).code());
+
+        // A revoked agent is refused before the window is asked for, as by every tool.
+        AgentKeys.Identity revoked = new AgentKeys.Identity(bridge.clientId(), "ide", true, () -> true);
+        BrowserService gone = new BrowserService(bridge, null, () -> BrowserService.Unpaired.NOTHING_KNOWN, revoked, false, () -> {
+            asked.incrementAndGet();
+            return true;
+        });
+        assertEquals("AGENT_REVOKED", gone.call("browser_show_panel", args()).code());
+        assertEquals(2, asked.get());
     }
 }

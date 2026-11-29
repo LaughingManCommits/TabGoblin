@@ -261,21 +261,14 @@ public final class McpMain {
         RUNNING.add(hub::close);
         hub.commandIdle(options.commandIdleMs());
         hub.whenEmpty(McpMain::end);
-        java.util.concurrent.atomic.AtomicBoolean asked = new java.util.concurrent.atomic.AtomicBoolean();
-        java.util.concurrent.atomic.AtomicBoolean up = new java.util.concurrent.atomic.AtomicBoolean();
-        hub.window(() -> {
-            if (asked.compareAndSet(false, true)) {
-                up.set(showPanel(() -> PanelModel.of(
-                        hub.agents().stream().map(agent -> PanelModel.facts(agent.bridge(), agent.startupProblem(),
-                                agent.service().byCommands())).toList(),
-                        hub.port(), version(), hub.held(), Log.recent(), java.time.ZoneId.systemDefault(),
-                        settings.blocked().get(), options.settings().toAbsolutePath().toString(), hub.turnedAway()),
-                        command -> carryOut(command, hub::setHeld, settings.token(), Panel::copySecret,
-                                () -> BlockedSites.edit(options.settings())), Panel::possible));
-            } else {
-                Panel.raise();
-            }
-        }, () -> up.get() && Panel.onScreen());
+        WindowOnce window = new WindowOnce(() -> showPanel(() -> PanelModel.of(
+                hub.agents().stream().map(agent -> PanelModel.facts(agent.bridge(), agent.startupProblem(),
+                        agent.service().byCommands())).toList(),
+                hub.port(), version(), hub.held(), Log.recent(), java.time.ZoneId.systemDefault(),
+                settings.blocked().get(), options.settings().toAbsolutePath().toString(), hub.turnedAway()),
+                command -> carryOut(command, hub::setHeld, settings.token(), Panel::copySecret,
+                        () -> BlockedSites.edit(options.settings())), Panel::possible), Panel::raise);
+        hub.window(window::show, () -> window.made() && Panel.onScreen());
         if (options.panel()) {
             hub.showWindow();
         }
@@ -318,21 +311,14 @@ public final class McpMain {
         // The window may come up at any time, when the browser has to be paired: the log is kept from the first line on.
         Log.keep(Panel.LOG_LINES);
         Log.warn("serving this agent alone reason=no_server_to_connect_to");
-        java.util.concurrent.atomic.AtomicBoolean asked = new java.util.concurrent.atomic.AtomicBoolean();
-        java.util.concurrent.atomic.AtomicBoolean up = new java.util.concurrent.atomic.AtomicBoolean();
         Agent[] served = new Agent[1];
+        WindowOnce shown = new WindowOnce(() -> showPanel(() -> PanelModel.of(served[0].bridge(), served[0].startupProblem(),
+                        options.settings().toAbsolutePath().toString(), settings.port()),
+                command -> carryOut(command, served[0].bridge()::setHeld, settings.token(), Panel::copySecret,
+                        () -> BlockedSites.edit(options.settings())), Panel::possible), Panel::raise);
         Runnable window = () -> {
-            Agent agent = served[0];
-            if (agent == null) {
-                return;
-            }
-            if (asked.compareAndSet(false, true)) {
-                up.set(showPanel(() -> PanelModel.of(agent.bridge(), agent.startupProblem(),
-                                options.settings().toAbsolutePath().toString(), settings.port()),
-                        command -> carryOut(command, agent.bridge()::setHeld, settings.token(), Panel::copySecret,
-                                () -> BlockedSites.edit(options.settings())), Panel::possible));
-            } else {
-                Panel.raise();
+            if (served[0] != null) {
+                shown.show();
             }
         };
         // Asked when a tool finds no browser. If one came with a token that is not this server's, the
@@ -344,8 +330,12 @@ public final class McpMain {
             if (refused && !options.quiet() && cameUp.compareAndSet(false, true)) {
                 window.run();
             }
-            return new BrowserService.Unpaired(false, refused, up.get() && Panel.onScreen());
-        }, identityAlone(options.agent(), settings.agentKeys()));
+            return new BrowserService.Unpaired(false, refused, shown.made() && Panel.onScreen());
+        }, identityAlone(options.agent(), settings.agentKeys()), () -> {
+            // The agent asked for the window, for its user: as --panel does, whether or not this process has --no-panel.
+            window.run();
+            return shown.made() && Panel.onScreen();
+        });
         served[0] = agent;
         agent.announce();
         RUNNING.add(agent::close);
@@ -530,6 +520,42 @@ public final class McpMain {
         }
         Path bin = home.resolve("bin");
         return java.util.stream.Stream.of("javaw.exe", "java.exe", "java").map(bin::resolve).filter(isFile).findFirst().orElse(running);
+    }
+
+    /**
+     * The server's window: made on the first request, and brought up on each one after. Where it
+     * was not made (no display, or the window system failed), a request does nothing: JavaFX is
+     * not started again where it could not be. One request at a time, so that one that comes while
+     * the window is being made is told that it is there.
+     */
+    static final class WindowOnce {
+        private final BooleanSupplier open;
+        private final Runnable raise;
+        private boolean asked;
+        private volatile boolean made;
+
+        /**
+         * @param open  makes the window, and says whether it was made
+         * @param raise brings a window that was made up again
+         */
+        WindowOnce(BooleanSupplier open, Runnable raise) {
+            this.open = open;
+            this.raise = raise;
+        }
+
+        synchronized void show() {
+            if (!asked) {
+                asked = true;
+                made = open.getAsBoolean();
+            } else if (made) {
+                raise.run();
+            }
+        }
+
+        /** Whether the window was made: then it is there, on the screen or hidden. */
+        boolean made() {
+            return made;
+        }
     }
 
     /**

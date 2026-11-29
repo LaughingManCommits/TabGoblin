@@ -626,7 +626,7 @@ The server's optional window (`--panel`) is a window of the server's process, no
 
 | Property | Detail |
 |---|---|
-| No new way in | No port is opened for it and no website can reach it. A program that proves the pairing token can ask for the window to be shown, and for nothing else |
+| No new way in | No port is opened for it and no website can reach it. A program that proves the pairing token can ask for the window to be shown, and for nothing else; so can a connected agent, with `browser_show_panel`, and it is told whether the window is on the screen and nothing of what it shows |
 | It is the user's | It shows every agent with its sessions, times and log lines. No tool gives an agent any of it |
 | Nothing of a page | A session is shown by its site, level and state, not by its page's title or address |
 | It grants nothing | Stop, Kill, and a switch that closes the connection to the extension. It authorizes no tab and changes no level |
@@ -693,6 +693,7 @@ Each row is a property and the level of test that holds it. "Rules" are the pure
 | Pairing lockout, token rotation | Java, end-to-end |
 | A browser that comes with a token that is not the server's is told apart from one that has not come: the agent is told that pairing is what is missing, and where the token is, and never the token | Java, end-to-end |
 | The server's window comes up by itself when a tool finds no browser and one came with another token: once until something is paired, not for an agent started with `--no-panel`, and not while the connection is switched off | Java |
+| An agent's `browser_show_panel` shows the window without a browser and sends the browser nothing; a revoked agent, or one of an interface that is off, is refused first; the server does not stay for it | Java |
 | After a rotation, an agent's pairing on the old token counts for nothing while it is still open: no other agent is told that the browser is paired | Java, end-to-end |
 | Nothing readable before authorization | End-to-end |
 | Cross-origin navigation, links, redirects blocked or suspended | Rules, end-to-end |

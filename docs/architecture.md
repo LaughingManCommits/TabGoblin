@@ -59,7 +59,7 @@ three messages of its own (`call`, `cancel`, `result`), which the server runs st
 
 | | |
 |---|---|
-| Tools | The same fourteen, from one definition (`tools.json`, read by `ToolDefs`); a CLI command's arguments are the tool's input schema |
+| Tools | The same fifteen, from one definition (`tools.json`, read by `ToolDefs`); a CLI command's arguments are the tool's input schema |
 | The user's control | A tab is authorized by the user's click in the extension's popup; access levels; approval of submissions, as the user's setting and the policy have it; pause, revoke, disconnect |
 | Scope | One tab, exact origins, one agent per session, checked before every command and step |
 | Policy | Blocked sites, allowed sites, maximum access level, no screenshots, time limits, the strict profile |
@@ -548,7 +548,7 @@ ends closes only its own conversation.
 
 The server itself ends when its last agent has gone and none has come for three seconds, or
 when the user stops it in its window. A server the user started with `--panel` in a terminal
-stays until it is stopped.
+stays until it is stopped; one whose window an agent brought up (`browser_show_panel`) does not.
 
 When the server's process is gone and nobody stopped it, each link that still has its agent
 starts the server again or connects to the one another link started. Three things keep that
@@ -590,8 +590,9 @@ with its sessions (site, level and state; no page title or address), where the t
 tool calls went, and the last 300 log lines. Its controls stop the server, switch the
 connection to the browser off, copy the pairing token to the clipboard, and open the settings
 file. It authorizes no tab and changes no access level, and it opens no port: it is a window
-of the server's process. What a user does with it is in the
-[developer guide](developer-guide.md#the-servers-panel), its rules in the
+of the server's process. It comes up for `--panel`, by itself when the browser has to be paired,
+and when an agent asks for it with `browser_show_panel`; closing it only hides it. What a user
+does with it is in the [developer guide](developer-guide.md#the-servers-panel), its rules in the
 [security model](security-model.md#the-servers-panel), and how it is built in
 [development](development.md#the-servers-panel).
 

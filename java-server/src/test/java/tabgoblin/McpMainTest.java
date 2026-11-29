@@ -340,4 +340,30 @@ class McpMainTest {
         assertTrue(setup.contains("MCP is off") && setup.contains("--mode cli"), setup);
         assertTrue(McpMain.interfaceOffForSetup(true, file).contains("--mode mcp"));
     }
+
+    @Test
+    void theWindowIsMadeOnceAndBroughtUpAfterAndNothingIsStartedAgainWhereNoneCouldBeMade() {
+        java.util.concurrent.atomic.AtomicInteger opened = new java.util.concurrent.atomic.AtomicInteger();
+        java.util.concurrent.atomic.AtomicInteger raised = new java.util.concurrent.atomic.AtomicInteger();
+        McpMain.WindowOnce window = new McpMain.WindowOnce(() -> opened.incrementAndGet() > 0, raised::incrementAndGet);
+        assertFalse(window.made());
+        window.show();
+        assertTrue(window.made());
+        assertEquals(1, opened.get());
+        assertEquals(0, raised.get());
+        // Asked again, by the user or by an agent: the same window, brought up.
+        window.show();
+        window.show();
+        assertEquals(1, opened.get());
+        assertEquals(2, raised.get());
+
+        // No display: the window was not made, and asking again neither makes one nor brings one up.
+        java.util.concurrent.atomic.AtomicInteger tried = new java.util.concurrent.atomic.AtomicInteger();
+        McpMain.WindowOnce none = new McpMain.WindowOnce(() -> tried.incrementAndGet() < 0, raised::incrementAndGet);
+        none.show();
+        none.show();
+        assertFalse(none.made());
+        assertEquals(1, tried.get(), "nothing is retried");
+        assertEquals(2, raised.get(), "and nothing that is not there is brought up");
+    }
 }

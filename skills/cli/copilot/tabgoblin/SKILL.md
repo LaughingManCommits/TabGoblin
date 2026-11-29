@@ -7,9 +7,9 @@ argument-hint: What to do in the browser tab
 # TabGoblin
 
 TabGoblin lets you work in tabs of the user's own Chrome, with the user's own logins. You get
-fourteen commands of the `tabgoblin` program, which you run in a terminal: `status`,
+fifteen commands of the `tabgoblin` program, which you run in a terminal: `status`,
 `snapshot`, `extract`, `collect`, `click`, `hover`, `fill`, `press-key`, `scroll`, `navigate`,
-`screenshot`, `wait-for`, `submit` and `request-access`. You never get cookies, tokens
+`screenshot`, `wait-for`, `submit`, `request-access` and `show-panel`. You never get cookies, tokens
 or a way to run code in the page. The user decides which tab you may use, on which website, and
 how much you may do there.
 
@@ -217,6 +217,13 @@ the page it came from: after a navigation or a change, `STALE_REF` asks for a ne
   first.
 - Enter in a text box can send a message. `press-key` takes it only with `--intent submit`,
   and it is then a submission like any other.
+
+## The server's window
+
+When the user asks to see the TabGoblin window (the server's panel), run `tabgoblin show-panel`.
+Run it only on their word: it puts a window in front of them. The answer says that the window
+is open, and nothing of what it shows. Closing it only hides it; the server keeps running.
+`NO_WINDOW` means the server cannot show a window on this machine: tell the user.
 
 ## When a command refuses
 

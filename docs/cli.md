@@ -5,7 +5,7 @@ agent that can run a local command can use TabGoblin through it: no MCP client a
 registration is involved. It still needs TabGoblin's browser extension, paired, and a tab you
 authorized.
 
-The CLI and [MCP](installation.md#mcp) give an agent the same fourteen tools. A CLI command is
+The CLI and [MCP](installation.md#mcp) give an agent the same fifteen tools. A CLI command is
 one tool call: it goes to the same local TabGoblin server, is checked by the same rules in the
 server and in the browser extension, and returns what the tool returns. It does not go through
 MCP: a command speaks three small messages of its own to the server, and the server runs the
@@ -32,7 +32,7 @@ agent from nothing to reading a page. Run them yourself once to see them work.
 **1. The agent introduces itself.**
 
 ```sh
-tabgoblin tools                           # the fourteen commands; no server needed
+tabgoblin tools                           # the fifteen commands; no server needed
 tabgoblin status --agent my-agent
 ```
 
@@ -73,6 +73,7 @@ for both interfaces.
 |---|---|---|---|
 | `status` | [`browser_status`](tool-reference.md#browser_status) | – | This agent's sessions and the state of the connection |
 | `request-access` | [`browser_request_access`](tool-reference.md#browser_request_access) | – | Ask the user for a higher level, or for a tab on a site |
+| `show-panel` | [`browser_show_panel`](tool-reference.md#browser_show_panel) | – | Bring the server's window up on the user's screen |
 | `snapshot` | [`browser_snapshot`](tool-reference.md#browser_snapshot) | Read | The page as a hierarchy with refs |
 | `screenshot` | [`browser_screenshot`](tool-reference.md#browser_screenshot) | Read | Image of the viewport |
 | `wait-for` | [`browser_wait_for`](tool-reference.md#browser_wait_for) | Read | Wait for a UI condition |

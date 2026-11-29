@@ -169,7 +169,7 @@ class CliTest {
     void theCommandsAreTheServersToolsAndTheirArgumentsTheToolsOwn() {
         List<McpSchema.Tool> tools = McpMain.toolSpecs(null, McpJsonDefaults.getMapper()).stream().map(spec -> spec.tool()).toList();
         JsonNode catalogue = Cli.catalogue();
-        assertEquals(14, catalogue.path("tools").size());
+        assertEquals(15, catalogue.path("tools").size());
         Set<String> options = new TreeSet<>();
         for (int i = 0; i < tools.size(); i++) {
             McpSchema.Tool tool = tools.get(i);

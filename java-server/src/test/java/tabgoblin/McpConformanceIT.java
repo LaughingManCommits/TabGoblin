@@ -144,7 +144,7 @@ class McpConformanceIT {
             assertTrue(server.request(2, "ping", null).path("result").isObject(), "ping is answered with an empty result");
 
             JsonNode tools = server.request(3, "tools/list", null).path("result").path("tools");
-            assertEquals(14, tools.size());
+            assertEquals(15, tools.size());
             for (JsonNode tool : tools) {
                 String name = tool.path("name").asString();
                 assertTrue(name.matches("browser_[a-z_]+"), name);

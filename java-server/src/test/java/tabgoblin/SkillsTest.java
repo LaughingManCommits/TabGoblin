@@ -108,7 +108,7 @@ class SkillsTest {
         WebSocketBridge bridge = new WebSocketBridge(null, "c-tools");
         Set<String> tools = new TreeSet<>();
         McpMain.toolSpecs(new BrowserService(bridge, null), McpJsonDefaults.getMapper()).forEach(spec -> tools.add(spec.tool().name()));
-        assertEquals(14, tools.size());
+        assertEquals(15, tools.size());
 
         // Every word in capitals that the tool reference sets in code: error codes, how complete a
         // result is, how a submission ended.
@@ -261,7 +261,7 @@ class SkillsTest {
             commands.add(Cli.commandOf(tool.name()));
             tool.schema().path("properties").propertyNames().forEach(name -> options.add("--" + name.replace('_', '-')));
         }
-        assertEquals(14, commands.size());
+        assertEquals(15, commands.size());
         Set<String> known = found(Pattern.compile("`([A-Z][A-Z_]{2,})`"), read(Path.of("..", "docs", "tool-reference.md")));
         for (Map.Entry<String, String> skill : commandLineSkills().entrySet()) {
             String text = skill.getValue();

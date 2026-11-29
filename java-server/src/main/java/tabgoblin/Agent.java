@@ -69,10 +69,11 @@ final class Agent {
      * @param unpaired   asked when a tool finds no browser: what is known of the browser. Whoever
      *                   answers may bring the server's window up
      * @param identity   who this agent is: the id of its key, proven before this is called, or an id for this start
+     * @param window     shows the server's window on the agent's word, and says whether it is on the user's screen
      */
     static Agent serve(Settings settings, ExtensionServer server, InputStream in, OutputStream out, Runnable onInputEnd,
-            Supplier<BrowserService.Unpaired> unpaired, AgentKeys.Identity identity) {
-        Agent agent = open(settings, server, unpaired, identity, false);
+            Supplier<BrowserService.Unpaired> unpaired, AgentKeys.Identity identity, java.util.function.BooleanSupplier window) {
+        Agent agent = open(settings, server, unpaired, identity, false, window);
         agent.mcp = agent.converse(in, out, onInputEnd);
         return agent;
     }
@@ -83,9 +84,10 @@ final class Agent {
      * ({@link Commands}), and the agent stays between them.
      *
      * @param byCommands the agent comes by commands of the command line, and not by MCP
+     * @param window     shows the server's window on the agent's word, and says whether it is on the user's screen
      */
     static Agent open(Settings settings, ExtensionServer server, Supplier<BrowserService.Unpaired> unpaired,
-            AgentKeys.Identity identity, boolean byCommands) {
+            AgentKeys.Identity identity, boolean byCommands, java.util.function.BooleanSupplier window) {
         WebSocketBridge bridge = new WebSocketBridge(server, identity.id());
         String startupProblem = null;
         String startupLogged = null;
@@ -94,7 +96,7 @@ final class Agent {
             startupProblem = noPort(settings.port(), answering);
             startupLogged = noPortLogged(settings.port(), answering);
         }
-        BrowserService service = new BrowserService(bridge, startupProblem, unpaired, identity, byCommands);
+        BrowserService service = new BrowserService(bridge, startupProblem, unpaired, identity, byCommands, window);
         return new Agent(bridge, startupProblem, startupLogged, service, null);
     }
 

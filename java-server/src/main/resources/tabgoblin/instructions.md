@@ -17,6 +17,9 @@ result says [redacted], a credential was taken out; it is not available through 
 Pairing: when a tool says the extension is not connected, tell the user what it says they have to
 do, and go on once they have done it. No tool pairs the browser.
 
+The server's window: when the user asks to see the TabGoblin window (its panel), browser_show_panel
+brings it up on their screen. It is the user's; nothing of it comes back to you.
+
 Workflow: browser_status once -> to read, browser_extract; to act, browser_snapshot (numbered
 element refs) -> browser_click / browser_fill / browser_press_key / browser_scroll /
 browser_navigate. Read what an action returns: browser_click and browser_navigate say the address
