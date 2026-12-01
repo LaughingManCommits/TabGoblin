@@ -92,14 +92,8 @@ const PROGRAM = ['java', '-jar', JAR];
 const serverOptions = ['--port', String(wsPort), '--token-file', tokenFile, '--no-panel'];
 const serverArgs = ['-jar', JAR, ...serverOptions];
 const token = pairingToken(serverArgs);
-/**
- * The one server. A command starts it when none runs; here the suite starts it the same way, so
- * that it holds the server's whole log: the server that a command starts writes its log nowhere.
- * It keeps an agent for an hour after its last command, so that no agent of the suite is let go
- * between its steps; letting go is tried with a server of its own below. The server reads that
- * where it is started.
- */
-const server = new Server(PROGRAM, serverOptions, { TABGOBLIN_COMMAND_IDLE_SECONDS: '3600' });
+/** The one server, started after the first step. */
+let server;
 /** Every agent of the suite: the error output of their commands is checked at the end. */
 const agents = [];
 /** An agent of the command line by its name, which selects its key: the same name at every command is the same agent. */
@@ -132,7 +126,12 @@ try {
     has(started.stderr, 'status --agent <name>');
     assert(!(await listens(wsPort)), 'a server was started');
   });
-  await server.ready();
+  // A command starts the one server when none runs; here the suite starts it the same way, so that
+  // it holds the server's whole log: the server that a command starts writes its log nowhere. It
+  // keeps an agent for an hour after its last command, so that no agent of the suite is let go
+  // between its steps; letting go is tried with a server of its own below. The server reads that
+  // where it is started.
+  server = await new Server(PROGRAM, serverOptions, { TABGOBLIN_COMMAND_IDLE_SECONDS: '3600' }).ready();
   await step('the commands are the tools, listed with their schemas; a command line that is not understood sends nothing', async () => {
     assert(token && token.length >= 32, '--show-token printed no token');
     const listed = went(await one.run('tools', ['--json'])).out;
@@ -2890,7 +2889,7 @@ try {
   });
 } finally {
   await browser?.close().catch(() => undefined);
-  await server.stop().catch(() => undefined);
+  await server?.stop().catch(() => undefined);
   await demo.close();
   try {
     rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
@@ -2903,7 +2902,7 @@ console.log(`\n${passed} passed, ${failures.length} failed`);
 if (failures.length) {
   console.log(failures.map((f) => `  - ${f}`).join('\n'));
   if (process.env.SHOW_STDERR) {
-    console.log(`\nserver log:\n${server.log}`);
+    console.log(`\nserver log:\n${server?.log}`);
     for (const agent of agents) console.log(`\n--- error output of the commands of ${agent.name}:\n${agent.log}`);
   }
   process.exit(1);

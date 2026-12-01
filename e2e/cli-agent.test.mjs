@@ -134,6 +134,7 @@ test('the server is started with --hub before its options, its log is kept, and 
     console.error('[tabgoblin] server listening');
     process.on('SIGTERM', () => { console.error('[tabgoblin] server ending'); server.close(); process.exit(143); });
   `;
+  // After "--" Node passes the options on to the script instead of reading them itself.
   const server = new Server([process.execPath, '-e', script, '--'], ['--port', String(port), '--no-panel']);
   await server.ready(5000);
   assert.equal(await listens(port), true);
