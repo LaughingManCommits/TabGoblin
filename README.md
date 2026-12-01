@@ -34,7 +34,7 @@ hands the agent your whole browser profile. TabGoblin takes a narrower path:
 
 ## How it works
 
-![TabGoblin at a glance: an AI coding agent uses the CLI or MCP, side by side; both lead to the TabGoblin server, which checks identity and validates every request (enforced) and applies your settings (configurable); the server sends the command to the TabGoblin extension, which checks the session, origin and access level again (enforced) and asks you before a submission (configurable); it reaches the tabs you authorized, and no path leads to any other tab.](docs/assets/diagrams/overview.svg)
+![TabGoblin at a glance: an AI coding agent runs CLI commands, one process each, that go to the TabGoblin server, which checks identity and validates every request (enforced) and applies your settings (configurable); the server sends the command to the TabGoblin extension, which checks the session, origin and access level again (enforced) and asks you before a submission (configurable); it reaches the tabs you authorized, and no path leads to any other tab.](docs/assets/diagrams/overview.svg)
 
 1. **You authorize a tab.** Click the TabGoblin icon on the tab, choose an agent and an access
    level, and press **Authorize**.
