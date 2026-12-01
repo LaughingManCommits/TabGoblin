@@ -116,6 +116,9 @@ user asked for exactly that.
 - **Several arguments, or text with quotes and line breaks:** give all arguments as one JSON
   object, as `--args '{"ref": 12, "text": "…"}'`, from a file with `--args-file <path>`, or
   on the command's input with `--args -`. Prefer these to fighting your shell's quoting.
+- **Text that is not plain ASCII** (accents, other scripts, emoji) goes on the command's input
+  with `--args -`, or in a file with `--args-file`: in an argument of the command line itself
+  the system may replace those characters before TabGoblin sees them.
 - **The answer** is one JSON object on the output. `"ok": true` comes with `text`, which is
   what to read; with `result`, an object, from the commands that act; and with `image` from
   `screenshot`. `"ok": false` comes with `error.code` and `error.message`. What a command

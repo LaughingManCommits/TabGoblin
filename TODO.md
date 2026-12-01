@@ -94,6 +94,11 @@ taken, which only a Windows machine with such a range shows.
 
 ## Small faults, found and not mended
 
+- Text that is not plain ASCII in a command's own arguments (`--text`, `--args '<json>'`) is
+  decoded by Java in the system's encoding: under a POSIX `C` locale or a Windows code page it
+  arrives as replacement characters, and the tool reports success (the editor lab showed it).
+  `--args -` and `--args-file` are read as UTF-8 and are not affected; the CLI guide and the
+  skills say to use them. Not mended: the launchers set no UTF-8 locale, and no step tests it.
 - With no session, `browser_status` and the "no website is authorized" errors still tell the
   agent only to ask the user to open the site and authorize the tab (`BrowserService.java`
   `status`, `policy.ts` `checkGate` and `resolveSession`). The three skills say to request

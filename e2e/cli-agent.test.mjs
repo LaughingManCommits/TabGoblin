@@ -8,23 +8,30 @@ const agentRunning = (script, options = {}) => new CliAgent('agent-test', {
   program: [process.execPath, '-e', script], server: ['--port', '1234', '--no-panel'], ...options,
 });
 
-test('a tool call is one command: the tool, its arguments as one JSON object, the agent, then the server options', async () => {
+test('a tool call is one command: the tool, its arguments as one JSON object on its input, the agent, then the server options', async () => {
   const agent = agentRunning(`
     const argv = process.argv.slice(1);
-    console.error('[tabgoblin] a line of the log');
-    console.log(JSON.stringify({ ok: true, tool: argv[0], text: JSON.stringify(argv), result: { done: true } }));
+    let input = '';
+    process.stdin.setEncoding('utf8');
+    process.stdin.on('data', (c) => { input += c; });
+    process.stdin.on('end', () => {
+      console.error('[tabgoblin] a line of the log');
+      console.log(JSON.stringify({ ok: true, tool: argv[0], text: JSON.stringify({ argv, input }), result: { done: true } }));
+    });
   `);
-  const result = await agent.tool('browser_click', { ref: 12, fields: [{ ref: 3, text: 'a b' }] });
-  assert.deepEqual(JSON.parse(result.text), [
-    'browser_click', '--args', '{"ref":12,"fields":[{"ref":3,"text":"a b"}]}', '--agent', 'agent-test', '--port', '1234', '--no-panel',
-  ]);
+  const result = await agent.tool('browser_click', { ref: 12, fields: [{ ref: 3, text: 'Zoë 日本語 👍' }] });
+  assert.deepEqual(JSON.parse(result.text), {
+    argv: ['browser_click', '--args', '-', '--agent', 'agent-test', '--port', '1234', '--no-panel'],
+    input: '{"ref":12,"fields":[{"ref":3,"text":"Zoë 日本語 👍"}]}',
+  });
   assert.equal(result.isError, false);
   assert.equal(result.exit, 0);
   assert.equal(result.image, null);
   assert.deepEqual(result.out.result, { done: true });
   assert.match(agent.log, /a line of the log/);
   // Without arguments there is no --args.
-  assert.deepEqual(JSON.parse((await agent.tool('browser_status')).text), ['browser_status', '--agent', 'agent-test', '--port', '1234', '--no-panel']);
+  assert.deepEqual(JSON.parse((await agent.tool('browser_status')).text),
+    { argv: ['browser_status', '--agent', 'agent-test', '--port', '1234', '--no-panel'], input: '' });
 });
 
 test('an error is flattened to the text an agent reads, with its code, its exit code and an unknown outcome', async () => {
@@ -125,11 +132,11 @@ test('a call nobody waits for yet fails where it is awaited, not as an unhandled
   }
 });
 
-test('the server is started with --hub before its options, its log is kept, and a stop ends it in order', { skip: process.platform === 'win32' && 'a signal ends a process on Windows without its handlers' }, async () => {
+test('the server is started with --hub --standing before its options, its log is kept, and a stop ends it in order', { skip: process.platform === 'win32' && 'a signal ends a process on Windows without its handlers' }, async () => {
   const port = await freePort();
   const script = `
     const options = process.argv.slice(1);
-    if (options[0] !== '--hub') process.exit(9);
+    if (options[0] !== '--hub' || options[1] !== '--standing') process.exit(9);
     const server = require('node:net').createServer().listen(Number(options[options.indexOf('--port') + 1]), '127.0.0.1');
     console.error('[tabgoblin] server listening');
     process.on('SIGTERM', () => { console.error('[tabgoblin] server ending'); server.close(); process.exit(143); });

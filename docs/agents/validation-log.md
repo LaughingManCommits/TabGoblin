@@ -3,6 +3,22 @@
 Newest first. One entry per session that verified something. Not part of the startup read.
 When this passes about ten entries, fold the oldest into one summary line.
 
+
+## 2026-12-01, branch `cli-only` from `09a48a4`: MCP removed
+
+Linux, OpenJDK 25.0.5 (full JDK from the system's packages), Node 22, Chromium 1243 through a
+`--no-sandbox` wrapper, Xvfb. Passed: `mvn verify` with the window's tests under Xvfb, 243 tests,
+none skipped, after one run where `WebSocketBridgeTest.anAgentNameGivenWhileTheExtensionPairsIsNeitherLostNorAhead`
+timed out once while the machine ran the end-to-end suite beside it (3 of 3 alone); the
+extension's check, 219; the end-to-end suite, 109 of 109 (114 steps, five Windows-only skipped),
+four runs, the last through `npm test`, with the helper's 18 unit tests; the editor lab 222 of
+225 (the three Editor.js limits `editors.md` lists); `screenshots.mjs` under Xvfb, every popup
+picture and the notice opened and looked at (`install-extensions-page.png` kept: the sandbox's
+Chromium says it is managed); `PanelPictures`, `1-connected.png` copied to `server-panel.png`;
+the six SVGs rendered and looked at, the ten Mermaid blocks parse; links, nothing personal,
+drift, `version.test.mjs`. Not run: the Windows window section, `agent.mjs`, `live.mjs`,
+`editors/live.mjs`, CI.
+
 ## 2026-11-29, working tree from `3582b68` on `skills/diagram-capture`: the review's fixes, and a request said in a tab of its site
 
 Linux, OpenJDK 25.0.5 from the system's packages, Node 24, Chromium 1243 through a

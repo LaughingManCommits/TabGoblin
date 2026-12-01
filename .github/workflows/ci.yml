@@ -157,7 +157,7 @@ jobs:
         with:
           fail-on-severity: high
 
-  # The whole chain in a real Chrome: two servers, the unmodified extension, three demo sites.
+  # The whole chain in a real Chrome: the one server and its commands, the unmodified extension, three demo sites.
   # Runs on Windows because that is where the suite is developed and known to pass.
   e2e:
     name: End to end

@@ -124,10 +124,13 @@ export class CliAgent {
   }
 
   /**
-   * Starts one tool call, its arguments as one JSON object. `done` settles as {@link tool} does.
+   * Starts one tool call, its arguments as one JSON object on the command's input ("--args -").
+   * The input is read as UTF-8 everywhere; a command line is decoded by the system's own encoding,
+   * which loses what is not ASCII where that encoding is not UTF-8. `done` settles as {@link tool} does.
    */
   startTool(name, args = {}) {
-    const started = this.start(name, Object.keys(args).length ? ['--args', JSON.stringify(args)] : []);
+    const given = Object.keys(args).length > 0;
+    const started = this.start(name, given ? ['--args', '-'] : [], { stdin: given ? JSON.stringify(args) : '' });
     return { ...started, done: handled(started.done.then(flatten)) };
   }
 
@@ -159,7 +162,9 @@ function flatten(ran) {
 /**
  * The one server, as a command starts it when none runs, but started here so that its log is
  * this script's: the server that a command starts writes its log nowhere, and a command's own
- * error output has only its agent's lines, and only while it runs.
+ * error output has only its agent's lines, and only while it runs. It is started as one the user
+ * started (--standing): it does not end by itself when no agent is there, as before the first
+ * command, but when the script stops it.
  */
 export class Server {
   /**
@@ -170,7 +175,7 @@ export class Server {
   constructor(program, options, env = {}) {
     this.port = Number(options[options.indexOf('--port') + 1]);
     this.log = '';
-    this.proc = spawn(program[0], [...program.slice(1), '--hub', ...options], {
+    this.proc = spawn(program[0], [...program.slice(1), '--hub', '--standing', ...options], {
       stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, ...env },
     });
     this.proc.stderr.on('data', (chunk) => { this.log += chunk; });

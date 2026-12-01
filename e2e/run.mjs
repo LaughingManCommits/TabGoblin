@@ -128,9 +128,10 @@ try {
   });
   // A command starts the one server when none runs; here the suite starts it the same way, so that
   // it holds the server's whole log: the server that a command starts writes its log nowhere. It
+  // is started as one the user started, which stays until it is stopped (the last step does). It
   // keeps an agent for an hour after its last command, so that no agent of the suite is let go
-  // between its steps; letting go is tried with a server of its own below. The server reads that
-  // where it is started.
+  // between its steps; letting go, and a server that ends by itself, are tried with a server of
+  // its own below. The server reads the hour where it is started.
   server = await new Server(PROGRAM, serverOptions, { TABGOBLIN_COMMAND_IDLE_SECONDS: '3600' }).ready();
   await step('the commands are the tools, listed with their schemas; a command line that is not understood sends nothing', async () => {
     assert(token && token.length >= 32, '--show-token printed no token');
@@ -2597,9 +2598,10 @@ try {
     await openPopup(page, { fresh: true });
   });
   console.log('\nThe command line: options, standard input, files, plain text, a revoked name');
-  // Every step above ran its tools as commands, their arguments as one JSON object. These are the
-  // command line's other ways: an argument as an option of its own, the arguments on standard
-  // input, a picture into a file, the answer as plain text, and the user's commands for a name.
+  // Every step above ran its tools as commands, their arguments as one JSON object on the command's
+  // input. These are the command line's other ways: an argument as an option of its own, the
+  // arguments as one JSON object on the command line, a picture into a file, the answer as plain
+  // text, and the user's commands for a name.
   const CLI_TEXT = 'Posted by a command - e2e-cli-comment';
   const cliAgent = agentNamed('agent-cli');
   let cliId;

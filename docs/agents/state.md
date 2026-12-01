@@ -1,6 +1,31 @@
 # Current state and handoff
 
-Last updated: 2026-11-29. Claims here go stale; check the date, then `git status` and `git log`.
+Last updated: 2026-12-01. Claims here go stale; check the date, then `git status` and `git log`.
+
+
+## MCP removed: the command line is the only interface, 2026-12-01
+
+On branch `cli-only` (from `09a48a4`), on the owner's word ("a branch that removes the mcp feature
+completely and only supports cli"). The server speaks no MCP: the SDK, `StdinTap`, `Progress`,
+`McpConformanceIT` and the stdio relay are gone, Jackson 3 is a direct dependency, `McpMain` is
+`Main`. Every agent comes by commands; the link (version 4) carries one command, and the hub keeps
+an agent with a key between commands. Setup has no `--mode`; one skill per agent in
+`skills/<agent>/tabgoblin`. The settings key `interfaces` and `INTERFACE_NOT_ALLOWED` are gone; an
+old file whose `interfaces` is anything but `cli` blocks everything. The window has no CLI/MCP
+pills. `check-drift.mjs` holds the removed names out. The end-to-end suite drives command-line
+agents (`e2e/cli-agent.mjs`). Every page, the six SVG diagrams, the Mermaid diagrams, the popup
+pictures and `server-panel.png` were brought in line. Checks are in the
+[validation log](validation-log.md).
+
+**Known, not mended:** non-ASCII text in a command's own arguments is decoded in the system's
+encoding (TODO.md, small faults); the window's "no port" state and `Agent`'s path for a missing
+server are unreachable now that no process serves its agent alone; `Link` tells a stop from a
+loss but `Cli` answers both alike; `AGENT_IN_USE` (two first commands of one key racing past two
+seconds) has no test; the extension's tests still use the `<id>~xxxx` ids the server no longer
+makes (harmless: the extension knows agents by id).
+
+**Next:** the owner reviews. Not run: the end-to-end section "The server's window" (Windows only),
+`e2e/agent.mjs` with a real model, `live.mjs`, `editors/live.mjs`, CI on GitHub.
 
 ## A request for a site is said in a tab of that site, 2026-11-29
 
