@@ -4,6 +4,18 @@ Newest first. One entry per session that verified something. Not part of the sta
 When this passes about ten entries, fold the oldest into one summary line.
 
 
+
+## 2026-12-01, `cli-only` after `d988f18`: the release run's two failed jobs
+
+The release workflow (a beta from `cli-only`) failed *One version* and *Java server*. *One
+version*: `version.test.mjs` "a new version reaches every place" fails on any tree set to a beta,
+`main`'s too (reproduced on `09a48a4` set to `0.3.3-beta.1`): it swapped the number back and
+compared, and a beta's manifest has a `version_name` line besides. The test now starts from the
+release; 12 of 12 on a release tree and on a beta tree. *Java server*: one failure of
+`WebSocketBridgeTest.anAgentNameGivenWhileTheExtensionPairsIsNeitherLostNorAhead` (pairing 188
+saw the name of 187); 22 of 22 alone here, on 4, 2 and 1 cores; not found why (TODO.md). Not run:
+the release workflow again.
+
 ## 2026-12-01, branch `cli-only` from `09a48a4`: MCP removed
 
 Linux, OpenJDK 25.0.5 (full JDK from the system's packages), Node 22, Chromium 1243 through a

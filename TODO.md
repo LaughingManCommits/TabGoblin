@@ -94,6 +94,11 @@ taken, which only a Windows machine with such a range shows.
 
 ## Small faults, found and not mended
 
+- `WebSocketBridgeTest.anAgentNameGivenWhileTheExtensionPairsIsNeitherLostNorAhead` failed once
+  in CI (release run of `cli-only`, 2026-12-01: pairing 188 of 200 saw the name of pairing 187
+  after 4 s in all) and once here under heavy load (a pairing timed out). The code it covers did
+  not change on that branch; 22 runs alone here, on 4, 2 and 1 cores, passed. Not found:
+  whether a rename can be lost, or the test's limits are too short on a small runner.
 - Text that is not plain ASCII in a command's own arguments (`--text`, `--args '<json>'`) is
   decoded by Java in the system's encoding: under a POSIX `C` locale or a Windows code page it
   arrives as replacement characters, and the tool reports success (the editor lab showed it).

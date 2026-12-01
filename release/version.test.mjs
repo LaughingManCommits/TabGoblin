@@ -34,7 +34,12 @@ test('the files in the tree agree on one version', () => {
 
 test('a new version reaches every place and changes nothing else', (t) => {
   const root = copyOfTree(t);
-  const [{ version: old }] = readVersions(root);
+  // From a release: a beta's manifest has a version_name line that a release has not, so the
+  // files of a beta are not the release's with the number swapped. The release workflow runs this
+  // after it has set the tree to the beta it makes.
+  const [{ version: found }] = readVersions(root);
+  const old = found.replace(/-beta\.\d+$/, '');
+  setVersion(old, { root });
   const before = Object.fromEntries(FILES.map((file) => [file, read(root, file)]));
   const changed = setVersion('12.34.56', { root });
   assert.deepEqual(changed, FILES);
