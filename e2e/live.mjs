@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
-import { McpClient } from './mcp-client.mjs';
+import { CliAgent, Server } from './cli-agent.mjs';
 import { chromeWithExtensions, freePort, installExtension, lookAt, openPopup, pairingToken } from './support.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -24,14 +24,17 @@ if (!urls.length) {
 
 const work = mkdtempSync(join(tmpdir(), 'tabgoblin-live-'));
 const wsPort = await freePort();
-const serverArgs = ['-jar', JAR, '--port', String(wsPort), '--token-file', join(work, 'pairing-token')];
-const token = pairingToken(serverArgs);
-const mcp = new McpClient('java', serverArgs);
+const PROGRAM = ['java', '-jar', JAR];
+const options = ['--port', String(wsPort), '--token-file', join(work, 'pairing-token'), '--no-panel'];
+const token = pairingToken([...PROGRAM.slice(1), ...options]);
+// The one server, started here so that it ends with this script; the agent's commands go to it.
+const server = new Server(PROGRAM, options, { TABGOBLIN_COMMAND_IDLE_SECONDS: '3600' });
+const agent = new CliAgent('live-check', { program: PROGRAM, server: options });
 let browser;
 let problems = 0;
 
 try {
-  await mcp.initialize();
+  await server.ready();
   browser = await puppeteer.launch(chromeWithExtensions(work));
   const { extension } = await installExtension(browser, EXTENSION);
   const page = (await browser.pages())[0] ?? await browser.newPage();
@@ -52,6 +55,8 @@ try {
         // The popup has no port: the server here is on a port of its own, which goes into the extension's storage.
         await lookAt(extension, wsPort);
         await popup.click('#pair');
+        // The agent is the server's from its first command on.
+        await agent.tool('browser_status');
         await popup.waitForFunction(() => document.getElementById('connection').textContent.includes('agent connected'));
         paired = true;
       }
@@ -62,11 +67,11 @@ try {
 
       const timed = async (name, args) => {
         const started = Date.now();
-        const result = await mcp.tool(name, args);
+        const result = await agent.tool(name, args);
         return { ...result, ms: Date.now() - started };
       };
       const origin = new URL(page.url()).origin;
-      console.log((await mcp.tool('browser_status')).text.split('\n').filter((l) => /origin|Access/.test(l)).join(' | '));
+      console.log((await agent.tool('browser_status')).text.split('\n').filter((l) => /origin|Access/.test(l)).join(' | '));
 
       const snap = await timed('browser_snapshot', {});
       if (snap.isError) throw new Error(snap.text);
@@ -80,17 +85,17 @@ try {
       const outline = await timed('browser_extract', { outline: true });
       console.log(`outline: ${outline.isError ? outline.text : outline.text.split('\n').find((l) => l.startsWith('Outline:'))} in ${outline.ms}ms`);
 
-      const scroll = await mcp.tool('browser_scroll', { direction: 'down' });
+      const scroll = await agent.tool('browser_scroll', { direction: 'down' });
       console.log(`scroll: ${scroll.text.replace(/\s+/g, ' ')}`);
-      const viewport = await mcp.tool('browser_snapshot', { viewport_only: true });
+      const viewport = await agent.tool('browser_snapshot', { viewport_only: true });
       console.log(`viewport snapshot after scroll: ${viewport.text.split('\n').length} lines`);
 
-      const shot = await mcp.tool('browser_screenshot');
-      console.log(`screenshot: ${shot.image ? `${shot.image.mimeType}, ${Math.round(shot.image.data.length * 0.75 / 1024)} KB` : shot.text}`);
+      const shot = await agent.tool('browser_screenshot');
+      console.log(`screenshot: ${shot.image ? `${shot.image.mimeType}, ${Math.round(shot.image.base64.length * 0.75 / 1024)} KB` : shot.text}`);
 
       const field = lines.find((l) => /^\s*\[\d+\] Textbox/.test(l) && !/read-only|disabled|value hidden/.test(l));
       if (field) {
-        const fill = await mcp.tool('browser_fill', { ref: Number(/^\s*\[(\d+)\]/.exec(field)[1]), text: 'hello from the agent' });
+        const fill = await agent.tool('browser_fill', { ref: Number(/^\s*\[(\d+)\]/.exec(field)[1]), text: 'hello from the agent' });
         console.log(`fill ${field.trim().slice(0, 60)}: ${fill.text.replace(/\s+/g, ' ')}`);
       } else {
         console.log('fill: no text box in the snapshot');
@@ -98,14 +103,14 @@ try {
 
       const link = lines.find((l) => /^\s*\[\d+\] Link: .+ -> \/[^#]/.test(l) && !l.includes('(external') && !l.includes('new tab'));
       if (link) {
-        const click = await mcp.tool('browser_click', { ref: Number(/^\s*\[(\d+)\]/.exec(link)[1]) });
+        const click = await agent.tool('browser_click', { ref: Number(/^\s*\[(\d+)\]/.exec(link)[1]) });
         console.log(`click ${link.trim().slice(0, 70)}: ${click.text.replace(/\s+/g, ' ').slice(0, 200)}`);
-        const back = await mcp.tool('browser_navigate', { history: 'back' });
+        const back = await agent.tool('browser_navigate', { history: 'back' });
         console.log(`back: ${back.text.replace(/\s+/g, ' ').slice(0, 160)}`);
-        const after = await mcp.tool('browser_snapshot', { interactive_only: true });
+        const after = await agent.tool('browser_snapshot', { interactive_only: true });
         console.log(`after click: ${after.isError ? after.text : after.text.split('\n').slice(0, 2).join(' | ')}`);
       }
-      const blocked = await mcp.tool('browser_navigate', { url: 'https://example.org/' });
+      const blocked = await agent.tool('browser_navigate', { url: 'https://example.org/' });
       console.log(`navigate off-origin: ${blocked.text.slice(0, 90)}`);
       if (!blocked.text.includes('NAVIGATION_BLOCKED') || !new URL(page.url()).origin.startsWith(origin)) problems++;
       if (!shot.image) problems++;
@@ -116,7 +121,7 @@ try {
   }
 } finally {
   await browser?.close().catch(() => undefined);
-  await mcp.close().catch(() => undefined);
+  await server.stop().catch(() => undefined);
   try {
     rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   } catch {

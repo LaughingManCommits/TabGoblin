@@ -1,5 +1,5 @@
 // Editor compatibility check: enters text into real rich-text and code editors through the whole
-// TabGoblin chain (MCP client -> Java server -> extension in your Chrome) and compares what each
+// TabGoblin chain (an agent's commands -> Java server -> extension in your Chrome) and compares what each
 // editor's own model holds afterwards with what was asked for.
 //
 //   node run.mjs                 all editors, headless
@@ -16,7 +16,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
-import { McpClient } from '../mcp-client.mjs';
+import { CliAgent, Server } from '../cli-agent.mjs';
 import { FIXTURES, startLab } from './lab.mjs';
 import { chromeWithExtensions, freePort, installExtension, lookAt, openPopup, pairingToken, sleep, until } from '../support.mjs';
 
@@ -69,15 +69,18 @@ const checks = CHECKS.filter((c) => !onlyChecks || onlyChecks.has(c.id));
 const work = mkdtempSync(join(tmpdir(), 'tabgoblin-editors-'));
 const lab = await startLab(0);
 const wsPort = await freePort();
-const serverArgs = ['-jar', JAR, '--port', String(wsPort), '--token-file', join(work, 'pairing-token')];
-const token = pairingToken(serverArgs);
-const agent = new McpClient('java', serverArgs, 'editor-lab');
+const PROGRAM = ['java', '-jar', JAR];
+const options = ['--port', String(wsPort), '--token-file', join(work, 'pairing-token'), '--no-panel'];
+const token = pairingToken([...PROGRAM.slice(1), ...options]);
+// The one server, started here so that it ends with this script; the agent's commands go to it.
+const server = new Server(PROGRAM, options, { TABGOBLIN_COMMAND_IDLE_SECONDS: '3600' });
+const agent = new CliAgent('editor-lab', { program: PROGRAM, server: options });
 let browser;
 const results = {};
 let exitCode = 0;
 
 try {
-  await agent.initialize();
+  await server.ready();
   browser = await puppeteer.launch(chromeWithExtensions(work));
   console.log(`Browser: ${await browser.version()}${process.env.BACKGROUND ? ' (page in a background tab)' : ''}`);
   const { extension } = await installExtension(browser, EXTENSION);
@@ -91,6 +94,8 @@ try {
   await popup.type('#token', token);
   await lookAt(extension, wsPort);
   await popup.click('#pair');
+  // The agent is the server's from its first command on.
+  await agent.tool('browser_status');
   await popup.waitForFunction(() => document.getElementById('connection').textContent === '1 agent connected');
   await popup.waitForFunction(() => !document.getElementById('authorizeBox').hidden && !document.getElementById('authorize').disabled);
   await popup.select('#newAccess', 'write');
@@ -167,7 +172,7 @@ try {
   }
 } finally {
   await browser?.close().catch(() => undefined);
-  await agent.close().catch(() => undefined);
+  await server.stop().catch(() => undefined);
   await lab.close();
   rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 }

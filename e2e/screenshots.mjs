@@ -1,5 +1,6 @@
 // Regenerates the screenshots and example outputs used in docs/.
-// Drives the real extension in your installed Chrome against the demo sites, with two agents.
+// Drives the real extension in your installed Chrome against the demo sites, with two agents of
+// the command line, named as two coding agents would be.
 //
 //   HEADED=1 node screenshots.mjs    writes docs/images/*.png and docs/examples/*.txt
 //   node screenshots.mjs prompts [folder]
@@ -18,7 +19,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
 import { startDemo } from '../demo-site/server.mjs';
-import { McpClient } from './mcp-client.mjs';
+import { CliAgent, Server } from './cli-agent.mjs';
 import { chromeBinary, freePort, installExtension, lookAt, openPopup, pairingToken, sleep } from './support.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -33,12 +34,14 @@ if (PROMPTS) mkdirSync(PROMPTS, { recursive: true });
 // Fixed ports so the addresses in the pictures are stable between runs.
 const demo = await startDemo(8931, 8932, 8933);
 const port = await freePort();
-const args = ['-jar', resolve(HERE, '../java-server/target/tabgoblin.jar'), '--port', String(port), '--token-file', join(work, 'token')];
-const token = pairingToken(args);
-const one = new McpClient('java', args, 'IntelliJ IDEA');
-const two = new McpClient('java', args, 'claude-code');
-await one.initialize();
-await two.initialize();
+const PROGRAM = ['java', '-jar', resolve(HERE, '../java-server/target/tabgoblin.jar')];
+const options = ['--port', String(port), '--token-file', join(work, 'token'), '--no-panel'];
+const token = pairingToken([...PROGRAM.slice(1), ...options]);
+// The one server, started here so that it ends with this script; the agents' commands go to it. It
+// keeps an agent an hour after its last command, so that the pictures do not catch one that was let go.
+const server = await new Server(PROGRAM, options, { TABGOBLIN_COMMAND_IDLE_SECONDS: '3600' }).ready();
+const one = new CliAgent('codex', { program: PROGRAM, server: options });
+const two = new CliAgent('claude-code', { program: PROGRAM, server: options });
 
 const browser = await puppeteer.launch({
   ...chromeBinary(),
@@ -102,9 +105,10 @@ try {
   await lookAt(extension, port);
   await popup.type('#token', token);
   await popup.click('#pair');
-  await popup.waitForFunction(() => document.getElementById('connection').textContent === '2 agents connected', { timeout: 20000 });
+  // An agent is the server's from its first command on.
   await one.tool('browser_status');
   await two.tool('browser_status');
+  await popup.waitForFunction(() => document.getElementById('connection').textContent === '2 agents connected', { timeout: 20000 });
 
   // 2. Paired, on a tab that is not authorized yet.
   popup = await open(a);
@@ -112,13 +116,13 @@ try {
   await capture(popup, 'popup-authorize.png');
 
   // 3. Two sessions for two agents, with some activity.
-  await authorize(a, 'write', 'IntelliJ IDEA');
+  await authorize(a, 'write', 'codex (command line)');
   const c = await browser.newPage();
   await c.goto(demo.originC + '/');
-  await authorize(c, 'explore', 'claude-code');
+  await authorize(c, 'explore', 'claude-code (command line)');
   const snapshot = (await one.tool('browser_snapshot')).text;
   example('snapshot.txt', snapshot);
-  example('status.txt', (await one.tool('browser_status')).text.replace(/c-[0-9a-f]{8}/, 'c-1a2b3c4d').replace(/on port \d+/, 'on port 47821'));
+  example('status.txt', (await one.tool('browser_status')).text.replace(/a-[0-9a-f]{12}/, 'a-1a2b3c4d5e6f').replace(/on port \d+/, 'on port 47821'));
   example('outline.txt', (await two.tool('browser_extract', { outline: true })).text);
   const outline = (await two.tool('browser_extract', { outline: true })).text;
   example('extract-section.txt', (await two.tool('browser_extract', { ref: Number(/\[(\d+)\] ## Installation/.exec(outline)[1]) })).text);
@@ -370,8 +374,7 @@ try {
   if (!PROMPTS) console.log('indicator.png');
 } finally {
   await browser.close().catch(() => undefined);
-  await one.close();
-  await two.close();
+  await server.stop();
   await demo.close();
   try {
     rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });

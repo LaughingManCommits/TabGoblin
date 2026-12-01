@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
-import { McpClient } from '../mcp-client.mjs';
+import { CliAgent, Server } from '../cli-agent.mjs';
 import { chromeWithExtensions, freePort, installExtension, lookAt, openPopup, pairingToken, sleep } from '../support.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -38,14 +38,17 @@ const MARK = 'TabGoblin was here 4711';
 
 const work = mkdtempSync(join(tmpdir(), 'tabgoblin-editors-live-'));
 const wsPort = await freePort();
-const serverArgs = ['-jar', JAR, '--port', String(wsPort), '--token-file', join(work, 'pairing-token')];
-const token = pairingToken(serverArgs);
-const agent = new McpClient('java', serverArgs, 'editor-live');
+const PROGRAM = ['java', '-jar', JAR];
+const options = ['--port', String(wsPort), '--token-file', join(work, 'pairing-token'), '--no-panel'];
+const token = pairingToken([...PROGRAM.slice(1), ...options]);
+// The one server, started here so that it ends with this script; the agent's commands go to it.
+const server = new Server(PROGRAM, options, { TABGOBLIN_COMMAND_IDLE_SECONDS: '3600' });
+const agent = new CliAgent('editor-live', { program: PROGRAM, server: options });
 let browser;
 const rows = [];
 
 try {
-  await agent.initialize();
+  await server.ready();
   browser = await puppeteer.launch(chromeWithExtensions(work));
   const { extension } = await installExtension(browser, EXTENSION);
   const page = (await browser.pages())[0] ?? await browser.newPage();
@@ -62,6 +65,8 @@ try {
         await popup.type('#token', token);
         await lookAt(extension, wsPort);
         await popup.click('#pair');
+        // The agent is the server's from its first command on.
+        await agent.tool('browser_status');
         await popup.waitForFunction(() => document.getElementById('connection').textContent.includes('agent connected'));
         paired = true;
       }
@@ -138,7 +143,7 @@ try {
   }
 } finally {
   await browser?.close().catch(() => undefined);
-  await agent.close().catch(() => undefined);
+  await server.stop().catch(() => undefined);
   rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 }
 
