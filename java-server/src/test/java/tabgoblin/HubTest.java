@@ -22,7 +22,6 @@ import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CompletableFuture;
@@ -35,10 +34,10 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * One server for all agents, on one port: the processes that agents' programs start connect to it
- * there, each proves that it knows the pairing token, and each agent has its own id, sessions and
- * tools there. And what happens when the server ends: stopped by the user, left by its last agent,
- * or gone.
+ * One server for all agents, on one port: the process of each command connects to it there,
+ * proves that it knows the pairing token and its agent's key, and each agent has its own id,
+ * sessions and tools there, kept between its commands. And what happens when the server ends:
+ * stopped by the user, left by its last agent, or gone.
  */
 class HubTest {
 
@@ -65,7 +64,7 @@ class HubTest {
         return serving(hub);
     }
 
-    /** An agent's program and the process it started: it writes MCP messages into the link and reads what comes back. */
+    /** The process of one command: it writes the command's message into the link and reads what comes back. */
     private final class Client {
         final PipedOutputStream toLink = new PipedOutputStream();
         final BlockingQueue<JsonNode> received = new LinkedBlockingQueue<>();
@@ -78,7 +77,7 @@ class HubTest {
             this(port, token, starter, null, null);
         }
 
-        /** An agent whose program names it: it has the key of that label in the folder. */
+        /** A command that names its agent: it has the key of that label in the folder. */
         Client(int port, String token, Link.Starter starter, String agent, java.nio.file.Path agentKeys) throws IOException {
             PipedInputStream linkIn = new PipedInputStream(toLink, 1 << 16);
             PipedOutputStream linkOut = new PipedOutputStream();
@@ -118,33 +117,18 @@ class HubTest {
             toLink.flush();
         }
 
-        /** The answer to the request with that id; what else arrives before it is left out. */
-        JsonNode answerTo(int id) throws InterruptedException {
-            long until = System.currentTimeMillis() + 8000;
-            while (System.currentTimeMillis() < until) {
-                JsonNode msg = received.poll(200, TimeUnit.MILLISECONDS);
-                if (msg != null && msg.path("id").isNumber() && msg.path("id").asInt() == id && !msg.has("method")) {
-                    return msg;
-                }
+        /** The command's one call. */
+        void call(String tool, String arguments) throws IOException {
+            send("{\"type\":\"" + Commands.CALL + "\",\"tool\":\"" + tool + "\",\"arguments\":" + arguments + "}");
+        }
+
+        /** The server's answer to the call. */
+        JsonNode answer() throws InterruptedException {
+            JsonNode msg = received.poll(8, TimeUnit.SECONDS);
+            if (msg == null) {
+                throw new AssertionError("no answer; this process's log:\n" + log());
             }
-            throw new AssertionError("no answer to request " + id + "; this process's log:\n" + log());
-        }
-
-        JsonNode open(String name) throws Exception {
-            send("{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-06-18\","
-                    + "\"capabilities\":{},\"clientInfo\":{\"name\":\"" + name + "\",\"version\":\"1\"}}}");
-            JsonNode answer = answerTo(0);
-            send("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}");
-            return answer;
-        }
-
-        void call(int id, String tool, String arguments) throws IOException {
-            send("{\"jsonrpc\":\"2.0\",\"id\":" + id + ",\"method\":\"tools/call\",\"params\":{\"name\":\"" + tool
-                    + "\",\"arguments\":" + arguments + "}}");
-        }
-
-        String text(JsonNode answer) {
-            return answer.path("result").path("content").path(0).path("text").asString("");
+            return msg;
         }
 
         String log() {
@@ -160,45 +144,57 @@ class HubTest {
         }
     }
 
+    /** One command, from its start to its end: what its tool answered, as text. */
+    private String command(int port, String agent, java.nio.file.Path keys, String tool) throws Exception {
+        Client client = new Client(port, TOKEN, () -> { }, agent, keys);
+        assertTrue(client.connect(), client.log());
+        client.call(tool, "{}");
+        JsonNode answer = client.answer();
+        client.leave();
+        assertEquals(Link.End.AGENT_LEFT, client.ended.get(5, TimeUnit.SECONDS));
+        return answer.path("text").asString("");
+    }
+
     @Test
-    void anAgentsProcessConnectsToTheServerAndItsToolsWorkThroughIt() throws Exception {
+    void aCommandsProcessConnectsToTheServerAndItsToolWorksThroughIt(@org.junit.jupiter.api.io.TempDir java.nio.file.Path keys)
+            throws Exception {
         int port = freePort();
-        Hub hub = hub(port, false);
-        Client client = new Client(port, TOKEN, () -> { });
+        Hub hub = hub(port, false, keys);
+        Client client = new Client(port, TOKEN, () -> { }, "ide", keys);
         assertTrue(client.connect());
         assertEquals(0, client.starts.get(), "the server was there: none was started");
-
-        JsonNode opened = client.open("claude-code");
-        assertEquals("tabgoblin", opened.path("result").path("serverInfo").path("name").asString());
         await(() -> hub.agents().size() == 1, "the agent to be with the server");
         Agent agent = hub.agents().get(0);
-        // The agent's name comes from its opening message, as it does where an agent has a process of its own.
-        await(() -> agent.bridge().clientName().equals("claude-code"), "the agent's name");
+        assertEquals("ide (command line)", agent.bridge().clientName());
         assertEquals(port, agent.bridge().getPort(), "the agent is on the server's port");
 
-        client.send("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}");
-        assertEquals(15, client.answerTo(1).path("result").path("tools").size());
-
         FakeExtension ext = FakeExtension.paired(port, TOKEN);
-        client.call(2, "browser_status", "{}");
-        String status = client.text(client.answerTo(2));
+        client.call("browser_status", "{}");
+        JsonNode answer = client.answer();
+        assertEquals(Commands.RESULT, answer.path("type").asString());
+        assertFalse(answer.path("isError").asBoolean());
+        String status = answer.path("text").asString();
         assertTrue(status.contains("Extension: connected"), status);
         assertTrue(status.contains("This agent: " + agent.bridge().clientId()), status);
         assertFalse(status.contains(" on port "), "the port is the server's, not the agent's: " + status);
+        // The command has its answer and goes; its agent stays for the next one.
+        client.leave();
+        assertEquals(Link.End.AGENT_LEFT, client.ended.get(5, TimeUnit.SECONDS));
+        Thread.sleep(300);
+        assertEquals(List.of(agent), hub.agents());
         ext.closeBlocking();
     }
 
     @Test
-    void twoAgentsOfOneServerShareItsConnectionAndEachHasItsOwnSessions() throws Exception {
+    void twoAgentsOfOneServerShareItsConnectionAndEachHasItsOwnSessions(@org.junit.jupiter.api.io.TempDir java.nio.file.Path keys)
+            throws Exception {
         int port = freePort();
-        Hub hub = hub(port, false);
-        Client first = new Client(port, TOKEN, () -> { });
-        Client second = new Client(port, TOKEN, () -> { });
+        Hub hub = hub(port, false, keys);
+        Client first = new Client(port, TOKEN, () -> { }, "ide", keys);
+        Client second = new Client(port, TOKEN, () -> { }, "cli", keys);
         assertTrue(first.connect());
-        first.open("claude-code");
         await(() -> hub.agents().size() == 1, "the first agent");
         assertTrue(second.connect());
-        second.open("IntelliJ IDEA");
         await(() -> hub.agents().size() == 2, "the second agent");
 
         Agent one = hub.agents().get(0);
@@ -206,12 +202,11 @@ class HubTest {
         assertEquals(port, one.bridge().getPort());
         assertEquals(port, two.bridge().getPort(), "the one port is every agent's");
         assertNotEquals(one.bridge().clientId(), two.bridge().clientId());
-        await(() -> two.bridge().clientName().equals("IntelliJ IDEA"), "the second agent's name");
 
         // The extension is connected to the server once, knows both agents, and tells each its own sessions.
         FakeExtension ext = FakeExtension.paired(port, TOKEN);
         assertEquals(List.of(one.bridge().clientId(), two.bridge().clientId()), ext.agents());
-        assertEquals("IntelliJ IDEA", ext.nameOf(two.bridge().clientId()));
+        assertEquals("cli (command line)", ext.nameOf(two.bridge().clientId()));
         ext.sessions(one.bridge().clientId(), JSON.createArrayNode().add(JSON.createObjectNode().put("session", "s1")
                 .put("origin", "https://a.example").put("mode", "read").put("state", "active")));
         await(() -> one.bridge().sessions().size() == 1, "the first agent's session");
@@ -220,25 +215,25 @@ class HubTest {
         ext.responder = cmd -> cmd.path("agent").asString().equals(one.bridge().clientId())
                 ? FakeExtension.ok(cmd, JSON.createObjectNode().put("text", "the first agent's page"))
                 : FakeExtension.fail(cmd, "NOT_AUTHORIZED", "No tab is authorized for this agent.");
-        first.call(5, "browser_snapshot", "{}");
-        assertTrue(first.text(first.answerTo(5)).contains("the first agent's page"));
-        second.call(5, "browser_snapshot", "{}");
-        assertTrue(second.text(second.answerTo(5)).contains("Error [NOT_AUTHORIZED]"));
+        first.call("browser_snapshot", "{}");
+        assertTrue(first.answer().path("text").asString().contains("the first agent's page"));
+        second.call("browser_snapshot", "{}");
+        assertTrue(second.answer().path("text").asString().contains("Error [NOT_AUTHORIZED]"));
         assertEquals(2, ext.commands.size());
 
-        // A line of the log that is one agent's goes to the log of that agent's process, and to no other's.
+        // A line of the log that is one agent's goes to the log of that agent's command, and to no other's.
         await(() -> second.log().contains("code=NOT_AUTHORIZED"), "the second agent's line in its own log");
         assertFalse(first.log().contains("code=NOT_AUTHORIZED"), first.log());
         assertTrue(first.log().contains("serving client=" + one.bridge().clientId()), first.log());
         assertFalse(first.log().contains(two.bridge().clientId()), "nothing of the other agent: " + first.log());
 
-        // One agent goes: the other works on, and the extension is told who is left.
+        // One agent has had no command for a while and is let go: the other works on, and the extension is told who is left.
+        hub.commandIdle(200);
         first.leave();
         assertEquals(Link.End.AGENT_LEFT, first.ended.get(5, TimeUnit.SECONDS));
-        await(() -> hub.agents().size() == 1, "the first agent to be gone");
+        await(() -> hub.agents().size() == 1, "the first agent to be let go");
+        assertEquals(List.of(two), hub.agents(), "the second agent's command still runs: it stays");
         await(() -> ext.agents().equals(List.of(two.bridge().clientId())), "the extension to be told");
-        second.call(6, "browser_snapshot", "{}");
-        assertTrue(second.text(second.answerTo(6)).contains("Error [NOT_AUTHORIZED]"));
         ext.closeBlocking();
     }
 
@@ -270,6 +265,17 @@ class HubTest {
     }
 
     @Test
+    void aLinkOfAnotherVersionIsRefusedWithTheReason() throws Exception {
+        int port = freePort();
+        Hub hub = hub(port, false);
+        // A link of before, such as the process an MCP client started: it is told, and no agent is made for it.
+        JsonNode refused = attachBy(port, (ask, x) -> ask.put("link", Link.VERSION - 1));
+        assertEquals("refused", refused.path("type").asString());
+        assertEquals("link_of_another_version", refused.path("reason").asString());
+        assertTrue(hub.agents().isEmpty());
+    }
+
+    @Test
     void aProgramThatHoldsTheServersPortIsNotTakenForTheServer() throws Exception {
         int port = freePort();
         try (ServerSocket other = new ServerSocket(port, 5, InetAddress.getByAddress(new byte[] {127, 0, 0, 1}))) {
@@ -285,7 +291,7 @@ class HubTest {
             answering.setDaemon(true);
             answering.start();
             Client client = new Client(port, TOKEN, () -> { });
-            // The process then serves its agent alone: that is the caller's part, and none of the agent's messages was touched.
+            // The command then says that there is no server: that is the caller's part, and nothing of the command was sent.
             assertFalse(client.connect());
             assertTrue(client.link.refusal().startsWith("WebSocket connection ended before opening"), client.log());
             assertEquals(0, client.starts.get());
@@ -306,7 +312,7 @@ class HubTest {
     }
 
     /**
-     * What the window's command tells apart (McpMain.showWindow): a port where something takes the
+     * What the window's command tells apart (Main.showWindow): a port where something takes the
      * connection and says nothing is a timeout; one that turns the upgrade down is not a server.
      */
     @Test
@@ -346,61 +352,45 @@ class HubTest {
     }
 
     @Test
-    void whereThereIsNoServerOneIsStartedAndTheAgentWaitsForIt() throws Exception {
+    void whereThereIsNoServerOneIsStartedAndTheCommandWaitsForIt() throws Exception {
         int port = freePort();
         Client client = new Client(port, TOKEN, () -> hub(port, false));
         assertTrue(client.connect());
         assertEquals(1, client.starts.get());
-        assertEquals("tabgoblin", client.open("claude-code").path("result").path("serverInfo").path("name").asString());
+        await(() -> hubs.size() == 1 && hubs.get(0).agents().size() == 1, "the command's agent at the server it started");
     }
 
     @Test
-    void whenTheServerIsGoneAndNobodyStoppedItItIsStartedAnewAndTheAgentIsToldWhatItWaitedFor() throws Exception {
+    void whenTheServerIsGoneUnderACommandItsOutcomeIsUnknownAndNothingIsStartedOrSentAgain() throws Exception {
         int port = freePort();
         Hub first = hub(port, false);
         Client client = new Client(port, TOKEN, () -> hub(port, false));
         assertTrue(client.connect());
-        client.open("claude-code");
         await(() -> first.agents().size() == 1, "the agent");
-        String firstId = first.agents().get(0).bridge().clientId();
-        // A call that the browser does not answer: the agent is waiting for it when the server's process ends.
+        // A call that the browser does not answer: the command waits for it when the server's process ends.
         FakeExtension silent = FakeExtension.paired(port, TOKEN);
         silent.responder = cmd -> null;
-        client.call(7, "browser_click", "{\"ref\":4}");
+        client.call("browser_click", "{\"ref\":4}");
         await(() -> silent.commands.size() == 1, "the command to reach the browser");
 
         first.drop();
 
-        // The agent gets an answer to its call: the outcome is unknown, and it was not sent again.
-        JsonNode lost = client.answerTo(7);
-        assertTrue(lost.path("result").path("isError").asBoolean(), lost.toString());
-        assertTrue(client.text(lost).startsWith("Error [CONNECTION_LOST]"), client.text(lost));
-        assertTrue(client.text(lost).contains("not retried"), client.text(lost));
-        // A server is started in its place, once, and told who this agent is: by the opening message sent anew.
-        await(() -> hubs.size() == 2 && hubs.get(1).agents().size() == 1, "the agent to be with the new server");
-        assertEquals(1, client.starts.get());
-        Agent again = hubs.get(1).agents().get(0);
-        await(() -> again.bridge().clientName().equals("claude-code"), "the agent's name at the new server");
-        assertNotEquals(firstId, again.bridge().clientId(), "a new server, and a new id");
-        // The agent goes on as if nothing had happened to its connection, and sees no second answer to its opening.
-        client.send("{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"tools/list\"}");
-        assertEquals(15, client.answerTo(8).path("result").path("tools").size());
-        assertTrue(client.received.stream().noneMatch(msg -> msg.path("id").asInt(-1) == 0), "the opening was answered once");
+        assertEquals(Link.End.SERVER_LOST, client.ended.get(5, TimeUnit.SECONDS));
+        assertEquals(0, client.starts.get(), "no server is started anew for a command");
+        assertEquals(1, hubs.size());
+        assertTrue(client.received.isEmpty(), "no answer came: the command says that its outcome is unknown (Cli)");
         assertEquals(1, silent.commands.size(), "nothing was sent to the browser a second time");
-        assertTrue(client.log().contains("the server has gone: starting it anew"), client.log());
     }
 
     @Test
-    void stoppedByTheUserTheServerEndsForEveryAgentAndNoneStartsItAnew() throws Exception {
+    void stoppedByTheUserTheServerEndsForEveryCommandAndNoneStartsItAnew() throws Exception {
         int port = freePort();
         Hub hub = hub(port, false);
         Client first = new Client(port, TOKEN, () -> hub(port, false));
         Client second = new Client(port, TOKEN, () -> hub(port, false));
         assertTrue(first.connect());
         assertTrue(second.connect());
-        first.open("claude-code");
-        second.open("IntelliJ IDEA");
-        await(() -> hub.agents().size() == 2, "both agents");
+        await(() -> hub.agents().size() == 2, "both commands' agents");
 
         hub.close();
 
@@ -412,20 +402,24 @@ class HubTest {
     }
 
     @Test
-    void theServerEndsWhenItsLastAgentHasGoneUnlessTheUserStartedIt() throws Exception {
+    void theServerEndsWhenItsLastAgentHasGoneUnlessTheUserStartedIt(@org.junit.jupiter.api.io.TempDir java.nio.file.Path keys)
+            throws Exception {
         int port = freePort();
-        Hub hub = hub(port, false);
+        Hub hub = hub(port, false, keys);
         hub.emptyFor(300);
+        hub.commandIdle(400);
         AtomicInteger ended = new AtomicInteger();
         hub.whenEmpty(ended::incrementAndGet);
-        // Before its first agent it waits as well: the process that started it is on its way.
-        Client client = new Client(port, TOKEN, () -> { });
+        // Before its first agent it waits as well: the command that started it is on its way.
+        Client client = new Client(port, TOKEN, () -> { }, "ide", keys);
         assertTrue(client.connect());
-        client.open("claude-code");
         await(() -> hub.agents().size() == 1, "the agent");
-        Thread.sleep(500);
-        assertEquals(0, ended.get(), "it stays while an agent is there");
+        Thread.sleep(800);
+        assertEquals(0, ended.get(), "it stays while a command of the agent runs");
         client.leave();
+        // The agent is kept a while after its last command, and then let go; then the server ends.
+        Thread.sleep(200);
+        assertEquals(1, hub.agents().size(), "kept for its next command");
         await(() -> ended.get() == 1, "the server to end after its last agent");
 
         // One that the user started stays, with no agent, until it is stopped.
@@ -440,13 +434,12 @@ class HubTest {
     }
 
     /**
-     * An agent's program may end the process it started at once, without closing anything. The
-     * server then finds that agent's connection broken, not ended. That is the agent's going all
-     * the same: found by six servers that were still running forty minutes after their agents'
-     * processes had been ended that way.
+     * A command's process may be ended at once, without closing anything. The server then finds
+     * its connection broken, not ended. That is the command's end all the same, and an agent that
+     * has no key goes with it.
      */
     @Test
-    void anAgentWhoseProcessIsEndedAtOnceIsGoneForTheServerAsOneThatLeftInOrder() throws Exception {
+    void aCommandWhoseProcessIsEndedAtOnceIsGoneForTheServerAsOneThatLeftInOrder() throws Exception {
         int port = freePort();
         Hub hub = hub(port, false);
         hub.emptyFor(300);
@@ -461,9 +454,7 @@ class HubTest {
         raw.send("{\"type\":\"attach\",\"nonce\":\"" + nonce + "\",\"proof\":\""
                 + Pairing.linkProof(TOKEN, serverNonce, nonce) + "\",\"link\":" + Link.VERSION + ",\"panel\":false}");
         assertEquals("attached", JSON.readTree(raw.take()).path("type").asString());
-        raw.send("{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":"
-                + "\"2025-06-18\",\"capabilities\":{},\"clientInfo\":{\"name\":\"claude-code\",\"version\":\"1\"}}}");
-        await(() -> hub.agents().size() == 1, "the agent to be with the server");
+        await(() -> hub.agents().size() == 1, "the command's agent to be with the server");
 
         // Broken, not closed: the other side gets an error where it would have got the end.
         raw.getSocket().setSoLinger(true, 0);
@@ -515,18 +506,18 @@ class HubTest {
     }
 
     @Test
-    void whenTheBrowserCameWithAnotherTokenTheWindowComesUpByItselfOnceForTheNextToolThatFindsNone() throws Exception {
+    void whenTheBrowserCameWithAnotherTokenTheWindowComesUpByItselfOnceForTheNextToolThatFindsNone(
+            @org.junit.jupiter.api.io.TempDir java.nio.file.Path keys) throws Exception {
         int port = freePort();
-        Hub hub = hub(port, false);
+        Hub hub = hub(port, false, keys);
         AtomicInteger shown = new AtomicInteger();
         java.util.concurrent.atomic.AtomicBoolean up = new java.util.concurrent.atomic.AtomicBoolean();
         hub.window(() -> {
             shown.incrementAndGet();
             up.set(true);
         }, up::get);
-        Client agent = new Client(port, TOKEN, () -> { });
+        Client agent = new Client(port, TOKEN, () -> { }, "ide", keys);
         assertTrue(agent.connect());
-        agent.open("claude-code");
         await(() -> hub.agents().size() == 1, "the agent");
 
         // No browser has come. One that is paired is on its way as a rule: no window for that.
@@ -535,7 +526,6 @@ class HubTest {
         assertFalse(hub.standing());
 
         // A browser came with another token: now the user has to paste the server's, and the window comes up.
-        // That browser came here, so another server is not where it is: nothing is said of one, now or after it left.
         comeWithAnotherToken(hub.agents().get(0));
         assertEquals(new BrowserService.Unpaired(false, true, true), hub.unpaired(false));
         assertEquals(1, shown.get());
@@ -544,8 +534,7 @@ class HubTest {
         assertEquals(new BrowserService.Unpaired(false, true, true), hub.unpaired(false));
         assertEquals(1, shown.get());
 
-        // The browser is paired with this agent. A second agent that it has not found yet has nothing
-        // to paste: the browser is paired with the server.
+        // The browser is paired with the server.
         FakeExtension ext = FakeExtension.paired(port, TOKEN);
         await(() -> hub.agents().get(0).bridge().isExtensionConnected(), "the pairing");
         assertEquals(new BrowserService.Unpaired(true, false, true), hub.unpaired(false));
@@ -563,17 +552,17 @@ class HubTest {
     }
 
     @Test
-    void noWindowComesUpByItselfForAnAgentThatWantsNoneNorWhileTheUserHasTheBrowserSwitchedOff() throws Exception {
+    void noWindowComesUpByItselfForACommandThatWantsNoneNorWhileTheUserHasTheBrowserSwitchedOff(
+            @org.junit.jupiter.api.io.TempDir java.nio.file.Path keys) throws Exception {
         int port = freePort();
-        Hub hub = hub(port, false);
+        Hub hub = hub(port, false, keys);
         AtomicInteger shown = new AtomicInteger();
         hub.window(shown::incrementAndGet);
-        Client agent = new Client(port, TOKEN, () -> { });
+        Client agent = new Client(port, TOKEN, () -> { }, "ide", keys);
         assertTrue(agent.connect());
-        agent.open("claude-code");
         await(() -> hub.agents().size() == 1, "the agent");
         comeWithAnotherToken(hub.agents().get(0));
-        // Started with --no-panel: it is known that the browser holds another token, and no window comes.
+        // Run with --no-panel: it is known that the browser holds another token, and no window comes.
         assertEquals(new BrowserService.Unpaired(false, true, false), hub.unpaired(true));
         assertEquals(0, shown.get());
         // Switched off in the window: pairing would change nothing.
@@ -602,37 +591,30 @@ class HubTest {
         // The user asked for it by hand: the server is theirs to stop now, and does not end with its agents.
         assertTrue(hub.standing());
         assertTrue(hub.agents().isEmpty(), "asking for the window makes no agent");
-        // An agent whose settings ask for the window has it shown as well.
+        // A command run with --panel has it shown as well.
         PipedOutputStream toLink = new PipedOutputStream();
         Link wishing = new Link(new PipedInputStream(toLink), java.io.OutputStream.nullOutputStream(),
                 new PrintStream(new ByteArrayOutputStream()), () -> TOKEN, port, true, () -> { });
         assertTrue(wishing.connect());
-        await(() -> shown.get() == 2, "the window to be asked for by the agent's settings");
+        await(() -> shown.get() == 2, "the window to be asked for by the command's option");
         toLink.close();
     }
 
     @Test
-    void anAgentAsksForTheWindowForItsUserAndTheServerDoesNotStayForIt() throws Exception {
+    void anAgentAsksForTheWindowForItsUserAndTheServerDoesNotStayForIt(@org.junit.jupiter.api.io.TempDir java.nio.file.Path keys)
+            throws Exception {
         int port = freePort();
-        Hub hub = hub(port, false);
+        Hub hub = hub(port, false, keys);
         AtomicInteger shown = new AtomicInteger();
         java.util.concurrent.atomic.AtomicBoolean up = new java.util.concurrent.atomic.AtomicBoolean();
         hub.window(() -> {
             shown.incrementAndGet();
             up.set(true);
         }, up::get);
-        Client agent = new Client(port, TOKEN, () -> { });
-        assertTrue(agent.connect());
-        agent.open("claude-code");
-        await(() -> hub.agents().size() == 1, "the agent");
-        assertEquals(0, shown.get(), "no window comes up by itself for an agent");
-
-        agent.call(41, "browser_show_panel", "{}");
-        assertEquals(BrowserService.PANEL_SHOWN, agent.text(agent.answerTo(41)));
+        assertEquals(BrowserService.PANEL_SHOWN, command(port, "ide", keys, "browser_show_panel"));
         assertEquals(1, shown.get());
         // Asked again, it is brought up again: the user may have hidden it meanwhile.
-        agent.call(42, "browser_show_panel", "{}");
-        assertEquals(BrowserService.PANEL_SHOWN, agent.text(agent.answerTo(42)));
+        assertEquals(BrowserService.PANEL_SHOWN, command(port, "ide", keys, "browser_show_panel"));
         assertEquals(2, shown.get());
         // It was the agent that asked, not the user's own command: the server still ends with its agents.
         assertFalse(hub.standing());
@@ -640,54 +622,46 @@ class HubTest {
         // Where the window could not be made, the agent is told so.
         up.set(false);
         hub.window(shown::incrementAndGet, up::get);
-        agent.call(43, "browser_show_panel", "{}");
-        String none = agent.text(agent.answerTo(43));
+        String none = command(port, "ide", keys, "browser_show_panel");
         assertTrue(none.contains("NO_WINDOW") && none.contains(BrowserService.PANEL_UNAVAILABLE), none);
     }
 
-    /** What a tool answers through a client, as text. */
-    private static String status(Client client, int id) throws Exception {
-        client.call(id, "browser_status", "{}");
-        return client.text(client.answerTo(id));
-    }
-
     @Test
-    void anAgentWithAKeyIsTheSameAgentAtEveryStartAndOneThatOnlyHasItsNameIsNot(@org.junit.jupiter.api.io.TempDir java.nio.file.Path keys)
+    void anAgentWithAKeyIsTheSameAgentAtEveryCommandAndOneWithoutAKeyIsNot(@org.junit.jupiter.api.io.TempDir java.nio.file.Path keys)
             throws Exception {
         int port = freePort();
         Hub hub = hub(port, true, keys);
+        hub.commandIdle(200);
         Client first = new Client(port, TOKEN, () -> { }, "ide", keys);
         assertTrue(first.connect());
-        first.open("my-ide");
         await(() -> hub.agents().size() == 1, "the agent to be with the server");
         String id = hub.agents().get(0).bridge().clientId();
         assertTrue(id.matches("a-[0-9a-f]{12}"), id);
         assertEquals(AgentKeys.idOf(AgentKeys.read(keys, "ide")), id, "the id is the one its key has");
         assertFalse(id.contains(AgentKeys.read(keys, "ide").substring(0, 8)), "and says nothing of the key");
         first.leave();
-        await(() -> hub.agents().isEmpty(), "the agent to have gone");
+        await(() -> hub.agents().isEmpty(), "the agent to have been let go");
 
-        // Started again, under another name: the same key, so the same agent.
+        // A command of it after that: the same key, so the same agent.
         Client again = new Client(port, TOKEN, () -> { }, "ide", keys);
         assertTrue(again.connect());
-        again.open("renamed");
         await(() -> hub.agents().size() == 1, "the agent to be back");
         assertEquals(id, hub.agents().get(0).bridge().clientId());
 
-        // A program that gives itself the first one's name, and has no key: another agent, with an id for this start.
-        Client sameName = new Client(port, TOKEN, () -> { });
-        assertTrue(sameName.connect());
-        sameName.open("my-ide");
+        // A command without a key: another agent, with an id for this command, that goes with it.
+        Client nameless = new Client(port, TOKEN, () -> { });
+        assertTrue(nameless.connect());
         await(() -> hub.agents().size() == 2, "the second agent");
         String other = hub.agents().stream().map(a -> a.bridge().clientId()).filter(x -> !x.equals(id)).findFirst().orElseThrow();
         assertTrue(other.matches("c-[0-9a-f]{8}"), other);
+        nameless.leave();
+        await(() -> hub.agents().size() == 1, "the agent without a key to be gone with its command");
 
-        // And an agent with a key of its own is a third.
+        // And an agent with a key of its own is a second one.
         Client another = new Client(port, TOKEN, () -> { }, "cli", keys);
         assertTrue(another.connect());
-        another.open("my-ide");
-        await(() -> hub.agents().size() == 3, "the third agent");
-        assertEquals(3, hub.agents().stream().map(a -> a.bridge().clientId()).distinct().count());
+        await(() -> hub.agents().size() == 2, "the other agent");
+        assertEquals(2, hub.agents().stream().map(a -> a.bridge().clientId()).distinct().count());
         assertFalse(AgentKeys.read(keys, "ide").equals(AgentKeys.read(keys, "cli")));
         assertFalse(AgentKeys.read(keys, "ide").equals(TOKEN), "an agent's key is not the pairing token");
     }
@@ -735,117 +709,48 @@ class HubTest {
     }
 
     @Test
-    void ofTwoProcessesThatHoldOneKeyAtOnceOnlyTheFirstIsThatAgent(@org.junit.jupiter.api.io.TempDir java.nio.file.Path keys) throws Exception {
+    void commandsOfOneKeyAtOnceAreOneAgentWithOneSetOfSessions(@org.junit.jupiter.api.io.TempDir java.nio.file.Path keys) throws Exception {
         int port = freePort();
         Hub hub = hub(port, true, keys);
+        AgentKeys.loadOrCreate(keys, "ide");
         Client first = new Client(port, TOKEN, () -> { }, "ide", keys);
-        assertTrue(first.connect());
-        first.open("ide");
-        await(() -> hub.agents().size() == 1, "the first agent");
-        String id = hub.agents().get(0).bridge().clientId();
-
         Client second = new Client(port, TOKEN, () -> { }, "ide", keys);
-        assertTrue(second.connect());
-        second.open("ide");
-        await(() -> hub.agents().size() == 2, "the second agent");
-        String other = hub.agents().stream().map(a -> a.bridge().clientId()).filter(x -> !x.equals(id)).findFirst().orElseThrow();
-        assertTrue(other.matches(id + "~[0-9a-f]{4}"), other);
-        // A tab has one agent: the extension binds a tab to the id, and this is not the first one's id.
-        FakeExtension ext = FakeExtension.paired(hub.agents().stream().filter(a -> a.bridge().clientId().equals(other)).findFirst().orElseThrow()
-                .bridge().getPort(), TOKEN);
-        String said = status(second, 1);
-        assertTrue(said.contains("another agent with the identity \"ide\" is connected"), said);
-        ext.closeBlocking();
+        CompletableFuture<Boolean> one = CompletableFuture.supplyAsync(first::connect);
+        CompletableFuture<Boolean> two = CompletableFuture.supplyAsync(second::connect);
+        assertTrue(one.get(10, TimeUnit.SECONDS) && two.get(10, TimeUnit.SECONDS), first.log() + second.log());
+        Thread.sleep(200);
+        assertEquals(1, hub.agents().size(), "one agent, whose two commands run at once");
+        assertEquals(AgentKeys.idOf(AgentKeys.read(keys, "ide")), hub.agents().get(0).bridge().clientId());
     }
 
     @Test
     void anAgentTheUserRevokedHasNoToolAndAllowedAgainItIsANewAgent(@org.junit.jupiter.api.io.TempDir java.nio.file.Path keys) throws Exception {
         int port = freePort();
         Hub hub = hub(port, true, keys);
-        Client agent = new Client(port, TOKEN, () -> { }, "ide", keys);
-        assertTrue(agent.connect());
-        agent.open("ide");
-        await(() -> hub.agents().size() == 1, "the agent");
+        FakeExtension ext = FakeExtension.paired(port, TOKEN);
+        assertTrue(command(port, "ide", keys, "browser_status").contains("identity \"ide\": the same agent at every command"));
         String id = hub.agents().get(0).bridge().clientId();
-        FakeExtension ext = FakeExtension.paired(hub.agents().get(0).bridge().getPort(), TOKEN);
-        assertTrue(status(agent, 1).contains("identity \"ide\": the same agent at every start"));
         int sentBefore = ext.commands.size();
 
-        // Revoked while it runs: its next call is refused, whatever the tool, and nothing is sent to a browser.
+        // Revoked: its next command is refused, whatever the tool, and nothing is sent to a browser.
         AgentKeys.revoke(keys, "ide");
-        assertTrue(status(agent, 2).startsWith("Error [AGENT_REVOKED]"), status(agent, 3));
-        agent.call(4, "browser_snapshot", "{}");
-        assertTrue(agent.text(agent.answerTo(4)).startsWith("Error [AGENT_REVOKED]"));
+        assertTrue(command(port, "ide", keys, "browser_status").startsWith("Error [AGENT_REVOKED]"));
+        assertTrue(command(port, "ide", keys, "browser_snapshot").startsWith("Error [AGENT_REVOKED]"));
         assertEquals(sentBefore, ext.commands.size(), "nothing reached the browser");
-        ext.closeBlocking();
-        assertTrue(AgentKeys.read(keys, "ide").isEmpty(), "its key is gone");
-        agent.leave();
-        await(() -> hub.agents().isEmpty(), "the agent to have gone");
-
-        // Started again it is served, has no key made for it, and is told the same.
-        Client again = new Client(port, TOKEN, () -> { }, "ide", keys);
-        assertTrue(again.connect());
-        again.open("ide");
-        await(() -> hub.agents().size() == 1, "the revoked agent");
-        assertTrue(status(again, 1).startsWith("Error [AGENT_REVOKED]"));
-        assertTrue(AgentKeys.read(keys, "ide").isEmpty(), "no key is made for a label that is revoked");
-        assertFalse(hub.agents().get(0).bridge().clientId().equals(id), "the id it had is nobody's");
-        again.leave();
-        await(() -> hub.agents().isEmpty(), "the agent to have gone");
+        assertTrue(AgentKeys.read(keys, "ide").isEmpty(), "its key is gone, and no key is made for a label that is revoked");
+        // The agent it was is still kept by the server for a while: no command of the label reaches it any more.
+        hub.commandIdle(200);
+        await(() -> hub.agents().isEmpty(), "the revoked agent to have been let go");
 
         // Another agent was not touched by it.
-        Client other = new Client(port, TOKEN, () -> { }, "cli", keys);
-        assertTrue(other.connect());
-        other.open("cli");
-        await(() -> hub.agents().size() == 1, "the other agent");
-        FakeExtension forOther = FakeExtension.paired(hub.agents().get(0).bridge().getPort(), TOKEN);
-        assertTrue(status(other, 1).contains("identity \"cli\""));
-        forOther.closeBlocking();
+        assertTrue(command(port, "cli", keys, "browser_status").contains("identity \"cli\""));
 
         // Allowed again: a new key, so a new agent. Nothing of the old one comes back to it.
         assertTrue(AgentKeys.allow(keys, "ide"));
         Client anew = new Client(port, TOKEN, () -> { }, "ide", keys);
         assertTrue(anew.connect());
-        anew.open("ide");
-        await(() -> hub.agents().size() == 2, "the agent, allowed again");
+        await(() -> hub.agents().stream().anyMatch(a -> "ide (command line)".equals(a.bridge().clientName())), "the agent, allowed again");
         assertFalse(hub.agents().stream().anyMatch(a -> a.bridge().clientId().equals(id)));
-        assertEquals(2, hub.agents().stream().filter(a -> a.bridge().clientId().matches("a-[0-9a-f]{12}")).count());
-    }
-
-    @Test
-    void anAgentOfAnInterfaceTheSettingsTurnedOffIsTurnedAwayAndCountedForTheWindow(@org.junit.jupiter.api.io.TempDir java.nio.file.Path keys)
-            throws Exception {
-        int port = freePort();
-        java.util.concurrent.atomic.AtomicReference<BlockedSites.Rule> rule = new java.util.concurrent.atomic.AtomicReference<>(
-                new BlockedSites.Rule(java.util.List.of(), null, new BlockedSites.Limits(false, java.util.List.of(), true,
-                        BlockedSites.Access.WRITE, 0, 0, true, false)));
-        Hub hub = Hub.open(new Agent.Settings(port, () -> TOKEN, FakeExtension.ORIGIN, rule::get, keys), true);
-        hubs.add(hub);
-        Thread serving = new Thread(hub::serve, "test-hub");
-        serving.setDaemon(true);
-        serving.start();
-
-        // MCP is off: an MCP agent's process is refused with the reason, and counted; a command is let in.
-        assertEquals("interface_not_allowed", attachBy(port, (ask, x) -> { }).path("reason").asString());
-        assertEquals(1, hub.turnedAway());
-        assertEquals(0, hub.agents().size());
-        AgentKeys.loadOrCreate(keys, "cli");
-        assertEquals("attached", attachBy(port, (ask, x) -> ask.put("cli", true).put("agent", "cli")
-                .put("agentProof", AgentKeys.proof(AgentKeys.read(keys, "cli"), x.split(":")[1], x.split(":")[2]))).path("type").asString());
-        // An MCP start that found MCP off before it came here says so, and is counted too.
-        assertEquals("counted", attachBy(port, (ask, x) -> ask.put("type", "turned_away")).path("type").asString());
-        assertEquals(2, hub.turnedAway());
-
-        // The command line is off: a command is refused, an MCP agent is let in, and nothing more is counted.
-        rule.set(new BlockedSites.Rule(java.util.List.of(), null, new BlockedSites.Limits(false, java.util.List.of(), true,
-                BlockedSites.Access.WRITE, 0, 0, false, true)));
-        assertEquals("interface_not_allowed", attachBy(port, (ask, x) -> ask.put("cli", true).put("agent", "cli")
-                .put("agentProof", AgentKeys.proof(AgentKeys.read(keys, "cli"), x.split(":")[1], x.split(":")[2]))).path("reason").asString());
-        assertEquals("attached", attachBy(port, (ask, x) -> { }).path("type").asString());
-        assertEquals("counted", attachBy(port, (ask, x) -> ask.put("type", "turned_away")).path("type").asString());
-        assertEquals(2, hub.turnedAway());
-        // A file that cannot be read turns nobody away here: every tool says so instead.
-        rule.set(new BlockedSites.Rule(java.util.List.of(), "it cannot be read"));
-        assertEquals("attached", attachBy(port, (ask, x) -> { }).path("type").asString());
+        ext.closeBlocking();
     }
 }

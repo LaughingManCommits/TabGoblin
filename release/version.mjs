@@ -46,7 +46,6 @@ export const PLACES = [
   { file: 'e2e/editors/package.json', pattern: TOP_LEVEL_JSON },
   { file: 'e2e/editors/package-lock.json', pattern: TOP_LEVEL_JSON },
   { file: 'e2e/editors/package-lock.json', pattern: LOCK_ROOT_PACKAGE },
-  { file: 'e2e/mcp-client.mjs', pattern: /(clientInfo: \{ name: this\.name, version: ')([^']*)(')/ },
 ];
 
 // Records of what was, which keep old versions on purpose, and this script's tests.

@@ -87,7 +87,7 @@ class CommandsTest {
 
     @Test
     void aToolThatReturnsAnObjectHasOneWhenItsResultIsTextAlone() {
-        // As over MCP: an answer such as "Submission x was already handled" still has its object.
+        // An answer such as "Submission x was already handled" still has its object.
         JsonNode said = commands.result("browser_submit", BrowserService.ToolResult.ok("already handled"));
         assertEquals("already handled", said.path("structured").path("text").asString());
         assertTrue(commands.result("browser_snapshot", BrowserService.ToolResult.ok("a page")).path("structured").isNull(),
@@ -155,6 +155,6 @@ class CommandsTest {
             assertEquals("error", answer.path("type").asString());
             assertTrue(answer.path("message").asString().contains("Not a message of the command line"), answer.toString());
         }
-        assertTrue(ext.commands.isEmpty(), "nothing went to the browser; MCP is not spoken here");
+        assertTrue(ext.commands.isEmpty(), "nothing went to the browser; a JSON-RPC message is no command");
     }
 }

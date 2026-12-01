@@ -132,7 +132,7 @@ final class PanelPictures {
                         tab(new long[][] {{1_200, 9, 31, 0}, {5_200, 7, 28, 0}, {800, 44, 1_241, 0}}), java.util.Map.of("s1", tab(new long[][] {{1_200, 9, 31, 0}, {5_200, 7, 28, 0}, {800, 44, 1_241, 0}}))),
                 new PanelModel.Facts("IntelliJ IDEA", "c-3b9a01c2", null, false, 0, Protocol.CLOSE_USER_DISCONNECTED,
                         List.of(), tab(new long[][] {{14_000, 8, 52, 1_600}}), java.util.Map.of())),
-                47821, McpMain.version(), false, List.of(
+                47821, Main.version(), false, List.of(
                         line(-512, "info", "server listening port=47821"),
                         new Log.Line(NOW - 510_000, "info", "serving client=c-7240df8e port=47821", null, "c-7240df8e"),
                         new Log.Line(NOW - 498_000, "info", "extension connected protocol=1 agents=1", null, "c-7240df8e"),
@@ -156,7 +156,7 @@ final class PanelPictures {
                         Agent.noPort(47821, false),
                         true, false, NOW - 498_000, 0, many(9), times, log), false, false, 680),
                 // The one server before any agent has connected: started by the user, it waits and says so.
-                new State("9-no-agent", PanelModel.of(List.of(), 47821, McpMain.version(), false,
+                new State("9-no-agent", PanelModel.of(List.of(), 47821, Main.version(), false,
                         List.of(line(-512, "info", "server listening port=47821"), line(-511, "info", "panel shown")),
                         ZONE), false),
                 // Two agents of the one server: each with a heading over its tabs. And the second agent clicked.
@@ -177,13 +177,6 @@ final class PanelPictures {
                         new BlockedSites.Limits(true, List.of("ci.example.org"), false, BlockedSites.Access.EXPLORE, 240, 20))), false),
                 new State("19-policy-alone", blocked(sessions, times, log, new BlockedSites.Rule(List.of(), null,
                         new BlockedSites.Limits(false, List.of(), false, BlockedSites.Access.WRITE, 0, 0))), false),
-                // MCP off by the settings: its pill in the header is red with the no-entry sign, the CLI's is
-                // green, the one agent is one of the command line, and the log says that an MCP start was turned away.
-                new State("21-cli-only", PanelModel.of(List.of(new PanelModel.Facts("ide (command line)", "c-7240df8e", null, true,
-                        NOW - 498_000, 0, sessions.subList(0, 1), times, java.util.Map.of(), null, true)),
-                        47821, McpMain.version(), false, withTurnedAway(log), ZONE, new BlockedSites.Rule(List.of(), null,
-                                new BlockedSites.Limits(false, List.of(), true, BlockedSites.Access.WRITE, 0, 0, true, false)),
-                        "~/.tabgoblin/tabgoblin.properties", 1), false),
                 // Someone reads in the log, scrolled up to its first line, and seven lines have come since:
                 // it stands still, and its corner says so, with the way to the newest line.
                 connected.held("16-log-held", model("claude-code", null, true, false, NOW - 498_000, 0, sessions, times, later(log))),
@@ -191,13 +184,6 @@ final class PanelPictures {
                 // says at its top what the user has to do, with the button that copies the token.
                 new State("17-another-token", model("claude-code", null, false, false, 0, Protocol.CLOSE_UNAUTHORIZED, List.of(), none,
                         log.subList(0, 2)), false));
-    }
-
-    /** The same lines, and an MCP agent turned away. */
-    private static List<Log.Line> withTurnedAway(List<Log.Line> log) {
-        var more = new java.util.ArrayList<>(log);
-        more.add(line(-3, "warn", "MCP agent turned away reason=interface_off interfaces=cli"));
-        return more;
     }
 
     /** The same lines, and seven calls more. */
@@ -214,7 +200,7 @@ final class PanelPictures {
         more.add(line(-4, "info", "command id=28 session=s3 action=snapshot ms=0 outcome=error code=SITE_BLOCKED category=SCOPE scope_violation=true", "s3"));
         return PanelModel.of(List.of(new PanelModel.Facts("claude-code", "c-7240df8e", null, true, NOW - 498_000, 0, sessions, times,
                 java.util.Map.of("s1", tab(new long[][] {{1_200, 9, 31, 0}, {5_200, 7, 28, 0}, {800, 44, 1_241, 0}}), "s2", tab(new long[][] {{14_000, 8, 52, 1_600}})))),
-                47821, McpMain.version(), false, more, ZONE, rule, "~/.tabgoblin/tabgoblin.properties");
+                47821, Main.version(), false, more, ZONE, rule, "~/.tabgoblin/tabgoblin.properties");
     }
 
     private static PanelModel model(String agent, String problem, boolean connected, boolean off, long since, int closeCode,
@@ -222,7 +208,7 @@ final class PanelPictures {
         // The tabs' own times, where there are any at all: most of the calls in the first tab, one in the second.
         java.util.Map<String, Timings.Shares> ofTab = times.calls() == 0 ? java.util.Map.of()
                 : java.util.Map.of("s1", tab(new long[][] {{1_200, 9, 31, 0}, {5_200, 7, 28, 0}, {800, 44, 1_241, 0}}), "s2", tab(new long[][] {{14_000, 8, 52, 1_600}}));
-        return PanelModel.of(agent, "c-7240df8e", 47821, McpMain.version(), problem, connected, off, since, closeCode, sessions, times,
+        return PanelModel.of(agent, "c-7240df8e", 47821, Main.version(), problem, connected, off, since, closeCode, sessions, times,
                 ofTab, log, ZONE);
     }
 

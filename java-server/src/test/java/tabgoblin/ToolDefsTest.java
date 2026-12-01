@@ -19,7 +19,7 @@ class ToolDefsTest {
     /** A file of one tool, with what is given put in place of the tool's own entries. */
     private static List<ToolDefs.Tool> read(String tool) {
         return ToolDefs.tools(JSON.readTree("""
-                {"sessionArgument":{"type":"string","description":"Which tab."},"outputSchema":{"type":"object"},
+                {"sessionArgument":{"type":"string","description":"Which tab."},
                  "tools":[%s]}""".formatted(tool)));
     }
 
@@ -87,7 +87,7 @@ class ToolDefsTest {
     }
 
     @Test
-    void theCommandLineGivesTheSameInstructionsAsTheMcpServer() {
+    void theCommandLineGivesTheInstructionsInItsListOfCommands() {
         assertEquals(ToolDefs.INSTRUCTIONS, Cli.catalogue().path("instructions").asString());
     }
 }

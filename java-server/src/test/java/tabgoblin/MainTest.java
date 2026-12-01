@@ -6,23 +6,23 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import tabgoblin.McpMain.Options;
-import tabgoblin.McpMain.UsageException;
+import tabgoblin.Main.Options;
+import tabgoblin.Main.UsageException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-class McpMainTest {
+class MainTest {
 
     @Test
     void theHelpOfADownloadSaysThatItsCommandStandsForTheLongOne() {
-        String plain = McpMain.usage(false);
-        assertTrue(plain.startsWith("TabGoblin MCP server (tabgoblin)\n\nCommands you run yourself:"), plain);
+        String plain = Main.usage(false);
+        assertTrue(plain.startsWith("TabGoblin (tabgoblin)\n\nCommands you run yourself:"), plain);
         assertFalse(plain.contains("the command is tabgoblin"), plain);
         assertTrue(plain.contains("--setup <agent>"), plain);
-        String download = McpMain.usage(true);
-        assertTrue(download.startsWith("TabGoblin MCP server (tabgoblin)\n\nIn this folder the command is tabgoblin: "
+        String download = Main.usage(true);
+        assertTrue(download.startsWith("TabGoblin (tabgoblin)\n\nIn this folder the command is tabgoblin: "
                 + "it stands for \"java -jar tabgoblin.jar\" below.\n\nCommands you run yourself:"), download);
         // The rest is the same help.
         assertTrue(download.endsWith(plain.substring(plain.indexOf("Commands you run yourself:"))), download);
@@ -35,9 +35,9 @@ class McpMainTest {
     @Test
     void anOptionComesBeforeTheEnvironmentAndThatBeforeTheDefault() throws Exception {
         Options defaults = parse(Map.of());
-        assertEquals(McpMain.DEFAULT_PORT, defaults.port());
+        assertEquals(Main.DEFAULT_PORT, defaults.port());
         assertEquals(Pairing.defaultTokenFile(), defaults.tokenFile());
-        assertEquals(McpMain.DEFAULT_EXTENSION_ORIGIN, defaults.extensionOrigin());
+        assertEquals(Main.DEFAULT_EXTENSION_ORIGIN, defaults.extensionOrigin());
         assertEquals(Pairing.defaultTokenFile().toAbsolutePath().resolveSibling("tabgoblin.properties"), defaults.settings(),
                 "beside the pairing token");
         // A server with a token of its own has settings of its own, beside that token.
@@ -156,7 +156,7 @@ class McpMainTest {
         Log.keep(20);
         try {
             // The bridge is not looked at: a copy is between the token and the clipboard.
-            McpMain.carryOut(new Panel.Command.CopyToken(), null, () -> {
+            Main.carryOut(new Panel.Command.CopyToken(), null, () -> {
                 asked.incrementAndGet();
                 return token;
             }, clipboard::add, () -> false);
@@ -179,7 +179,7 @@ class McpMainTest {
         try {
             long before = Log.count();
             // No window system is touched: the bridge is not even looked at.
-            assertFalse(McpMain.showPanel(() -> null, command -> { }, () -> false));
+            assertFalse(Main.showPanel(() -> null, command -> { }, () -> false));
             assertEquals(before + 1, Log.count());
             Log.Line said = Log.recent().get(Log.recent().size() - 1);
             assertEquals("warn", said.level());
@@ -194,11 +194,11 @@ class McpMainTest {
         Log.keep(20);
         try {
             var asked = new java.util.concurrent.atomic.AtomicInteger();
-            McpMain.carryOut(new Panel.Command.EditSettings(), null, null, null, () -> asked.incrementAndGet() > 0);
+            Main.carryOut(new Panel.Command.EditSettings(), null, null, null, () -> asked.incrementAndGet() > 0);
             assertEquals(1, asked.get());
             assertEquals("settings file opened in an editor on the user's word in the panel",
                     Log.recent().get(Log.recent().size() - 1).text());
-            McpMain.carryOut(new Panel.Command.EditSettings(), null, null, null, () -> false);
+            Main.carryOut(new Panel.Command.EditSettings(), null, null, null, () -> false);
             Log.Line failed = Log.recent().get(Log.recent().size() - 1);
             assertEquals("warn", failed.level());
             assertTrue(failed.text().startsWith("settings file not opened: no editor could be started."), failed.text());
@@ -225,43 +225,21 @@ class McpMainTest {
     }
 
     @Test
-    void aProcessThatServesItsAgentAloneKnowsItByItsKeyAsWell(@org.junit.jupiter.api.io.TempDir Path keys) throws Exception {
-        AgentKeys.Identity none = McpMain.identityAlone(null, keys);
-        assertFalse(none.persistent());
-        assertTrue(none.id().startsWith("c-"));
-        AgentKeys.Identity first = McpMain.identityAlone("ide", keys);
-        assertTrue(first.persistent());
-        assertEquals(first.id(), McpMain.identityAlone("ide", keys).id(), "the same at every start");
-        AgentKeys.revoke(keys, "ide");
-        AgentKeys.Identity revoked = McpMain.identityAlone("ide", keys);
-        assertTrue(revoked.revoked().getAsBoolean());
-        assertFalse(revoked.persistent());
-        assertFalse(revoked.id().equals(first.id()));
-    }
-
-    @Test
     void aPortIsTheUsersOwnOnlyWhenTheOptionOrTheVariableNamesOne() throws Exception {
         assertFalse(parse(Map.of()).portChosen(), "none named: the list of ports holds");
-        assertEquals(McpMain.DEFAULT_PORT, parse(Map.of()).port());
+        assertEquals(Main.DEFAULT_PORT, parse(Map.of()).port());
         assertTrue(parse(Map.of(), "--port", "5000").portChosen());
         assertTrue(parse(Map.of("TABGOBLIN_PORT", "5000")).portChosen());
-        assertTrue(parse(Map.of(), "--port", String.valueOf(McpMain.DEFAULT_PORT)).portChosen(), "also the usual one, when it is named");
+        assertTrue(parse(Map.of(), "--port", String.valueOf(Main.DEFAULT_PORT)).portChosen(), "also the usual one, when it is named");
         assertFalse(parse(Map.of("TABGOBLIN_PORT", " ")).portChosen(), "a variable that is empty names none");
     }
 
     @Test
-    void setupTakesTheWayTheAgentIsToReachTheToolsAndIsAsItWasWithoutOne() throws Exception {
-        assertFalse(parse(Map.of(), "--setup", "claude-code").commandLine(), "as before there was a choice");
-        assertFalse(parse(Map.of(), "--setup", "claude-code", "--mode", "mcp").commandLine());
-        assertTrue(parse(Map.of(), "--setup", "codex", "--mode", "cli").commandLine());
-        assertEquals("--mode is mcp or cli, not \"rest\".",
-                assertThrows(UsageException.class, () -> parse(Map.of(), "--setup", "codex", "--mode", "rest")).getMessage());
-        assertEquals("--mode goes with --setup or --install-skill.",
-                assertThrows(UsageException.class, () -> parse(Map.of(), "--mode", "cli")).getMessage());
-        assertTrue(parse(Map.of(), "--install-skill", "copilot", "--mode", "cli").commandLine());
-        assertFalse(parse(Map.of(), "--install-skill", "copilot").commandLine());
-        assertEquals("--mode needs a value.",
-                assertThrows(UsageException.class, () -> parse(Map.of(), "--setup", "codex", "--mode")).getMessage());
+    void setupHasNoWayToChooseThereIsOneWay() throws Exception {
+        assertEquals(Skills.Agent.CODEX, parse(Map.of(), "--setup", "codex").setup());
+        // The choice between MCP and the command line is gone with MCP: --mode is an option no more.
+        assertEquals("Unknown option: --mode",
+                assertThrows(UsageException.class, () -> parse(Map.of(), "--setup", "codex", "--mode", "cli")).getMessage());
     }
 
     @Test
@@ -278,30 +256,32 @@ class McpMainTest {
         assertTrue(Cli.handles(new String[] {"status", "--agent", "ide"}));
         assertTrue(Cli.handles(new String[] {"tools"}));
         for (String[] own : List.of(new String[0], new String[] {"--agent", "ide"}, new String[] {"--panel"},
-                new String[] {"--setup", "codex", "--mode", "cli"}, new String[] {"-h"})) {
+                new String[] {"--setup", "codex"}, new String[] {"-h"})) {
             assertFalse(Cli.handles(own), String.join(" ", own));
         }
-        // The help names both ways, and the command line's exit codes.
-        String help = McpMain.usage(false);
-        assertTrue(help.contains("tools --json") && help.contains("--mode <mcp or cli>") && help.contains("4: sent, and"), help);
+        // The help names the commands and their exit codes, and nothing of MCP.
+        String help = Main.usage(false);
+        assertTrue(help.contains("tools --json") && help.contains("4: sent, and"), help);
+        assertFalse(help.contains("MCP") || help.contains("--mode"), help);
     }
 
     @Test
-    void aDoubleClickOnTheDownloadsProgramIsAPersonAsATerminalIs() {
-        assertTrue(McpMain.byHand(true, null));
-        assertTrue(McpMain.byHand(false, "C:/somewhere/tabgoblin/TabGoblin.exe"));
-        // An agent's process: pipes, and Java's own program.
-        assertFalse(McpMain.byHand(false, null));
-        assertFalse(McpMain.byHand(false, " "));
+    void onlyADoubleClickOnTheDownloadsProgramHasNoConsoleToSayThingsIn() {
+        assertTrue(Main.byDoubleClick(false, "C:/somewhere/tabgoblin/TabGoblin.exe"));
+        // In a terminal it is said there, also by the download's program.
+        assertFalse(Main.byDoubleClick(true, "C:/somewhere/tabgoblin/TabGoblin.exe"));
+        assertFalse(Main.byDoubleClick(false, null));
+        assertFalse(Main.byDoubleClick(true, null));
+        assertFalse(Main.byDoubleClick(false, " "));
     }
 
     @Test
     void theDownloadsProgramMeansTheWindowWhateverItsArguments() {
-        assertTrue(McpMain.wantsWindow(true, null));
+        assertTrue(Main.wantsWindow(true, null));
         // Its own arguments replace the default --panel: it still means the window.
-        assertTrue(McpMain.wantsWindow(false, "C:/somewhere/tabgoblin/TabGoblin.exe"));
-        assertFalse(McpMain.wantsWindow(false, null));
-        assertFalse(McpMain.wantsWindow(false, " "));
+        assertTrue(Main.wantsWindow(false, "C:/somewhere/tabgoblin/TabGoblin.exe"));
+        assertFalse(Main.wantsWindow(false, null));
+        assertFalse(Main.wantsWindow(false, " "));
     }
 
     @Test
@@ -310,14 +290,14 @@ class McpMainTest {
         Path bin = home.resolve("bin");
         java.util.Set<Path> files = java.util.Set.of(bin.resolve("java.exe"), bin.resolve("javaw.exe"));
         // Java with a console: its sibling without one, so that no console stays with the server.
-        assertEquals(bin.resolve("javaw.exe"), McpMain.launcher(bin.resolve("java.exe"), home, files::contains));
-        assertEquals(bin.resolve("javaw.exe"), McpMain.launcher(bin.resolve("javaw.exe"), home, files::contains));
+        assertEquals(bin.resolve("javaw.exe"), Main.launcher(bin.resolve("java.exe"), home, files::contains));
+        assertEquals(bin.resolve("javaw.exe"), Main.launcher(bin.resolve("javaw.exe"), home, files::contains));
         // The program with the icon takes none of Java's arguments: the Java it runs on is taken.
-        assertEquals(bin.resolve("javaw.exe"), McpMain.launcher(Path.of("download", "TabGoblin.exe"), home, files::contains));
+        assertEquals(bin.resolve("javaw.exe"), Main.launcher(Path.of("download", "TabGoblin.exe"), home, files::contains));
         // Elsewhere there is one Java program, and it is the one running.
         Path unix = Path.of("jdk", "bin", "java");
-        assertEquals(unix, McpMain.launcher(unix, Path.of("jdk"), unix::equals));
-        assertEquals(Path.of("jdk", "bin", "java"), McpMain.launcher(Path.of("app", "bin", "TabGoblin"), Path.of("jdk"), unix::equals));
+        assertEquals(unix, Main.launcher(unix, Path.of("jdk"), unix::equals));
+        assertEquals(Path.of("jdk", "bin", "java"), Main.launcher(Path.of("app", "bin", "TabGoblin"), Path.of("jdk"), unix::equals));
     }
 
     @Test
@@ -325,27 +305,22 @@ class McpMainTest {
         // A download's runtime holds them, and JavaFX is sent there instead of the home folder.
         Path runtime = Path.of("download", "runtime");
         Path folder = runtime.resolve("tabgoblin-javafx");
-        assertEquals(folder, McpMain.nativeFiles(runtime, folder::equals));
+        assertEquals(folder, Main.nativeFiles(runtime, folder::equals));
         // Any other Java has none: JavaFX does as it always did.
-        assertNull(McpMain.nativeFiles(Path.of("jdk"), path -> false));
+        assertNull(Main.nativeFiles(Path.of("jdk"), path -> false));
     }
 
     @Test
-    void whatIsSaidWhenAnInterfaceIsOffNamesTheFileAndTheEntry() {
-        Path file = Path.of("somewhere", "tabgoblin.properties");
-        String off = McpMain.mcpOff(file);
-        assertTrue(off.contains("MCP is off") && off.contains(file.toAbsolutePath().toString()) && off.contains("interfaces = cli"), off);
-        assertTrue(off.contains("Only the user can change that"), off);
-        String setup = McpMain.interfaceOffForSetup(false, file);
-        assertTrue(setup.contains("MCP is off") && setup.contains("--mode cli"), setup);
-        assertTrue(McpMain.interfaceOffForSetup(true, file).contains("--mode mcp"));
+    void aStartWithoutACommandSaysThatAnAgentRunsCommands() {
+        assertTrue(Main.NOTHING_ASKED.contains("tabgoblin status --agent <name>"), Main.NOTHING_ASKED);
+        assertTrue(Main.NOTHING_ASKED.contains("no MCP server"), Main.NOTHING_ASKED);
     }
 
     @Test
     void theWindowIsMadeOnceAndBroughtUpAfterAndNothingIsStartedAgainWhereNoneCouldBeMade() {
         java.util.concurrent.atomic.AtomicInteger opened = new java.util.concurrent.atomic.AtomicInteger();
         java.util.concurrent.atomic.AtomicInteger raised = new java.util.concurrent.atomic.AtomicInteger();
-        McpMain.WindowOnce window = new McpMain.WindowOnce(() -> opened.incrementAndGet() > 0, raised::incrementAndGet);
+        Main.WindowOnce window = new Main.WindowOnce(() -> opened.incrementAndGet() > 0, raised::incrementAndGet);
         assertFalse(window.made());
         window.show();
         assertTrue(window.made());
@@ -359,7 +334,7 @@ class McpMainTest {
 
         // No display: the window was not made, and asking again neither makes one nor brings one up.
         java.util.concurrent.atomic.AtomicInteger tried = new java.util.concurrent.atomic.AtomicInteger();
-        McpMain.WindowOnce none = new McpMain.WindowOnce(() -> tried.incrementAndGet() < 0, raised::incrementAndGet);
+        Main.WindowOnce none = new Main.WindowOnce(() -> tried.incrementAndGet() < 0, raised::incrementAndGet);
         none.show();
         none.show();
         assertFalse(none.made());

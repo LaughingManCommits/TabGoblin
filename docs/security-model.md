@@ -2,8 +2,8 @@
 
 TabGoblin is a browser bridge: it puts a coding agent into a browser where the developer is
 signed in, and leaves the user in control of what the agent reaches there. An agent uses it
-through a CLI or through MCP; the controls on this page are the same for both, and
-[one section](#cli-and-mcp-one-set-of-controls) says exactly where the two differ. This page is
+through its command line, one command for each tool;
+[one section](#the-command-line) says what follows from that. This page is
 written for review: it states the threat model, then each control with the risk it addresses,
 the mitigation, where it is enforced and where it stops, and closes with what is tested and
 the risks that remain.
@@ -58,7 +58,7 @@ Every control is labelled with one of three classes:
   workers from web pages, and the `Origin` header of a WebSocket handshake.
 - **The user reads what a prompt shows** before allowing it.
 - Out of scope: what the model provider does with what the agent sends; other tools the agent
-  has (a shell, an HTTP client, other MCP servers); the security of the websites themselves.
+  has (a shell, an HTTP client, MCP servers); the security of the websites themselves.
 
 ## Summary of controls
 
@@ -91,62 +91,51 @@ Every control is labelled with one of three classes:
 | Step in the picture | Class |
 |---|---|
 | Who is asking and whether the arguments are valid, in the server; the session, origin and access-level checks in the extension | Enforced |
-| Whether your settings allow it: the interface, blocked and allowed sites, the highest level, screenshots | Configurable: nothing is restricted until it is set, and then it is enforced, in the server before anything is sent and in the extension at the moment of the command |
+| Whether your settings allow it: blocked and allowed sites, the highest level, screenshots | Configurable: nothing is restricted until it is set, and then it is enforced, in the server before anything is sent and in the extension at the moment of the command |
 | Whether the user is asked about a submission | Configurable: every time by default. Enforced under the strict profile, and for a control recognised as high-impact, which is itself best effort |
 | The check right before the page is touched | Enforced |
 | Only allowlisted text leaves the page | Enforced |
 | Credential-like text is taken out | Best effort |
 
-The path is the same for a CLI command and an MCP call from the first box on.
+## The command line
 
-## CLI and MCP: one set of controls
+An agent reaches TabGoblin by running its commands, one process for each tool call
+([CLI guide](cli.md)). There is no other interface: the server speaks no MCP, and the commands
+are built from the one definition of the tools (`tools.json`, read by `ToolDefs`). A test holds
+that no source of the server imports the MCP SDK and that the build does not carry it
+(`SeparationTest`).
 
-An agent reaches TabGoblin by running CLI commands or by calling MCP tools. The two are
-interfaces to the same server, and no control depends on which one is used. They stand side by
-side over one core and neither is built on the other: the tools are defined once, in no
-protocol's terms (`tools.json`, read by `ToolDefs`), and a command goes from the terminal to the server and through it
-to the browser without any MCP being spoken or run (`Cli`, `Link`, `Hub`, `Commands`,
-`BrowserService`). A test holds those classes to importing nothing of the MCP library
-(`SeparationTest`), which is what a user shows to an organisation that forbids the protocol.
-Such an organisation turns MCP off in the settings file (`interfaces = cli`, [the security
-policy](#the-security-policy)); the limits of that switch are stated there.
+Every row of the table above holds for every command. A command is validated by the server,
+refused by blocked sites and the policy, and reaches the browser extension, where sessions,
+origins, access levels, approvals, pause and revocation are checked. The extension knows an
+agent by its id. (The name it shows for an agent ends in "(command line)", which is for the
+user and decides nothing.)
 
-**Shared.** Every row of the table above. A CLI command and an MCP tool call are validated by
-the same code in the server, are refused by the same blocked sites and policy, and reach the
-browser extension as the same command, where sessions, origins, access levels, approvals,
-pause and revocation are checked. The extension has no rule that asks which interface a
-command came by; it knows an agent by its id. (The name it shows for an agent of the CLI ends
-in "(command line)", which is for the user and decides nothing.)
+What follows from a command being a process of its own, and is to be weighed:
 
-**Different,** and only in how an agent is identified over time:
-
-| | CLI | MCP |
-|---|---|---|
-| Authentication | The pairing token and the agent's key are proven by every command's process | Proven once when the agent's link connects, and again if the server is started anew |
-| A name | Required. A command without `--agent` is not run | Optional. Without one the agent has an id for that start, and no tab comes back to it |
-| Session management | The server keeps the agent, and so its sessions' connection, for ten minutes after its last command | The agent is there while its process is; its sessions come back by its key when it starts again |
-| Processes of one key at once | Are the one agent of that key | The second gets an id of its own, with no tab |
-| Permissions | The same | The same |
-| Approvals | The same rule decides whether the user is asked; the command waits for the answer | The same rule decides whether the user is asked; the call waits for the answer |
-
-What follows from the differences, and is to be weighed:
-
-- Through the CLI an agent is its name, backed by that name's key file. Two programs that run
-  commands under one name are one agent and share its tabs.
-- An agent of the CLI stays connected for ten minutes after its last command. In that time a
-  process that holds its key can use its sessions, as it could at any time by starting the
-  agent again. Pause, revoke and *Disconnect* act at once, as for any agent.
-- A command's arguments and answers can be kept by whatever runs it: a shell's history, a
+- **Authentication at every command.** Each command's process proves the pairing token and
+  the key of its `--agent` name. A command without a name is not run (`tools`, which reaches
+  no server, needs none).
+- **An agent is its name,** backed by that name's key file. Two programs that run commands
+  under one name are one agent and share its tabs, also when their commands run at once.
+- **An agent stays for ten minutes after its last command.** The server keeps it, and so its
+  sessions' connection, in case another command comes (`TABGOBLIN_COMMAND_IDLE_SECONDS`
+  changes the time). In that time a process that holds its key can use its sessions, as it
+  could at any time by running a command. Pause, revoke and *Disconnect* act at once, as for
+  any agent.
+- **A command waits for the user.** Where the user is asked about a submission, the command
+  waits for the answer; ended meanwhile, it is cancelled.
+- **Arguments and answers can be kept by whatever runs the command:** a shell's history, a
   terminal's scrollback, an agent's own log. Neither the pairing token nor a key is ever
   among them.
 
-**The CLI is not a way around a restriction.** It grants nothing that MCP does not, and the
-settings file's policy applies to it unchanged. It does remove the technical dependency on
-MCP: an agent that can run a local program can use TabGoblin where no MCP server can be added.
-A rule that is meant to keep agents out of the browser therefore has to be about that, not
-about the protocol ([corporate assessment](corporate-assessment.md#restrictions-on-mcp-and-the-cli)). TabGoblin's own material
-tells agents not to change interface by themselves when one is blocked
-([skills](../skills/README.md)); that is advice to a model, and best effort.
+**A rule about MCP does not cover TabGoblin.** There is no MCP server of TabGoblin's to
+register or to forbid: an agent that can run a local program can use it. A rule that is meant
+to keep agents out of the browser therefore has to be about that, not about a protocol
+([corporate assessment](corporate-assessment.md#restrictions-on-mcp)). The settings file's
+policy applies to every command. TabGoblin's own material tells agents not to look for another
+way into the browser when a command is refused ([skills](../skills/README.md)); that is advice
+to a model, and best effort.
 
 ## Least privilege
 
@@ -186,30 +175,27 @@ agent's proven key, and every command, event and answer names its agent. A sessi
 owner, and every command is checked against it. Another agent cannot list, read or act on it,
 and a forged session id is refused.
 
-- **Identity by key.** A program names its agent with `--agent <name>`. The name selects a key
-  of 256 random bits in a file of its own (`agents/<name>.key` beside the pairing token),
-  created at the agent's first start. The process the agent starts proves possession of the
-  key to the server (HMAC-SHA256 over nonces of both sides). The server derives the agent's id
-  from the key, and the extension binds sessions to that id.
-- **A restart keeps the identity** because the key is the same. That is what lets a user
-  restart an IDE or the server without authorizing every tab again.
+- **Identity by key.** Every command names its agent with `--agent <name>`. The name selects a
+  key of 256 random bits in a file of its own (`agents/<name>.key` beside the pairing token),
+  created at the name's first command. The command's process proves possession of the key to
+  the server (HMAC-SHA256 over nonces of both sides). The server derives the agent's id from
+  the key, and the extension binds sessions to that id.
+- **The key keeps the identity** from one command to the next, and across restarts of the
+  server and the browser. That is what lets a user come back to a task without authorizing
+  every tab again.
 - **A name grants nothing.** The display name is shown to the user and decides nothing. A
-  session never passes from one id to another. An agent started without `--agent` has an id
-  for that start only; no tab comes back to it.
-- **One agent per key at a time.** Of two processes holding the same key, the first is that
-  agent; the second gets an id of its own.
-- **The CLI is the same agent model, not a second one.** An agent runs the tools as commands
-  ([CLI guide](cli.md)). Every command is a
-  process that proves the pairing token and the key of its `--agent` name, exactly as an MCP
-  agent's process does; a command without a name is not run. The commands of one key are that
-  key's one agent, one after another or at once, and the server keeps the agent between them
-  for ten minutes. A command whose key an MCP-connected agent holds is refused
-  (`AGENT_IN_USE`): it is not let into that agent's connection and gets no id of its own. A
-  command reaches the browser only through the server's tool calls, so every rule on this page
-  holds for it unchanged: authorization, origins, access levels, approval of submissions,
-  blocked sites, the policy, pause, revocation and redaction. There is no rule that is
-  different for a command, and no option of a command that changes one. Neither the pairing
-  token nor a key is ever an argument, part of an answer or part of a log line.
+  session never passes from one id to another. A command whose key could not be read or made
+  is an agent for that one command, with an id for it; no tab stays with it, and its status
+  says so.
+- **One agent per key.** The commands of one key are that key's one agent, one after another
+  or at once, and the server keeps the agent between them for ten minutes. Only while the first
+  command of a key is still being taken in can a second one be refused, after two seconds
+  (`AGENT_IN_USE`); nothing is sent for it then.
+- **Every rule holds for every command.** A command reaches the browser only through the
+  server's tool calls, so every rule on this page holds for it: authorization, origins, access
+  levels, approval of submissions, blocked sites, the policy, pause, revocation and redaction.
+  No option of a command changes one. Neither the pairing token nor a key is ever an argument,
+  part of an answer or part of a log line.
 - **The key is separate from the pairing token.** The extension never holds an agent's key. A
   new pairing token leaves every agent's identity; revoking one agent leaves the pairing and
   the other agents.
@@ -218,20 +204,20 @@ and a forged session id is refused.
 
 - *Disconnect* in the popup. The agent's sessions end, what it was running is cancelled, and
   the agent stays out until the user presses *Allow again*, which restores the connection and
-  no tab. For an agent with a key the decision is kept across restarts of the agent, the
-  server and the browser.
+  no tab. For an agent with a key the decision is kept across its commands and across restarts
+  of the server and the browser.
 - `--revoke-agent <name>` on the command line. The key is deleted and a mark is left so that
-  no new key is made for the name. Every tool of that agent answers `AGENT_REVOKED` from its
-  next call. `--allow-agent <name>` removes the mark; the agent is then a new one, with a new
-  id and no tab. `--list-agents` lists the names that have a key, each with its id, and the names that are revoked.
+  no new key is made for the name. Every command of that agent answers `AGENT_REVOKED` from
+  then on. `--allow-agent <name>` removes the mark; its next command is then a new agent, with
+  a new id and no tab. `--list-agents` lists the names that have a key, each with its id, and the names that are revoked.
 
 **Enforced in.** `AgentKeys.java`, `Hub.identify`, `Hub.serveCommand`, `Link.attach`, `Cli.java`;
 `canUse` in `policy.ts`.
 
 **Limitations.**
 
-- What is particular to the CLI (an agent is its name, and stays connected for ten minutes
-  after its last command) is under [CLI and MCP](#cli-and-mcp-one-set-of-controls).
+- What follows from the command line (an agent is its name, and stays connected for ten
+  minutes after its last command) is under [the command line](#the-command-line).
 - The keys are protected by the home folder and nothing else. A program that runs as the user
   can read a key and act as that agent, or create a key under a new name and be a new agent. A
   new agent has no tab until the user authorizes one.
@@ -477,12 +463,12 @@ or impersonates the server to the extension.
 
 | Protection | Detail |
 |---|---|
-| Loopback only | The server binds `127.0.0.1`, one port for the extension and for the agents' processes |
-| Origin pinning | The extension's WebSocket handshake must carry this extension's `chrome-extension://` origin, which a web page cannot forge. An agent's process connects on the path `/link` and carries none, and a page cannot make that connection: the browser sends an `Origin` with every WebSocket a page opens |
+| Loopback only | The server binds `127.0.0.1`, one port for the extension and for the commands' processes |
+| Origin pinning | The extension's WebSocket handshake must carry this extension's `chrome-extension://` origin, which a web page cannot forge. A command's process connects on the path `/link` and carries none, and a page cannot make that connection: the browser sends an `Origin` with every WebSocket a page opens |
 | Mutual proof | HMAC-SHA256 challenge and response over the pairing token in both directions. The token is not sent, so a process that takes the port cannot drive the browser either |
-| Agents' processes prove themselves | A process that attaches to the server proves the pairing token, with a prefix different from the extension's pairing, and a named agent's key as well |
+| Commands' processes prove themselves | A process that attaches to the server proves the pairing token, with a prefix different from the extension's pairing, and a named agent's key as well |
 | Version check | A peer of another protocol version is refused with a reason. The version is 1, counted from the release with one connection for every agent |
-| Lockout | Ten failed pairings block the extension's connections for a minute; ten wrong proofs from agents' processes block attaching for the rest of that minute |
+| Lockout | Ten failed pairings block the extension's connections for a minute; ten wrong proofs from commands' processes block attaching for the rest of that minute |
 | Rotation | `--rotate-token` ends every pairing before its next command. The token file is replaced atomically |
 | Validation | Every inbound message is parsed into a typed message or dropped |
 | Limits | Message size (1 MB to the extension, 8 MB to the server), 20 commands per second per agent, at most 20 commands waiting per tab, a deadline per command |
@@ -555,15 +541,18 @@ click.
 | `session.max.minutes = N` | A session ends N minutes after it was authorized |
 | `session.idle.minutes = N` | A session ends when no command passed its checks for N minutes |
 | `audit.log = on` | See [audit logging](#audit-logging) |
-| `interfaces = cli` or `mcp` | Agents come by that interface only. With `cli`, no MCP agent is let in: an MCP start ends with the reason before any MCP message, the server refuses an MCP link (`interface_not_allowed`), and an MCP agent that is connected when the file changes is answered `INTERFACE_NOT_ALLOWED` by every tool from then on. With `mcp` the same for commands. Both named, or the entry absent, is both |
 
 - **Enforced twice,** as blocked sites are: by the server before anything is sent, and by the
   extension at the moment of a command. The extension offers no authorization the policy rules
-  out. The one exception is `interfaces`, which the server alone enforces: the extension cannot
-  tell by which interface a command came, and would have to take the server's word for it.
+  out.
 - **Fail closed.** A value the server does not understand refuses every site
   (`SETTINGS_UNREADABLE`). The exception is `audit.log`: anything other than `on` leaves the
   record off. Minutes are whole numbers from 0 to 10080.
+- **An `interfaces` line from an older file.** The entry turned the command line or MCP off
+  when TabGoblin also had MCP. The command line is the only way in now: `interfaces = cli`, or
+  the entry without a value, changes nothing. Any other value (`mcp`, `cli, mcp`) cannot be
+  read, and refuses every site until the line is taken out, so that a file that had the
+  command line off does not let agents in now. The template no longer lists the entry.
 - **Disclosure.** An agent is told what restrictions hold (`browser_status`) and the one site
   it ran into, not which sites are allowed.
 - **Immediate.** A change is in force when the file is saved.
@@ -581,10 +570,6 @@ click.
   [permission levels](#permission-levels-and-capability-enforcement)). `access.max = read`
   rules both out.
 - It restricts TabGoblin's tools, not other tools an agent has.
-- `interfaces = cli` turns MCP off in this server; it does not take the MCP library out of the
-  jar, and the jar, its folder and its variables keep their names (`tabgoblin`,
-  `TABGOBLIN_*`). An inventory that looks for the library or the names finds them. A build without
-  the library is not made.
 
 ## Workspaces and requests for access
 
@@ -664,7 +649,7 @@ is the organisation's task. It does not record what the user did in the popup.
 | Aspect | State |
 |---|---|
 | Extension contents | TypeScript sources bundled with esbuild. No third-party library is in the extension; its build tools are development dependencies with a lockfile |
-| Server contents | One jar, which is also the CLI, with the MCP Java SDK, a WebSocket library, a logging binding, and JavaFX for the optional window. Versions are fixed in `pom.xml` |
+| Server contents | One jar, which is also the command line, with a JSON library (Jackson), a WebSocket library, a logging binding, and JavaFX for the optional window. Versions are fixed in `pom.xml` |
 | Dependency checks in CI | `npm audit` for the extension and the test runner, failing on an advisory of high severity; GitHub's dependency review on pull requests, which covers the server's Maven libraries |
 | Release build | Built by a GitHub Actions workflow that the owner starts by hand with a version, after every test suite passed on the tree with that version. Only the publishing job can write to the repository: it commits the version, tags that commit and publishes. A release from `main` is a release; one from another branch is a beta, marked as a pre-release |
 | Integrity of a download | `SHA256SUMS.txt` with each release; a GitHub build-provenance attestation for each file (`gh attestation verify`) |
@@ -690,14 +675,14 @@ Each row is a property and the level of test that holds it. "Rules" are the pure
 | Only the four permissions; no content script registered for all pages | End-to-end |
 | Wrong token, wrong origin, missing origin, other extension id refused | Java, end-to-end |
 | The command line offers the server's tools and no other, each with the tool's own schema; a command line that is not understood sends nothing | Java, end-to-end |
-| The commands of one name are one agent with its sessions from one process to the next and at once; another name is another agent with no tab; a name held by an MCP-connected agent is refused; a revoked name has no command, and allowed again is a new agent | Java, end-to-end |
-| Through the command line a tab needs the user's authorization, a submission the user's approval, and pause, the access level and blocked sites hold | End-to-end |
+| The commands of one name are one agent with its sessions from one process to the next and at once; another name is another agent with no tab; a revoked name has no command, and allowed again is a new agent | Java, end-to-end |
+| A command reaches a tab only after the user's authorization, and sends a submission only after the user's approval; pause, the access level and blocked sites hold for it | End-to-end |
 | A command whose server goes away, that gets no answer in time or whose process is ended reports an unknown outcome, is cancelled in the browser where it can be, and is not sent again | Java |
 | Old protocol version refused | Java, worker, end-to-end |
 | Pairing lockout, token rotation | Java, end-to-end |
 | A browser that comes with a token that is not the server's is told apart from one that has not come: the agent is told that pairing is what is missing, and where the token is, and never the token | Java, end-to-end |
-| The server's window comes up by itself when a tool finds no browser and one came with another token: once until something is paired, not for an agent started with `--no-panel`, and not while the connection is switched off | Java |
-| An agent's `browser_show_panel` shows the window without a browser and sends the browser nothing; a revoked agent, or one of an interface that is off, is refused first; the server does not stay for it | Java |
+| The server's window comes up by itself when a tool finds no browser and one came with another token: once until something is paired, not for a command run with `--no-panel`, and not while the connection is switched off | Java |
+| An agent's `browser_show_panel` shows the window without a browser and sends the browser nothing; a revoked agent is refused first; the server does not stay for it | Java |
 | After a rotation, an agent's pairing on the old token counts for nothing while it is still open: no other agent is told that the browser is paired | Java, end-to-end |
 | Nothing readable before authorization | End-to-end |
 | Cross-origin navigation, links, redirects blocked or suspended | Rules, end-to-end |
@@ -713,20 +698,20 @@ Each row is a property and the level of test that holds it. "Rules" are the pure
 | A disconnected agent's sessions end with it; allowed again, it has no tab and its old session id is refused | Rules, worker, end-to-end |
 | An agent is known by the id of its key: one that only gives itself another agent's name is told none of that agent's tabs and cannot reach them, whether the owner is connected or gone | Rules, worker, Java, end-to-end |
 | A process that proves the pairing token and not an agent's key is not that agent: no proof, a made-up one, one made with the token, a name without a key, and a name that would be another file's | Java |
-| Of two processes that hold one key at once, the second is another agent | Java, worker |
-| A revoked agent has no tool, running or started again; no key is made for its name; another agent is not touched; allowed again it is a new agent | Java |
+| A revoked agent's commands have no tool; no key is made for its name; another agent is not touched; allowed again it is a new agent | Java |
 | The user's no to an agent with a key is kept beyond the browser's run | Worker |
 | An agent's key is not the pairing token, and a proof of the one is no proof of the other; a new token leaves the keys | Java |
 | An agent the user disconnected is refused on the server's one connection: the extension names it to the server, runs no command of it however often the server names it, and the server tells that agent alone that it has no browser; a server that names another agent is given nothing of that agent's | Java, worker, end-to-end |
-| An agent that is started again with its key is told its tabs by the extension before it calls a tool, also under another name | Java, worker, end-to-end |
+| An agent that comes back with its key, after the server let it go or on a new server, is told its tabs by the extension as soon as the extension has it, without asking, whatever name it shows | Java, worker, end-to-end |
 | A process that does not prove the pairing token is no agent of the server, and a series of them shuts the door; a program that holds the server's port is not taken for the server | Java |
 | Agents of one server travel on its one connection, each with its own sessions; a command, an event and a log line of one agent reach no other, and a command of an agent the server never named runs nowhere | Java, worker, end-to-end |
-| When the server's process is gone, a call that was waiting is answered as of unknown outcome and nothing is sent to the browser twice; stopped by the user, no agent starts it anew | Java |
+| When the server's process is gone under a command, the command's outcome is unknown, no server is started anew for it and nothing is sent to the browser twice; stopped by the user, no running command starts it anew | Java |
 | What was allowed when a command began is checked again right before the page is touched: a tab that moved to another site, an authorization that ran out, a pause, a revocation, a lower level, a disconnected agent, each between two steps of one command | Worker |
 | The policy's restrictions are refused by the server before anything is sent, and by the extension at the moment of a command: no screenshots, the highest access level, only the allowed sites; a name that only ends alike is another site | Java, rules, worker |
 | The strict profile: a click that may change something needs the agent's declaration and the user's yes; every submission is asked about whatever was set; no tab for *Any agent* | Rules, worker |
 | An authorization ends at the policy's longest time and after its time unused, at the command that finds it so and by itself | Rules, worker |
 | A restriction in the settings file that cannot be read refuses every site, and is not taken for none | Java, rules |
+| An `interfaces` line from an older file is `cli` and changes nothing, or it refuses every site and says why | Java |
 | An agent is told what the policy restricts and never which sites are allowed | Java |
 | Asking for access grants nothing: the session has what it had, no session comes of it, and nothing of a tab on the site asked for is told; only the popup answers; a no stands; one request waits at a time; what the policy rules out is not asked | Rules, worker, Java, end-to-end |
 | The popup is brought up for a request, and for none that is refused; a request that has only just appeared takes no answer, and Deny comes before Allow | Worker, end-to-end |
@@ -791,9 +776,9 @@ be dismissed.
 - **Secrets may appear in ordinary rendered content.** Redaction goes by shape and has gaps. A
   secret a page displays is delivered like any other text.
 - **An authorized agent may transmit what it extracted.** To its model provider as a matter of
-  course, and anywhere else its other tools reach. That is the same for MCP and for the command
-  line: either way the result is given to the agent, and TabGoblin has no say in where the
-  agent sends it. A command's output can in addition be kept by whatever runs it: a shell's
+  course, and anywhere else its other tools reach. A command's result is given to the agent,
+  and TabGoblin has no say in where the agent sends it. Its output can in addition be kept by
+  whatever runs it: a shell's
   history holds the arguments, and a terminal's or an agent's own log the answers.
 - **No isolation within the operating-system account.** An agent with unrestricted access to
   the user's account (a shell, the file system) can read the pairing token and the agents'

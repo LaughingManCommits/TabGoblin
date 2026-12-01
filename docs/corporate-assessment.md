@@ -7,53 +7,46 @@ any corporate policy or regulatory standard. That judgement is the organisation'
 ## What it is
 
 A local browser bridge that lets a coding agent read and operate browser tabs the developer
-explicitly authorizes, in the developer's own Chrome. An agent uses it through one of two
-integration interfaces: a CLI, for any agent that can run a local command, or MCP, for an
-agent that is an MCP client. It is not a hosted service and not a general browser automation
-framework.
+explicitly authorizes, in the developer's own Chrome. An agent uses it through its command
+line: any agent that can run a local command runs one `tabgoblin` command for each tool.
+Nothing is registered with the agent, and TabGoblin has no MCP server. It is not a hosted
+service and not a general browser automation framework.
 
-Both interfaces are the same product under the same controls: they share the server, the
-extension, the tools, the user's authorization and approvals, and the local policy.
-
-## Restrictions on MCP and the CLI
+## Restrictions on MCP
 
 Two different things can be restricted, and they should not be mistaken for each other:
 
 | Restriction | What it is about | Effect on TabGoblin |
 |---|---|---|
-| On MCP: which MCP servers an agent may load, or whether it may use MCP at all | A protocol and its servers | Covers TabGoblin's MCP interface only |
-| On agents acting in a browser: which agents may read or operate web applications, which applications, with which data | An activity | Covers TabGoblin through either interface |
+| On MCP: which MCP servers an agent may load, or whether it may use MCP at all | A protocol and its servers | None. TabGoblin has no MCP server, and its jar does not carry the MCP library |
+| On agents acting in a browser: which agents may read or operate web applications, which applications, with which data | An activity | Covers TabGoblin |
 
-- **The CLI removes the technical dependency on MCP.** An agent that can run a local program
-  can use TabGoblin without an MCP client. A control that only blocks MCP servers does not
-  prevent this. The CLI does not use MCP internally either: a command runs through classes
-  that import nothing of the MCP library, which a test holds
-  ([security model](security-model.md#cli-and-mcp-one-set-of-controls)).
-- **MCP can be turned off.** `interfaces = cli` in the settings file turns the MCP interface
-  off in the server: an MCP start ends with the reason before any MCP message is exchanged,
-  and the server refuses MCP connections. The server's window shows the state of both
-  interfaces. The switch is enforced by the server only, is as protected as the file (below),
-  and leaves the MCP library in the jar.
-- **The CLI does not override a policy.** It grants nothing that MCP does not, and every
-  control in this document applies to it unchanged. Where browser interaction by agents is
-  not permitted, using the CLI instead of MCP is a violation of that rule, not a way to comply
-  with it. TabGoblin's documentation and its skills say so to users and to agents; what an
-  agent then does is not something TabGoblin enforces.
-- **What stops both interfaces technically** is the absence of the extension: without it,
-  paired and with a tab the user authorized, neither interface reaches a page. A managed
-  browser that forbids unpacked extensions cannot load it (below). The settings file restricts
-  both interfaces alike, within [its limits](#configurable-corporate-restrictions).
+- **TabGoblin does not depend on MCP.** An agent that can run a local program can use it, so a
+  control that only blocks MCP servers does not prevent it. A test holds that no source of the
+  server imports the MCP library and that the build does not carry it
+  ([security model](security-model.md#the-command-line)).
+- **A rule's intent still applies.** Where browser interaction by agents is not permitted,
+  using TabGoblin is a violation of that rule, also where the rule was written about MCP, not a
+  way to comply with it. TabGoblin's skills tell agents not to look for another way into the
+  browser when a command is refused; what an agent then does is not something TabGoblin
+  enforces.
+- **What stops TabGoblin technically** is the absence of the extension: without it, paired and
+  with a tab the user authorized, no command reaches a page. A managed browser that forbids
+  unpacked extensions cannot load it (below). The settings file restricts every agent, within
+  [its limits](#configurable-corporate-restrictions). It has no switch for the command line,
+  which is the only way in: a file of an earlier release that turned the command line off
+  (`interfaces = mcp`) now refuses every site until that line is taken out
+  ([security policy](security-model.md#the-security-policy)).
 
-The differences between the interfaces, which concern how an agent is identified over time and
-not what it may do, are in the
-[security model](security-model.md#cli-and-mcp-one-set-of-controls).
+What follows from an agent being identified by its name at each command, and not what it may
+do, is in the [security model](security-model.md#the-command-line).
 
 ## Deployment model
 
 | Aspect | Fact |
 |---|---|
-| Components | A Java program (one jar: the server, started as a local process when an agent first needs it, and the CLI) and a Chrome extension (Manifest V3) |
-| Integration interfaces | CLI: the agent runs the program with a command, one process per tool call. MCP: the agent's program starts the jar as an MCP server over stdio. Both connect to the one server on the loopback interface |
+| Components | A Java program (one jar: the server, started as a local process when an agent's first command needs it, and the command line) and a Chrome extension (Manifest V3) |
+| Integration interface | The command line: the agent runs the program with a command, one process per tool call, which connects to the one server on the loopback interface. No MCP server; nothing is registered with the agent |
 | Where it runs | Entirely on the developer's workstation, under the developer's operating-system account |
 | Hosted parts | None. There is no TabGoblin service, account, telemetry or update channel |
 | Installation | A download per system (Windows x64, Linux x64, macOS on Apple silicon) that includes a Java runtime, or a build from source. The extension is loaded unpacked, which requires Chrome's developer mode |
@@ -67,7 +60,7 @@ a store-based allowlist.
 
 ## Data flow and processing locations
 
-![Deployment boundary and data flow: the coding agent, the CLI and MCP interfaces, the TabGoblin server and the TabGoblin extension in Chrome all run on the developer's workstation under one operating-system account. Two flows leave it, neither made by TabGoblin: the agent's prompts to its model provider and the tab's HTTPS session with the web application.](assets/diagrams/data-flow.svg)
+![Deployment boundary and data flow: the coding agent, the command line, the TabGoblin server and the TabGoblin extension in Chrome all run on the developer's workstation under one operating-system account. Two flows leave it, neither made by TabGoblin: the agent's prompts to its model provider and the tab's HTTPS session with the web application.](assets/diagrams/data-flow.svg)
 
 The outer box is one operating-system account, not a set of isolated compartments: the checks
 named in it are made by TabGoblin's own programs, and a program that runs as the developer is
@@ -77,11 +70,11 @@ TabGoblin makes.
 
 | Data | Where it is processed | Where it goes |
 |---|---|---|
-| Visible text of an authorized page, its structure, addresses, non-password field values | Content script, extension, server (in memory, in transit) | To the agent, as tool results: an MCP result, or a CLI command's output |
+| Visible text of an authorized page, its structure, addresses, non-password field values | Content script, extension, server (in memory, in transit) | To the agent, as a command's output |
 | Screenshots of an authorized tab's viewport | Extension, server (in transit) | To the agent |
 | Text the agent enters or submits | Server and extension (in transit) | Into the page, and from there to the web application |
 | Cookies, tokens, headers, website storage (`localStorage`, `sessionStorage`, IndexedDB), passwords in fields | Not accessed | Nowhere |
-| Operational metadata: ids, action names, durations, outcomes | Server log (stderr, and 300 lines in memory), extension's activity list, optional audit file | Stays on the workstation |
+| Operational metadata: ids, action names, durations, outcomes | Server log (each command's stderr, and 300 lines in memory), extension's activity list, optional audit file | Stays on the workstation |
 
 **TabGoblin sends no data off the workstation.** Its only network use is the loopback
 interface. This does not make the data local: **the agent forwards what it reads to its model
@@ -107,7 +100,7 @@ There are **no host permissions** and no `cookies`, `webRequest`, `debugger`, `t
 | Listener | Address | Default port | Accepts |
 |---|---|---|---|
 | WebSocket endpoint, one for the browser's extension (path `/`) | `127.0.0.1` | 47821 | Only this extension's origin, then mutual proof of the pairing token; every agent of the server travels on it |
-| The same endpoint for agents' processes (path `/link`) | `127.0.0.1` | 47821 | A process that proves the pairing token, and for a named agent that agent's key |
+| The same endpoint for commands' processes (path `/link`) | `127.0.0.1` | 47821 | A process that proves the pairing token, and for a named agent that agent's key |
 
 Nothing listens on another interface. The port is 47821; where the system keeps it back, the
 server uses 37821, or else 27821, and the extension looks at those three only (`--port` names
@@ -119,8 +112,8 @@ encrypted; they do not leave the loopback interface. There are no outbound conne
 | Between | Mechanism |
 |---|---|
 | Extension and server | A shared pairing token of 256 random bits, proven in both directions by HMAC-SHA256 challenge and response. The token is not transmitted. The WebSocket `Origin` must be this extension's id. Ten failures lock the port for a minute. `--rotate-token` invalidates all pairings |
-| Agent's process and server | Proof of the same pairing token, with a distinct prefix. The same for an MCP agent's process and for each CLI command |
-| Agent identity | A per-agent key of 256 random bits (`--agent <name>`; optional through MCP, required by the CLI), proven by HMAC-SHA256. The agent's id is derived from the key. Sessions are bound to that id and never pass to another. `--revoke-agent` deletes a key |
+| Command's process and server | Proof of the same pairing token, with a distinct prefix, by each command |
+| Agent identity | A per-agent key of 256 random bits (`--agent <name>`, required by every command), proven by HMAC-SHA256 at each command. The agent's id is derived from the key. Sessions are bound to that id and never pass to another. `--revoke-agent` deletes a key |
 | User and extension | None beyond the browser profile: whoever operates the browser operates the popup |
 
 Detail: [agent identity](security-model.md#agent-identity-and-authentication),
@@ -150,7 +143,7 @@ Detail: [agent identity](security-model.md#agent-identity-and-authentication),
 | Part | Third-party code at run time |
 |---|---|
 | Extension | None. TypeScript sources bundled with esbuild |
-| Server | The MCP Java SDK, a WebSocket library (Java-WebSocket), a logging binding (SLF4J simple), JavaFX for the optional window; versions fixed in `pom.xml` |
+| Server | A JSON library (Jackson), a WebSocket library (Java-WebSocket), a logging binding (SLF4J simple), JavaFX for the optional window; versions fixed in `pom.xml` |
 | Download | A Java runtime reduced with `jlink` from the Temurin JDK 25 of the build machine |
 
 No service is contacted at run time. Each release carries two CycloneDX lists of components.
@@ -188,10 +181,8 @@ agent on the workstation:
 | `session.max.minutes`, `session.idle.minutes` | Maximum lifetime and idle limit of an authorization |
 | `security.profile = strict` | Approval for every submission and for every click that is not plain navigation; no tab for *Any agent*; no screenshots and time limits by default |
 | `audit.log = on` | A record on disk (below) |
-| `interfaces = cli` or `mcp` | Agents come by that interface only; the other is turned off in the server |
 
-Both the server and the extension enforce these, except `interfaces`, which the server alone
-enforces. A file that cannot be read, or a value that
+Both the server and the extension enforce these. A file that cannot be read, or a value that
 cannot be understood, blocks every site rather than none; `audit.log` is off unless it says
 `on`.
 
@@ -209,7 +200,7 @@ guard-rail for cooperative users, not as a boundary against them.
 | Record | Content | Location | Retention |
 |---|---|---|---|
 | Audit file (off by default) | One JSON line per command sent or refused: time, agent id, session, action, duration, outcome and error category | `audit.jsonl` beside the settings file | Rotated at 5 MB; at most two files |
-| Server log | The same metadata, plus connection events | The server's stderr, kept by the agent's program; last 300 lines in the server's window | Not persisted by TabGoblin |
+| Server log | The same metadata, plus connection events | Each command's stderr, with its own agent's lines, kept or not by whatever runs the command; the last 300 lines in the server's window | Not persisted by TabGoblin |
 | Activity list | What runs now and the six most recent finished operations | The extension's popup | Until the browser closes |
 
 No record contains page content, addresses, entered text or secrets. None is tamper-proof: a
@@ -262,7 +253,7 @@ The full list, with reasons, is under
 
 - Which coding agents and model providers are approved, and for which classes of data?
 - Is agent-driven browser interaction permitted at all, and does an existing rule about MCP
-  servers express that intent, given that the CLI needs no MCP?
+  servers express that intent, given that TabGoblin is a command line and no MCP server?
 - Which internal applications may be opened to an agent, and at which access level? Can
   `allowed.sites` and `access.max` express that?
 - Is the strict profile required?

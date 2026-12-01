@@ -15,8 +15,8 @@ function tree(changes = {}) {
   const files = {
     'java-server/src/main/java/tabgoblin/Protocol.java': 'final class Protocol {\n    static final int VERSION = 7;\n}\n',
     'java-server/src/main/java/tabgoblin/Link.java': 'final class Link {\n    static final int VERSION = 2;\n}\n',
-    'java-server/src/main/java/tabgoblin/McpMain.java': 'public final class McpMain {\n    static final int DEFAULT_PORT = 47821;\n}\n',
-    'java-server/src/main/java/tabgoblin/Ports.java': 'final class Ports {\n    static final List<Integer> FIRST = List.of(McpMain.DEFAULT_PORT, 37821);\n}\n',
+    'java-server/src/main/java/tabgoblin/Main.java': 'public final class Main {\n    static final int DEFAULT_PORT = 47821;\n}\n',
+    'java-server/src/main/java/tabgoblin/Ports.java': 'final class Ports {\n    static final List<Integer> FIRST = List.of(Main.DEFAULT_PORT, 37821);\n}\n',
     'chrome-extension/src/protocol.ts': 'export const PROTOCOL_VERSION = 7;\n',
     'chrome-extension/src/policy.ts': 'export const PORTS: readonly number[] = [47821, 37821];\n',
     'docs/development.md': '{ "type": "hello", "nonce": "…", "link": 2 }\nExtension: connected (protocol 7)\n',

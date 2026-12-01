@@ -26,6 +26,8 @@ export const RETIRED = [
   { find: /browser-context-mcp|browsercontext|BCMCP_|bcmcp-/, why: 'a name from before the product was named TabGoblin (2026-11-27)', statedIn: ['AGENTS.md', 'docs/development.md'] },
   { find: /RunningServers|AgentPortsTest|PORT_RANGE|FIRST_PORTS|rangesToScan|setup_port/, why: 'the per-agent ports and the servers folder, gone with the one port (WP-33)' },
   { find: /4782[2-9]|47821-4782|37829|27829|first port|First port/, why: 'the ranges of eight ports and the port after them, gone with the one port (WP-33)' },
+  // The rule that retired these names states them in the agent guide.
+  { find: /McpMain|McpConformanceIT|StdinTap|INTERFACE_NOT_ALLOWED|skills\/(?:mcp|cli)\/|--mode (?:mcp|cli)/, why: 'MCP and what served it, removed on 2026-12-01: the command line is the only interface', statedIn: ['AGENTS.md'] },
 ];
 
 /** Files whose words are history and are not held to the list. */
@@ -62,8 +64,8 @@ export function defined(root = ROOT) {
     link: number(read(root, 'java-server/src/main/java/tabgoblin/Link.java'), /static final int VERSION = (\d+);/, 'Link.VERSION'),
     ports: {
       server: (() => {
-        const first = number(read(root, 'java-server/src/main/java/tabgoblin/McpMain.java'), /static final int DEFAULT_PORT = (\d+);/, 'DEFAULT_PORT');
-        const rest = /static final List<Integer> FIRST = List\.of\(McpMain\.DEFAULT_PORT((?:, \d+)*)\);/.exec(read(root, 'java-server/src/main/java/tabgoblin/Ports.java'));
+        const first = number(read(root, 'java-server/src/main/java/tabgoblin/Main.java'), /static final int DEFAULT_PORT = (\d+);/, 'DEFAULT_PORT');
+        const rest = /static final List<Integer> FIRST = List\.of\(Main\.DEFAULT_PORT((?:, \d+)*)\);/.exec(read(root, 'java-server/src/main/java/tabgoblin/Ports.java'));
         if (!rest) throw new Error('Ports.FIRST: not found');
         return [first, ...rest[1].split(',').map((s) => s.trim()).filter(Boolean).map(Number)];
       })(),

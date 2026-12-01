@@ -1,20 +1,13 @@
 # CLI guide
 
-TabGoblin has two integration interfaces, and this page is about one of them: the CLI. An
-agent that can run a local command can use TabGoblin through it: no MCP client and no MCP
-registration is involved. It still needs TabGoblin's browser extension, paired, and a tab you
-authorized.
+TabGoblin is used through its command line: an agent that can run a local command runs
+`tabgoblin` commands, and nothing is registered with the agent. It still needs TabGoblin's
+browser extension, paired, and a tab you authorized.
 
-The CLI and [MCP](installation.md#mcp) give an agent the same fifteen tools. A CLI command is
-one tool call: it goes to the same local TabGoblin server, is checked by the same rules in the
-server and in the browser extension, and returns what the tool returns. It does not go through
-MCP: a command speaks three small messages of its own to the server, and the server runs the
-tool for it directly. Where MCP is forbidden, the CLI is a way in that uses none of it
-([the security model](security-model.md#cli-and-mcp-one-set-of-controls) says what that covers
-and where it stops). Nothing is allowed to
-a command that is not allowed to the MCP tool, and the user decides in the extension's popup
-either way. What the two share and where they differ is in the
-[architecture](architecture.md#integration-interfaces-cli-and-mcp).
+There are fifteen commands, one for each of TabGoblin's tools. A command is one tool call: it
+goes to the local TabGoblin server, is checked by the rules in the server and in the browser
+extension, and prints what the tool returns. The user decides in the extension's popup what an
+agent may do. How a command travels is in the [architecture](architecture.md).
 
 - [Quick start](#quick-start)
 - [Commands](#commands) and [arguments](#arguments)
@@ -22,7 +15,7 @@ either way. What the two share and where they differ is in the
 - [Output, errors and exit codes](#output-errors-and-exit-codes)
 - [Identity and session lifecycle](#identity-and-session-lifecycle)
 - [A worked example](#a-worked-example)
-- [Agents and IDEs without MCP](#agents-and-ides-without-mcp)
+- [Any agent that runs programs](#any-agent-that-runs-programs)
 
 ## Quick start
 
@@ -61,13 +54,12 @@ tabgoblin click --agent my-agent --ref 12                # needs Explore or Read
 folder on your `PATH`, or call it by its full path. In a build from source,
 `java -jar java-server/target/tabgoblin.jar` stands for it.
 
-To hand this to a coding agent, see [agents and IDEs without MCP](#agents-and-ides-without-mcp).
+To hand this to a coding agent, see [any agent that runs programs](#any-agent-that-runs-programs).
 
 ## Commands
 
 A command is a tool's name without `browser_`, with dashes. What each tool does, what it
-needs and what its text looks like is in the [tool reference](tool-reference.md), which holds
-for both interfaces.
+needs and what its text looks like is in the [tool reference](tool-reference.md).
 
 | Command | Tool | Needs | Purpose |
 |---|---|---|---|
@@ -104,7 +96,7 @@ The tool's own name is taken as well (`tabgoblin browser_click …`). One more c
 
 An argument the tool does not have, a value of another type, a value outside a fixed set and a
 missing required argument are refused before anything is sent (`USAGE`, exit code 2). Whatever
-else an argument may be is decided by the server, as for MCP.
+else an argument may be is decided by the server.
 
 ## Discovery and help
 
@@ -120,7 +112,7 @@ tabgoblin click --help            # one command: its description and arguments
 
 | Field | What it has |
 |---|---|
-| `tools` | For each command: `command`, `tool`, `title`, `description`, `readOnly`, `structuredResult`, and `inputSchema`, which is the JSON schema the MCP tool has |
+| `tools` | For each command: `command`, `tool`, `title`, `description`, `readOnly`, `structuredResult`, and `inputSchema`, the JSON schema of its arguments |
 | `instructions` | The few lines the server gives every agent on how to work with the tools |
 | `usage`, `options` | The form of a command line, and the options on this page |
 | `output`, `exitCodes` | What a command prints, and what its exit code means |
@@ -151,8 +143,8 @@ result. A command never asks anything in the terminal.
 
 ### The answer as text
 
-With `--plain` a command prints the tool's text as it is, with its lines as lines, the way an
-MCP client gets it. It is for an agent that reads the answer, where the JSON object is for a
+With `--plain` a command prints the tool's text as it is, with its lines as lines. It is for
+an agent that reads the answer, where the JSON object is for a
 program that takes it apart: a page's text inside a JSON string has every line break and
 quotation mark escaped.
 
@@ -179,7 +171,7 @@ Error [WRITE_NOT_AUTHORIZED]: This needs Write access. …
 | 0 | The tool answered, and not with an error. A submission that ended `FAILED` or `UNCERTAIN` is such an answer: its state is in `result` |
 | 1 | The tool answered with an error; `error.code` says which |
 | 2 | The command line was not understood (`USAGE`). Nothing was sent |
-| 3 | Nothing was sent: no server could be reached or started (`NO_SERVER`), the name is that of an agent connected through MCP (`AGENT_IN_USE`), the settings file has the command line turned off (`INTERFACE_NOT_ALLOWED`, `interfaces = mcp`), or the connection failed before anything was sent |
+| 3 | Nothing was sent: no server could be reached or started (`NO_SERVER`; where the system keeps every one of the server's ports back, the message says so and what to do), another first command of the same name was being let in at that moment (`AGENT_IN_USE`), or the connection failed before anything was sent |
 | 4 | The outcome is unknown, and the answer has `"outcome": "unknown"`: the command was sent and either no answer came (`TIMEOUT`, `CONNECTION_LOST`) or the answer says the outcome is unknown (`PAGE_TIMEOUT`, `PAGE_NAVIGATED`, `INTERRUPTED`), or the command's process was ended while it ran (`CANCELLED`). A `CANCELLED` from the browser, after a pause or a revoke, is an error with exit code 1 |
 
 **Nothing is retried.** A command is sent once. After exit code 4, look at the page before
@@ -204,8 +196,8 @@ sequenceDiagram
   participant X as TabGoblin extension
   A->>C: tabgoblin status --agent my-agent
   C->>S: connect (start the server if none runs), prove token and agent key
-  break no server, the command line turned off, or the name held by an MCP agent
-    C-->>A: NO_SERVER, INTERFACE_NOT_ALLOWED or AGENT_IN_USE, exit code 3, nothing was sent
+  break no server, or the name still being let in by another command
+    C-->>A: NO_SERVER or AGENT_IN_USE, exit code 3, nothing was sent
   end
   S->>S: first command of this key: make the agent, name it to the extension
   X->>S: has the agent at once, on the one connection
@@ -255,8 +247,9 @@ Three things follow from the name being the identity:
 
 - **Two programs that use one name are one agent** and share its tabs. Give agents that are to
   be kept apart different names.
-- **A name that an agent connected through MCP holds is refused** with `AGENT_IN_USE`, for as
-  long as that agent is connected. Use one interface for one name.
+- **Commands of one name at once are one agent.** Only while the first command of a name is
+  still being let in by the server can a second one be turned away, after two seconds, with
+  `AGENT_IN_USE`; nothing was sent then.
 - **A revoked name** (`tabgoblin --revoke-agent <name>`) answers `AGENT_REVOKED` at every
   command. Allowed again, it is a new agent with no tab.
 
@@ -297,16 +290,16 @@ quoting is hard:
 tabgoblin submit --agent my-agent --args-file reply.json
 ```
 
-## Agents and IDEs without MCP
+## Any agent that runs programs
 
-Any agent that can run a command in a terminal can use the CLI: a coding agent in an IDE
-whose MCP support is missing or switched off, a terminal agent, or a script.
+Any agent that can run a command in a terminal can use TabGoblin: a coding agent in an IDE, a
+terminal agent, or a script.
 
 **With a skill.** For Claude Code, Codex and GitHub Copilot, setup installs a
-[skill](../skills/README.md) written for the CLI and prints the command to use:
+[skill](../skills/README.md) and prints the command to use:
 
 ```sh
-tabgoblin --setup claude-code --mode cli        # or codex, or copilot
+tabgoblin --setup claude-code        # or codex, or copilot
 ```
 
 **Without one,** a few lines in the agent's instructions file, or in the prompt, are enough.
@@ -331,15 +324,9 @@ You can work in my browser through the TabGoblin command line.
 
 Write the command's full path in place of `tabgoblin` if it is not on the `PATH`.
 
-**Which interface a given agent uses is your decision.** An agent set up for the CLI is not to
-go over to MCP by itself, nor the other way round, when one of them is blocked or refuses;
-both skills say so. The CLI removes the technical need for MCP; it does not change what an
-agent is permitted. The
-[blocked sites and the security policy](developer-guide.md#restricting-what-agents-may-do)
-apply to a command exactly as to an MCP tool call, and where an organisation has ruled out
-agents acting in the browser, that holds for the CLI as well
-([corporate assessment](corporate-assessment.md#restrictions-on-mcp-and-the-cli)).
+The [blocked sites and the security policy](developer-guide.md#restricting-what-agents-may-do)
+apply to every command.
 
-What is known of it: the CLI is covered by the end-to-end suite in a real Chrome, which CI runs
-on Windows. It has not been run on macOS, and no agent has yet been driven through it with its
-skill loaded.
+What is known of it: the command line is covered by the end-to-end suite in a real Chrome,
+which CI runs on Windows. It has not been run on macOS, and no agent has yet been driven through
+it with its skill loaded.

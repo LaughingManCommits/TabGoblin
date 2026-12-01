@@ -4,7 +4,7 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <!-- Aggregator only: the Java MCP server lives in java-server/. -->
+    <!-- Aggregator only: the Java server lives in java-server/. -->
     <groupId>tabgoblin</groupId>
     <artifactId>tabgoblin-parent</artifactId>
     <version>0.3.2</version>

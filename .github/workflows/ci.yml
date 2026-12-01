@@ -42,7 +42,7 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
-      - name: Build, test, and check the built jar against the protocol
+      - name: Build and test
         run: mvn -B -f java-server/pom.xml verify
 
   extension:

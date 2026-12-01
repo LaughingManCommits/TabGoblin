@@ -8,7 +8,7 @@ import tools.jackson.databind.ObjectMapper;
 /**
  * One agent's way to the browser: what the agent's tools and the window know of the extension,
  * for this agent alone, over the one connection of the server ({@link ExtensionServer}). Knows
- * nothing about MCP.
+ * nothing of how the agent's commands come.
  *
  * <p>Nothing here is shared between agents: this agent's sessions, its times, its tool calls and
  * what it is told when it has no browser are its own. An agent whose server could not open its
@@ -80,7 +80,7 @@ public class WebSocketBridge {
         return connection.sessions();
     }
 
-    /** The name the MCP client gave itself, or empty while it has not. */
+    /** The name the agent goes by, or empty while it has none. */
     String clientName() {
         return clientName;
     }
@@ -130,7 +130,7 @@ public class WebSocketBridge {
         timings.trip(0, null, session);
     }
 
-    /** Human-readable agent name (from the MCP client), shown in the extension popup. */
+    /** Human-readable agent name (its key's name, with "(command line)"), shown in the extension popup. */
     public void setClientName(String name) {
         String clean = name == null ? "" : name.replaceAll("[\\p{Cntrl}]", " ").trim();
         if (clean.length() > 60) {

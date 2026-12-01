@@ -11,13 +11,10 @@ import static tabgoblin.TestSupport.await;
 import static tabgoblin.TestSupport.freePort;
 import static tabgoblin.TestSupport.serving;
 
-import io.modelcontextprotocol.json.McpJsonDefaults;
-import io.modelcontextprotocol.spec.McpSchema;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.PipedInputStream;
 import java.io.PipedOutputStream;
 import java.io.PrintStream;
 import java.net.InetAddress;
@@ -27,7 +24,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.CompletableFuture;
@@ -122,12 +118,12 @@ class CliTest {
     }
 
     /** The link of a command to the test's server. No server is started for it: a start is only counted. */
-    private Link link(InputStream in, java.io.OutputStream out, McpMain.Options options) {
+    private Link link(InputStream in, java.io.OutputStream out, Main.Options options) {
         return new Link(in, out, new PrintStream(new ByteArrayOutputStream()), () -> TOKEN, port, false, true,
                 () -> {
                     starts.incrementAndGet();
                     throw new IOException("no server is started in this test");
-                }, options.agent(), keys).forCommand();
+                }, options.agent(), keys);
     }
 
     private Ran run(String... args) {
@@ -152,13 +148,13 @@ class CliTest {
         Ran ran = status.get(15, TimeUnit.SECONDS);
         assertEquals(Cli.EXIT_OK, ran.exit(), ran.printed());
         assertTrue(ran.said().path("ok").asBoolean(), ran.printed());
-        assertTrue(ran.said().path("text").asString().contains("identity \"" + agent + "\": the same agent at every start"), ran.printed());
+        assertTrue(ran.said().path("text").asString().contains("identity \"" + agent + "\": the same agent at every command"), ran.printed());
         // What the status asked the extension is not what a test counts.
         ext.commands.clear();
         return ext;
     }
 
-    private Cli.Invocation parse(String... args) throws McpMain.UsageException {
+    private Cli.Invocation parse(String... args) throws Main.UsageException {
         return new Cli(System.out, System.err, new ByteArrayInputStream("{\"ref\":3,\"text\":\"from stdin\"}".getBytes(StandardCharsets.UTF_8)),
                 (in, out, options) -> null).parse(args);
     }
@@ -167,25 +163,28 @@ class CliTest {
 
     @Test
     void theCommandsAreTheServersToolsAndTheirArgumentsTheToolsOwn() {
-        List<McpSchema.Tool> tools = McpMain.toolSpecs(null, McpJsonDefaults.getMapper()).stream().map(spec -> spec.tool()).toList();
+        List<ToolDefs.Tool> tools = ToolDefs.ALL;
         JsonNode catalogue = Cli.catalogue();
         assertEquals(15, catalogue.path("tools").size());
         Set<String> options = new TreeSet<>();
         for (int i = 0; i < tools.size(); i++) {
-            McpSchema.Tool tool = tools.get(i);
+            ToolDefs.Tool tool = tools.get(i);
             JsonNode listed = catalogue.path("tools").get(i);
             assertEquals(tool.name(), listed.path("tool").asString());
             assertEquals(tool.description(), listed.path("description").asString());
-            assertEquals(JSON.valueToTree(tool.inputSchema()), listed.path("inputSchema"), tool.name() + ": the schema is the tool's, not a second one");
+            assertEquals(tool.title(), listed.path("title").asString());
+            assertEquals(tool.readOnly(), listed.path("readOnly").asBoolean());
+            assertEquals(tool.structured(), listed.path("structuredResult").asBoolean());
+            assertEquals(tool.schema(), listed.path("inputSchema"), tool.name() + ": the schema is the tool's, not a second one");
             // A command is found by its own name, with dashes or underscores, and by the tool's.
             String command = listed.path("command").asString();
             assertEquals("browser_" + command.replace('-', '_'), tool.name());
             for (String name : List.of(command, command.replace('-', '_'), tool.name())) {
                 assertEquals(tool.name(), Cli.toolOf(name).name(), name);
             }
-            // The MCP tool and the command are the one definition: the same by name on both sides.
+            // The help is the one definition's as well.
             String help = Cli.help(ToolDefs.named(tool.name()));
-            for (String property : ((Map<?, ?>) tool.inputSchema().get("properties")).keySet().toArray(String[]::new)) {
+            for (String property : tool.schema().path("properties").propertyNames()) {
                 options.add("--" + property.replace('_', '-'));
                 assertTrue(help.contains("--" + property.replace('_', '-') + " <"), tool.name() + " " + property);
             }
@@ -234,7 +233,7 @@ class CliTest {
                 new String[] {"fill", "--args", "{\"ref\":\"3\",\"text\":\"x\"}"},
                 new String[] {"fill", "--args", "{\"ref\":3,\"text\":\"x\",\"script\":\"alert(1)\"}"},
                 new String[] {"fill", "--args-file", dir.resolve("none.json").toString()})) {
-            assertThrows(McpMain.UsageException.class, () -> parse(wrong), String.join(" ", wrong));
+            assertThrows(Main.UsageException.class, () -> parse(wrong), String.join(" ", wrong));
         }
     }
 
@@ -347,7 +346,7 @@ class CliTest {
         // The same answer without the option, for what the option leaves out.
         assertEquals(run("snapshot", "--agent", "ide").said().path("text").asString().strip(), read.printed());
 
-        // A refusal is the line an MCP client reads, and the exit code is what it is without the option.
+        // A refusal is the line of the tool's text, and the exit code is what it is without the option.
         ext.responder = cmd -> FakeExtension.fail(cmd, "WRITE_NOT_AUTHORIZED", "This session may not write.");
         Ran refused = run("fill", "--agent", "ide", "--ref", "4", "--text", "x", "--plain");
         assertEquals(Cli.EXIT_FAILED, refused.exit());
@@ -410,24 +409,6 @@ class CliTest {
                 "the other agent's command named the other agent");
         assertEquals(2, hub.agents().size());
         assertTrue(second.bridge().sessions().isEmpty(), "an agent is told nothing of another's tabs");
-    }
-
-    @Test
-    void aCommandDoesNotBecomeASecondAgentBesideOneThatIsConnectedWithItsKey(@TempDir Path dir) throws Exception {
-        Hub hub = hub(dir);
-        // An MCP client's process with the key: it stays connected.
-        PipedOutputStream open = new PipedOutputStream();
-        held.add(open);
-        Link staying = new Link(new PipedInputStream(open), new ByteArrayOutputStream(), new PrintStream(new ByteArrayOutputStream()),
-                () -> TOKEN, port, false, true, () -> { }, "ide", dir);
-        assertTrue(staying.connect());
-        await(() -> hub.agents().size() == 1, "the agent that stays connected");
-
-        Ran ran = run("status", "--agent", "ide");
-        assertEquals(Cli.EXIT_NO_SERVER, ran.exit(), ran.printed());
-        assertEquals("AGENT_IN_USE", ran.code());
-        assertTrue(ran.said().path("error").path("message").asString().contains("Nothing was sent"), ran.printed());
-        assertEquals(1, hub.agents().size(), "no second agent, and none with an id of its own");
     }
 
     @Test
@@ -560,6 +541,21 @@ class CliTest {
         assertEquals("NO_SERVER", ran.code());
         assertFalse(ran.said().has("outcome"), "nothing was sent: there is nothing unknown about it");
         assertEquals(1, starts.get(), "the one server was asked for, once");
+        assertFalse(ran.said().path("error").path("message").asString().contains("kept back"), ran.printed());
+    }
+
+    @Test
+    void whereTheSystemKeepsEveryPortBackTheCommandSaysSoAndWhatToDo(@TempDir Path dir) throws Exception {
+        port = freePort();
+        keys = dir;
+        Command command = new Command("");
+        command.cli.keptBack(any -> true);
+        Ran ran = command.run("status", "--agent", "ide", "--port", String.valueOf(port));
+        assertEquals(Cli.EXIT_NO_SERVER, ran.exit(), ran.printed());
+        assertEquals("NO_SERVER", ran.code());
+        String message = ran.said().path("error").path("message").asString();
+        assertTrue(message.contains(Agent.noPort(port, false)), message);
+        assertTrue(message.endsWith("Nothing was sent. Tell the user."), message);
     }
 
     @Test
@@ -625,20 +621,4 @@ class CliTest {
         assertEquals(1, hub.agents().size(), "the agent stays for its next command");
     }
 
-    @Test
-    void whereTheSettingsHaveTheCommandLineOffNothingIsSentAndTheCommandSaysWhy(@TempDir Path dir) throws Exception {
-        Hub hub = hub(dir);
-        firstCommand(hub, "ide");
-        Path settings = dir.resolve("settings.properties");
-        Files.writeString(settings, "interfaces = mcp\n", StandardCharsets.UTF_8);
-        Ran ran = run("status", "--agent", "ide", "--settings", settings.toString());
-        assertEquals(Cli.EXIT_NO_SERVER, ran.exit(), ran.printed());
-        assertEquals("INTERFACE_NOT_ALLOWED", ran.code());
-        assertTrue(ran.said().path("error").path("message").asString().contains("nothing was sent"), ran.printed());
-        assertFalse(ran.said().has("outcome"));
-        assertEquals(1, hub.agents().size(), "the agent that was there is left as it was");
-        // With MCP off a command is as it always was.
-        Files.writeString(settings, "interfaces = cli\n", StandardCharsets.UTF_8);
-        assertEquals(Cli.EXIT_OK, run("status", "--agent", "ide", "--settings", settings.toString()).exit());
-    }
 }

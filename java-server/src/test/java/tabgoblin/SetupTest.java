@@ -67,82 +67,47 @@ class SetupTest {
     }
 
     @Test
-    void eachAgentIsToldAboutTheServerByItsOwnCommand(@TempDir Path dir) throws Exception {
-        Path folder = download(dir, false);
-        Setup.Self self = Setup.Self.at(folder.resolve("runtime").resolve("bin").resolve("java"), folder.resolve("tabgoblin.jar"), "Linux");
-        String server = " tabgoblin -- " + self.command();
-        // For the user, and so for every project.
-        // And each is named to the server, so that it is the same agent at every start.
-        assertEquals("claude mcp add --scope user" + server + " --agent claude-code", Setup.registration(Skills.Agent.CLAUDE_CODE, self));
-        assertEquals("codex mcp add" + server + " --agent codex", Setup.registration(Skills.Agent.CODEX, self));
-        assertEquals("copilot mcp add" + server + " --agent copilot", Setup.registration(Skills.Agent.COPILOT, self));
-    }
-
-    @Test
-    void whatIsSaidHasTheFourStepsWithThisServersOwnPaths(@TempDir Path dir) throws Exception {
+    void whatIsSaidHasTheFourStepsWithThisServersOwnPathsAndRegistersNothing(@TempDir Path dir) throws Exception {
         Path folder = download(dir, true);
         Setup.Self self = Setup.Self.at(folder.resolve("runtime").resolve("bin").resolve("java.exe"),
                 folder.resolve("tabgoblin.jar"), "Windows 11");
         Path home = dir.resolve("home");
-        Skills.Result skill = Skills.install(Skills.Agent.CLAUDE_CODE, home, false);
+        Skills.Result skill = Skills.install(Skills.Agent.CODEX, home, false);
         String said = Setup.says(skill, self);
-        assertTrue(said.startsWith("TabGoblin setup for Claude Code\n"), said);
-        assertTrue(said.contains("1. The skill, which tells the agent how to use the tools: installed in "
-                + home.resolve(".claude").resolve("skills").resolve("tabgoblin")), said);
-        assertTrue(said.contains("2. The server. Run this line once, so that Claude Code knows it:\n\n     "
-                + Setup.registration(Skills.Agent.CLAUDE_CODE, self) + "\n"), said);
+        assertTrue(said.startsWith("TabGoblin setup for Codex\n"), said);
+        assertTrue(said.contains("1. The skill, which tells the agent how to run the commands: installed in "
+                + home.resolve(".agents").resolve("skills").resolve("tabgoblin")), said);
+        assertTrue(said.contains("2. The command. Nothing is registered: Codex runs the tools as commands in its\n"), said);
+        // Each agent is named, so that it is the same agent at every command.
+        assertTrue(said.contains("\n     \"" + folder.resolve("tabgoblin.cmd") + "\" status --agent codex\n"), said);
+        assertTrue(said.contains("Put this folder on your PATH so that the agent finds it:\n\n     " + folder + "\n"), said);
+        assertFalse(said.contains("mcp") || said.contains("MCP"), "nothing of MCP: " + said);
         assertTrue(said.contains("Load unpacked and choose this folder:\n\n     " + folder.resolve("extension") + "\n"), said);
         assertTrue(said.contains("4. Pair, once. Open the server's window:\n\n     \"" + folder.resolve("tabgoblin.cmd") + "\" --panel\n"), said);
-        assertFalse(said.contains("VS Code"), "that is said to Copilot's users only");
         // The pairing token is not Setup's to know, and is in nothing it says.
         assertFalse(said.toLowerCase().matches("(?s).*[0-9a-f]{32}.*"), said);
 
         // Asked again, nothing is written, and it says so.
-        assertTrue(Setup.says(Skills.install(Skills.Agent.CLAUDE_CODE, home, false), self).contains("tools: already in "), said);
+        assertTrue(Setup.says(Skills.install(Skills.Agent.CODEX, home, false), self).contains("commands: already in "), said);
 
         // A skill that is there and is not this one is left alone, and the first step says what to do.
-        Path codex = Skills.Agent.CODEX.folder(home);
-        Files.createDirectories(codex);
-        Files.writeString(codex.resolve("SKILL.md"), "the user's own");
-        Skills.Result left = Skills.install(Skills.Agent.CODEX, home, false);
+        Path claude = Skills.Agent.CLAUDE_CODE.folder(home);
+        Files.createDirectories(claude);
+        Files.writeString(claude.resolve("SKILL.md"), "the user's own");
+        Skills.Result left = Skills.install(Skills.Agent.CLAUDE_CODE, home, false);
         assertFalse(left.ok());
         String refused = Setup.says(left, self);
-        assertTrue(refused.contains("NOT installed. There is a skill in " + codex + " that is not this one"), refused);
+        assertTrue(refused.contains("NOT installed. There is a skill in " + claude + " that is not this one"), refused);
         assertTrue(refused.contains("run this command again with --replace"), refused);
-        assertEquals("the user's own", Files.readString(codex.resolve("SKILL.md")));
+        assertEquals("the user's own", Files.readString(claude.resolve("SKILL.md")));
         // The other steps are said all the same: they do not depend on the skill.
-        assertTrue(refused.contains("codex mcp add tabgoblin -- "), refused);
-
-        // Copilot has two places, and both are said.
-        String copilot = Setup.says(Skills.install(Skills.Agent.COPILOT, home, false), self);
-        assertTrue(copilot.contains("copilot mcp add tabgoblin -- "), copilot);
-        assertTrue(copilot.contains("In VS Code, run \"MCP: Add Server\" from the Command Palette"), copilot);
+        assertTrue(refused.contains("\" status --agent claude-code\n"), refused);
 
         // A server that has no extension beside it says where one is to be had.
         Setup.Self bare = new Setup.Self(self.java(), self.jar(), null, null);
         String without = Setup.says(skill, bare);
         assertTrue(without.contains("(not found beside this server"), without);
         assertTrue(without.contains("     " + bare.command() + " --panel\n"), without);
-    }
-
-    @Test
-    void setUpForTheCommandLineNothingIsRegisteredAndTheCommandIsSaidWithThisServersOwnPaths(@TempDir Path dir) throws Exception {
-        Path folder = download(dir, true);
-        Setup.Self self = Setup.Self.at(folder.resolve("runtime").resolve("bin").resolve("java.exe"),
-                folder.resolve("tabgoblin.jar"), "Windows 11");
-        Skills.Result skill = Skills.install(Skills.Agent.CODEX, dir.resolve("home"), false, true);
-        String said = Setup.says(skill, self, true);
-        assertTrue(said.contains("1. The skill, which tells the agent how to use the tools: installed in "), said);
-        assertTrue(said.contains("2. The command. Nothing is registered: Codex runs the tools as commands in its\n"), said);
-        assertTrue(said.contains("\n     \"" + folder.resolve("tabgoblin.cmd") + "\" status --agent codex\n"), said);
-        assertTrue(said.contains("Put this folder on your PATH so that the agent finds it:\n\n     " + folder + "\n"), said);
-        assertFalse(said.contains("mcp add"), "no line that tells an agent about an MCP server: " + said);
-        assertTrue(said.contains("3. The extension.") && said.contains("4. Pair, once."), "the rest is the same");
-        assertTrue(said.contains("the agent does not change from one to the other by itself"), said);
-        // Without the mode it is as it was: the server is registered, and no command is named.
-        String mcp = Setup.says(skill, self, false);
-        assertEquals(Setup.says(skill, self), mcp);
-        assertTrue(mcp.contains("codex mcp add") && !mcp.contains("2. The command."), mcp);
 
         // A build from source has no command of its own: the agent is told the Java and the jar.
         Path checkout = dir.resolve("checkout");
@@ -151,6 +116,6 @@ class SetupTest {
         Setup.Self source = Setup.Self.at(dir.resolve("java"), jar, "Linux");
         assertEquals("\"" + dir.resolve("java").toAbsolutePath() + "\" -jar \"" + jar.toAbsolutePath() + "\" status --agent copilot",
                 Setup.commandLine(Skills.Agent.COPILOT, source, "status"));
-        assertTrue(Setup.says(skill, source, true).contains("A build from source has no such command"));
+        assertTrue(Setup.says(skill, source).contains("A build from source has no such command"));
     }
 }

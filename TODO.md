@@ -83,7 +83,7 @@ and the popup list agents without ports. Described in
 [protocol reference](docs/development.md#protocol-reference).
 
 **Acceptance.** The three suites and the end-to-end suite pass (done, see the validation log);
-the suite has two agents through one server, a command-line agent beside an MCP agent, an agent
+the suite has two agents through one server, an agent
 leaving, the server ending after its last agent, a chosen port set in both places, and a server
 of another protocol version refused. Seen with real processes: a program that holds the usual
 port makes each agent's process serve its agent alone and say why (taken, not kept back: a held
@@ -94,19 +94,10 @@ taken, which only a Windows machine with such a range shows.
 
 ## Small faults, found and not mended
 
-- The server's window says every agent is turned away while the settings file cannot be read;
-  in fact agents are let in and every site is refused (`PanelModel.Blocked`).
-- Every command's process logs the blocked sites and the policy on its standard error
-  (`Cli.java` reads the file through `BlockedSites.source`).
-- The popup says *Disconnected: is the MCP server running?* to an agent of either interface
-  (`popup.ts`).
-- Three texts in code still say MCP first: the server's `--help` ("TabGoblin MCP server"), the
-  first line of `tabgoblin tools`, and a command's `--help`. `McpMainTest` holds the first word
-  for word.
 - With no session, `browser_status` and the "no website is authorized" errors still tell the
   agent only to ask the user to open the site and authorize the tab (`BrowserService.java`
-  `status`, `policy.ts` `checkGate` and `resolveSession`). The six skills say to request
-  the site first (`browser_request_access`, `request-access`). Both ways work; an agent without
+  `status`, `policy.ts` `checkGate` and `resolveSession`). The three skills say to request
+  the site first (`request-access`). Both ways work; an agent without
   the skill never learns of the request. Changing the text is a change of what the tools say.
 - `release/bundle.sh` does not look at an `app.classpath` line of `TabGoblin.cfg`.
 - The download's documentation links to pages it does not hold (`docs/agents/`, `TODO.md`,
@@ -130,8 +121,8 @@ taken, which only a Windows machine with such a range shows.
   a folder shows no icon.
 - **macOS and other Linux desktops:** the panel never looked at; the copy button's clipboard
   never tried.
-- **Codex and Copilot:** their setup lines never run; none of the six skills loaded in its agent;
-  how the server is added to them could not be read from their documentation.
+- **Agents:** none of the three skills loaded in its agent; the commands never run by Codex or
+  Copilot.
 - **The command line on Windows and macOS** beyond reading and Explore: Write, `submit`,
   `tabgoblin.cmd`, quoting JSON (`--args-file` and `--args -` are there for it).
 - **Reserved ports (WP-28):** never run on a machine whose system keeps the port back; the
@@ -156,8 +147,6 @@ taken, which only a Windows machine with such a range shows.
   the owner says otherwise.
 - **Choices a session made, to keep or change:**
   - A command line agent is kept ten minutes without a command (`TABGOBLIN_COMMAND_IDLE_SECONDS`).
-  - A command under a key that an MCP agent holds is refused (`AGENT_IN_USE`), not let into that
-    agent.
   - Setup writes nothing but the skill, so the agent is told the command's path by the user.
   - WP-27: the strict profile's values (eight hours, thirty minutes); redaction cannot be
     switched off; a frame under 8 pixels a side does not hold a picture back; search runs on an
@@ -166,5 +155,5 @@ taken, which only a Windows machine with such a range shows.
     keeps the one before back; a port another program holds is not stepped over.
   - `OFF` on the toolbar badge when no agent is there to act.
   - The popup's setting is called "Indicator in the page" where the documentation says notice.
-- **Not built:** a build without the MCP SDK; progress while a command waits; a skill installed
+- **Not built:** progress while a command waits; a skill installed
   into one project; a second, machine-wide settings file that the user's own cannot loosen.

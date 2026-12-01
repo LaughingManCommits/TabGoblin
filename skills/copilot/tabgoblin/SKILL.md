@@ -125,9 +125,8 @@ user asked for exactly that.
   `screenshot` needs `--out <file>` with it.
 - **The exit code:** 0, it went through. 1, the command was refused or failed, as the code
   says. 2, the command line was wrong (`USAGE`) and nothing was sent: read the message and
-  `--help`. 3, nothing was sent, because no server could be had (`NO_SERVER`), an agent of
-  your name is connected in another way (`AGENT_IN_USE`), or the command line is turned off
-  (`INTERFACE_NOT_ALLOWED`): tell the user. 4, with
+  `--help`. 3, nothing was sent, because no server could be had (`NO_SERVER`): tell the user; or
+  because another command of yours was being let in at that moment (`AGENT_IN_USE`). 4, with
   `"outcome": "unknown"`: the command was sent and no answer came.
 - **Let a command finish.** One that waits for the user's answer to a submission takes up to
   95 seconds. Ending it cancels it in the browser, and its outcome is then unknown.
@@ -252,9 +251,8 @@ retried for you, and a refusal is never an error to work around.
 | `SITE_BLOCKED` | The user has blocked that site for every agent. There is no other way to it; tell the user |
 | `SITE_NOT_ALLOWED`, `ACCESS_RESTRICTED`, `SCREENSHOTS_DISABLED` | The user's security policy rules it out: the site, the access level, or a screenshot. There is no other way; tell the user. `status` says what the policy restricts |
 | `AGENT_REVOKED` | The user revoked this agent. No command works; tell the user and stop. Do not come back under another name |
-| `INTERFACE_NOT_ALLOWED` | The user's settings have the command line turned off. Nothing was sent, and no command works; tell the user and stop. Do not switch to MCP by yourself |
 | `NO_SERVER` | Report the connection stage in the answer. If a sandboxed shell requires local connection approval, ask the user through the host. After approval, only repeat the same read-only `status` check that reported nothing was sent. Keep the launcher, identity and port settings the same |
-| `AGENT_IN_USE` | The server was reached and MCP holds this identity. Tell the user, and leave the choice to them: disconnect the MCP client to use this name here, or choose a separate CLI agent and authorize a tab for it. Do not promise that the MCP agent's tabs carry over to the command line |
+| `AGENT_IN_USE` | Another command of yours was being let in at the same moment, and this one was not. Nothing was sent. Run your commands one after another, each once the one before has answered, and then this one again |
 | `USAGE` | The command line was wrong, and nothing was sent. Read the message and the command's `--help` |
 | `APPROVAL_STALE` | What would be submitted changed after the user was asked. Nothing was sent. Take a new snapshot, check the content, and submit again |
 | `SCREENSHOT_BLOCKED` | If the requested subject is in the cross-origin frame, tell the user its screenshot is blocked. If the frame is elsewhere, scroll it out of view while keeping the subject visible. You can still read the surrounding page as text |

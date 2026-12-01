@@ -13,28 +13,16 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * The command line and MCP are two adapters side by side over one core, and neither is built on
- * the other: the way of a command from the terminal to the browser runs through nothing of MCP.
- * This is what a user shows to an organisation that forbids MCP, so it is held here, by the sources.
+ * The command line is the one way in, and nothing of MCP is left in the server: no class imports
+ * the protocol's SDK, and the build does not carry it. This is what a user shows to an organisation
+ * that forbids MCP, so it is held here, by the sources.
  */
 class SeparationTest {
 
     private static final Path SOURCES = Path.of("src", "main", "java", "tabgoblin");
 
-    /** The classes a command runs through, from the command line to the extension's connection. */
-    private static final List<String> COMMAND_LINE = List.of("Cli", "Link", "Hub", "Commands", "ToolDefs", "BrowserService",
-            "WebSocketBridge", "BlockedSites", "AgentKeys", "Pairing", "Timings", "Ports");
-
     @Test
-    void theCommandLinesWayToTheBrowserImportsNothingOfMcp() throws IOException {
-        for (String name : COMMAND_LINE) {
-            String source = Files.readString(SOURCES.resolve(name + ".java"), StandardCharsets.UTF_8);
-            assertFalse(source.contains("io.modelcontextprotocol"), name + ".java speaks of MCP, and a command runs through it");
-        }
-    }
-
-    @Test
-    void onlyTheMcpAdapterImportsMcp() throws IOException {
+    void noSourceOfTheServerImportsMcp() throws IOException {
         try (Stream<Path> files = Files.list(SOURCES)) {
             List<String> speaking = files.map(Path::getFileName).map(Path::toString).filter(file -> file.endsWith(".java"))
                     .filter(file -> {
@@ -44,19 +32,30 @@ class SeparationTest {
                             throw new java.io.UncheckedIOException(e);
                         }
                     }).sorted().toList();
-            // The MCP conversation of an agent (Agent, Progress), the tool specifications and
-            // the entry point that starts the jar as an MCP server (McpMain), and nothing else.
-            assertEquals(List.of("Agent.java", "McpMain.java", "Progress.java"), speaking);
+            assertEquals(List.of(), speaking);
         }
     }
 
     @Test
-    void bothAdaptersAreBuiltFromTheOneDefinitionOfTheTools() {
+    void theBuildDoesNotCarryTheMcpSdk() throws IOException {
+        String pom = Files.readString(Path.of("pom.xml"), StandardCharsets.UTF_8);
+        assertFalse(pom.contains("io.modelcontextprotocol"), "pom.xml names the MCP SDK");
+        assertFalse(classAvailable("io.modelcontextprotocol.spec.McpSchema"), "the MCP SDK is on the class path");
+    }
+
+    private static boolean classAvailable(String name) {
+        try {
+            Class.forName(name, false, SeparationTest.class.getClassLoader());
+            return true;
+        } catch (ClassNotFoundException e) {
+            return false;
+        }
+    }
+
+    @Test
+    void theCommandsAreBuiltFromTheOneDefinitionOfTheTools() {
         List<String> defined = ToolDefs.ALL.stream().map(ToolDefs.Tool::name).toList();
-        List<String> mcp = McpMain.toolSpecs(null, io.modelcontextprotocol.json.McpJsonDefaults.getMapper()).stream()
-                .map(spec -> spec.tool().name()).toList();
         List<String> commands = Cli.tools().stream().map(ToolDefs.Tool::name).toList();
-        assertEquals(defined, mcp);
         assertEquals(defined, commands);
         assertEquals(15, defined.size());
         for (ToolDefs.Tool tool : ToolDefs.ALL) {

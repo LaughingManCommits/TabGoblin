@@ -1,22 +1,14 @@
 package tabgoblin;
 
-import io.modelcontextprotocol.json.McpJsonDefaults;
-import io.modelcontextprotocol.json.McpJsonMapper;
-import io.modelcontextprotocol.server.McpServer;
-import io.modelcontextprotocol.server.McpSyncServer;
-import io.modelcontextprotocol.server.transport.StdioServerTransportProvider;
-import io.modelcontextprotocol.spec.McpSchema;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.util.function.Supplier;
 
 /**
- * One agent as a server holds it: the MCP conversation with it, its tools, and its own view of the
- * server's connection to the extension. The one server has one of these for each agent that is
- * connected to it; a process that serves its agent alone has one.
+ * One agent as the server holds it: its tools, and its own view of the server's connection to the
+ * extension. The one server has one of these for each agent whose commands it runs; each command
+ * is a conversation of its own with it ({@link Commands}), and the agent stays between them.
  *
  * <p>Nothing here is shared between agents: an agent's sessions, its times and its tool calls are
- * its own, as they were when each agent had a process of its own.
+ * its own.
  */
 final class Agent {
 
@@ -49,45 +41,26 @@ final class Agent {
     private final String startupProblem;
     /** The same for the log, in one short line: the window has the whole of it above. */
     private final String startupLogged;
-    /** The conversation this agent was begun with; null for an agent that comes by commands, each with a conversation of its own. */
-    private volatile McpSyncServer mcp;
 
-    private Agent(WebSocketBridge bridge, String startupProblem, String startupLogged, BrowserService service, McpSyncServer mcp) {
+    private Agent(WebSocketBridge bridge, String startupProblem, String startupLogged, BrowserService service) {
         this.bridge = bridge;
         this.startupProblem = startupProblem;
         this.startupLogged = startupLogged;
         this.service = service;
-        this.mcp = mcp;
     }
 
     /**
-     * Begins to serve one agent on the server's connection to the extension; the MCP conversation
-     * is read from {@code in} and answered on {@code out}.
+     * An agent with its view of the extension and its tools. Each of its commands ({@link Cli}) is
+     * a conversation of its own ({@link Commands}).
      *
-     * @param server     the server's one connection, or null where this process could get no port
-     * @param onInputEnd run once when {@code in} ends: the agent has gone
-     * @param unpaired   asked when a tool finds no browser: what is known of the browser. Whoever
-     *                   answers may bring the server's window up
-     * @param identity   who this agent is: the id of its key, proven before this is called, or an id for this start
-     * @param window     shows the server's window on the agent's word, and says whether it is on the user's screen
-     */
-    static Agent serve(Settings settings, ExtensionServer server, InputStream in, OutputStream out, Runnable onInputEnd,
-            Supplier<BrowserService.Unpaired> unpaired, AgentKeys.Identity identity, java.util.function.BooleanSupplier window) {
-        Agent agent = open(settings, server, unpaired, identity, false, window);
-        agent.mcp = agent.converse(in, out, onInputEnd);
-        return agent;
-    }
-
-    /**
-     * An agent with its view of the extension and its tools, and no conversation yet. For an agent
-     * that comes by commands ({@link Cli}) each command is a conversation of its own
-     * ({@link Commands}), and the agent stays between them.
-     *
-     * @param byCommands the agent comes by commands of the command line, and not by MCP
-     * @param window     shows the server's window on the agent's word, and says whether it is on the user's screen
+     * @param server   the server's one connection, or null where there is none to be had
+     * @param unpaired asked when a tool finds no browser: what is known of the browser. Whoever
+     *                 answers may bring the server's window up
+     * @param identity who this agent is: the id of its key, proven before this is called, or an id for this start
+     * @param window   shows the server's window on the agent's word, and says whether it is on the user's screen
      */
     static Agent open(Settings settings, ExtensionServer server, Supplier<BrowserService.Unpaired> unpaired,
-            AgentKeys.Identity identity, boolean byCommands, java.util.function.BooleanSupplier window) {
+            AgentKeys.Identity identity, java.util.function.BooleanSupplier window) {
         WebSocketBridge bridge = new WebSocketBridge(server, identity.id());
         String startupProblem = null;
         String startupLogged = null;
@@ -96,28 +69,8 @@ final class Agent {
             startupProblem = noPort(settings.port(), answering);
             startupLogged = noPortLogged(settings.port(), answering);
         }
-        BrowserService service = new BrowserService(bridge, startupProblem, unpaired, identity, byCommands, window);
-        return new Agent(bridge, startupProblem, startupLogged, service, null);
-    }
-
-    /**
-     * One MCP conversation with this agent, read from {@code in} and answered on {@code out}. The
-     * tools are this agent's, whichever conversation calls them.
-     *
-     * @param onInputEnd run once when {@code in} ends
-     */
-    McpSyncServer converse(InputStream in, OutputStream out, Runnable onInputEnd) {
-        McpJsonMapper mapper = McpJsonDefaults.getMapper();
-        // An agent's name is taken from its opening message: a server that was started again is
-        // given its tabs back by that name, and should not have to wait for a tool call to have it.
-        // And the input's end is the agent's going, also where the SDK does not say so.
-        StdinTap tap = new StdinTap(in, onInputEnd, service::noteClient, Log.of(bridge.clientId()));
-        return McpServer.sync(new StdioServerTransportProvider(mapper, tap, out))
-                .serverInfo(McpMain.identity())
-                .instructions(ToolDefs.INSTRUCTIONS)
-                .capabilities(McpSchema.ServerCapabilities.builder().tools(false).build())
-                .tools(McpMain.toolSpecs(service, mapper, tap))
-                .build();
+        BrowserService service = new BrowserService(bridge, startupProblem, unpaired, identity, window);
+        return new Agent(bridge, startupProblem, startupLogged, service);
     }
 
     /**
@@ -188,19 +141,11 @@ final class Agent {
     }
 
     /**
-     * Ends this agent's part in order: the MCP conversation first, so that nothing new is taken on,
-     * then its place among the server's agents, which tells the extension that this agent is going
-     * away instead of leaving it to find out.
+     * Ends this agent's part: its place among the server's agents, which tells the extension that
+     * this agent is going away instead of leaving it to find out. Its commands are ended before
+     * this, by whoever ends it.
      */
     void close() {
-        McpSyncServer own = mcp;
-        if (own != null) {
-            try {
-                own.closeGracefully();
-            } catch (RuntimeException e) {
-                // ending anyway
-            }
-        }
         try {
             bridge.close();
         } catch (RuntimeException e) {

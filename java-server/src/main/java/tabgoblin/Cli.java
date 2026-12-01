@@ -25,7 +25,7 @@ import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * The tools as commands of a terminal, for an agent that runs programs and has no MCP:
+ * The tools as commands of a terminal: how every agent reaches them.
  *
  * <pre>
  *   tabgoblin tools --json
@@ -33,12 +33,11 @@ import tools.jackson.databind.node.ObjectNode;
  *   tabgoblin click --agent claude-code --session s1 --ref 12
  * </pre>
  *
- * <p>It is an adapter and nothing else, beside the one for MCP and not on top of it. The commands
- * and their arguments are the tools' one definition ({@link ToolDefs}), read here instead of
- * written again. A command is one tool call, sent through the same link an MCP client's process is
- * ({@link Link}), with the same proofs, to the same server, which runs it as it runs any call
- * ({@link Commands}); nothing of MCP is spoken or run for it. What a command may do is decided
- * where it is decided for MCP, in the server and the extension, and nowhere here.
+ * <p>It is an adapter and nothing else. The commands and their arguments are the tools' one
+ * definition ({@link ToolDefs}), read here instead of written again. A command is one tool call,
+ * sent through a link ({@link Link}), with its proofs, to the one server, which runs it
+ * ({@link Commands}). What a command may do is decided in the server and the extension, and
+ * nowhere here.
  *
  * <p>Each command is a process of its own. The agent is the same at every one by its key
  * ({@link AgentKeys}), which is why a command names its agent, and the server keeps that agent's
@@ -64,7 +63,7 @@ final class Cli {
     /** Longer than any tool's own limit in the server: a command that has no answer by then never gets one. */
     static final long ANSWER_WITHIN_MS = 150_000;
 
-    /** The options that are the server's own, as {@link McpMain.Options} reads them: with a value, and without. */
+    /** The options that are the server's own, as {@link Main.Options} reads them: with a value, and without. */
     static final Set<String> SERVER_VALUES = Set.of("--agent", "--port", "--token-file", "--extension-origin", "--settings");
     static final Set<String> SERVER_FLAGS = Set.of("--panel", "--no-panel");
     /** The options of the command line itself. */
@@ -75,7 +74,7 @@ final class Cli {
 
     /** Makes the link of one command, to the one server. */
     interface Links {
-        Link open(InputStream in, OutputStream out, McpMain.Options options) throws IOException;
+        Link open(InputStream in, OutputStream out, Main.Options options) throws IOException;
     }
 
     /** What a command line asks for. */
@@ -106,6 +105,15 @@ final class Cli {
         this.links = links;
     }
 
+    /** Whether the system keeps a port back: nothing can listen on it, and nothing does. */
+    private java.util.function.IntPredicate keptBack = port -> !Ports.usable(port);
+
+    /** For tests: which ports the system keeps back. */
+    Cli keptBack(java.util.function.IntPredicate keptBack) {
+        this.keptBack = keptBack;
+        return this;
+    }
+
     /** For tests: a shorter wait for an answer. */
     Cli answerWithin(long ms) {
         answerWithin = ms;
@@ -119,7 +127,7 @@ final class Cli {
 
     // ---- The commands: the tools' definitions, and nothing beside them
 
-    /** The tools as the server defines them, for both interfaces. */
+    /** The tools as the server defines them. */
     static List<ToolDefs.Tool> tools() {
         return ToolDefs.ALL;
     }
@@ -149,7 +157,7 @@ final class Cli {
         ObjectNode all = JSON.createObjectNode();
         all.put("ok", true);
         all.put("name", "TabGoblin");
-        all.put("version", McpMain.version());
+        all.put("version", Main.version());
         all.put("usage", "tabgoblin <command> --agent <name> [--<argument> <value> ...] [--args <json object>]");
         all.put("instructions", ToolDefs.INSTRUCTIONS);
         ArrayNode list = all.putArray("tools");
@@ -168,11 +176,11 @@ final class Cli {
                 + "The same name at every command is the same agent, with the same sessions.");
         options.put("--<argument> <value>", "One argument of the tool, by its name in inputSchema; a dash may stand for an underscore. "
                 + "A boolean needs no value. An array or an object is given as JSON.");
-        options.put("--args <json object>", "All arguments as one JSON object, as an MCP client would send them. \"--args -\" reads it "
+        options.put("--args <json object>", "All arguments as one JSON object, by their names in inputSchema. \"--args -\" reads it "
                 + "from standard input. Single arguments given beside it come on top.");
         options.put("--args-file <path>", "The same, read from a file.");
         options.put("--out <path>", "With screenshot: write the image to this file, and say its path in place of the base64 data.");
-        options.put("--plain", "Print the answer as the text it is, as an MCP client gets it, in place of the JSON object: for an agent "
+        options.put("--plain", "Print the answer as the text it is, the field text of the JSON object, in place of the object: for an agent "
                 + "that reads it. An error is the one line Error [CODE]: message, and the exit code says the rest. With screenshot it needs --out.");
         options.put("--help", "After a command: its description and arguments as text.");
         ObjectNode output = all.putObject("output");
@@ -238,14 +246,14 @@ final class Cli {
     /**
      * Reads a command line against the tool's own schema. Nothing is guessed: an option the tool
      * does not have, a value of another type and a missing required argument are refused here,
-     * before anything is sent. What an argument may be beyond its type the server decides, as for MCP.
+     * before anything is sent. What an argument may be beyond its type the server decides.
      */
-    Invocation parse(String[] args) throws McpMain.UsageException {
+    Invocation parse(String[] args) throws Main.UsageException {
         String command = args[0];
         boolean listing = command.equals("tools");
         ToolDefs.Tool tool = listing ? null : toolOf(command);
         if (!listing && tool == null) {
-            throw new McpMain.UsageException("Unknown command: " + command + ". \"tabgoblin tools\" lists the commands.");
+            throw new Main.UsageException("Unknown command: " + command + ". \"tabgoblin tools\" lists the commands.");
         }
         JsonNode properties = listing ? JSON.createObjectNode() : schemaOf(tool).path("properties");
         ObjectNode given = JSON.createObjectNode();
@@ -287,7 +295,7 @@ final class Cli {
                 String name = arg.substring(2).replace('-', '_');
                 JsonNode about = properties.path(name);
                 if (about.isMissingNode()) {
-                    throw new McpMain.UsageException(commandOf(tool.name()) + " has no argument " + arg + ". \"tabgoblin "
+                    throw new Main.UsageException(commandOf(tool.name()) + " has no argument " + arg + ". \"tabgoblin "
                             + commandOf(tool.name()) + " --help\" lists its arguments.");
                 }
                 if (about.path("type").asString("").equals("boolean")) {
@@ -300,7 +308,7 @@ final class Cli {
                     i += inline == null ? 1 : 0;
                 }
             } else {
-                throw new McpMain.UsageException("Not understood: " + arg + ".");
+                throw new Main.UsageException("Not understood: " + arg + ".");
             }
         }
         if (listing) {
@@ -311,7 +319,7 @@ final class Cli {
             for (var entry : whole.properties()) {
                 JsonNode about = properties.path(entry.getKey());
                 if (about.isMissingNode()) {
-                    throw new McpMain.UsageException(commandOf(tool.name()) + " has no argument \"" + entry.getKey() + "\".");
+                    throw new Main.UsageException(commandOf(tool.name()) + " has no argument \"" + entry.getKey() + "\".");
                 }
                 check("\"" + entry.getKey() + "\"", about, entry.getValue());
                 arguments.set(entry.getKey(), entry.getValue());
@@ -321,28 +329,28 @@ final class Cli {
         if (!help) {
             for (String name : required(schemaOf(tool))) {
                 if (!arguments.has(name)) {
-                    throw new McpMain.UsageException(commandOf(tool.name()) + " needs " + optionOf(name) + ".");
+                    throw new Main.UsageException(commandOf(tool.name()) + " needs " + optionOf(name) + ".");
                 }
             }
         }
         if (file != null && !tool.name().equals("browser_screenshot")) {
-            throw new McpMain.UsageException("--out goes with screenshot: no other command returns an image.");
+            throw new Main.UsageException("--out goes with screenshot: no other command returns an image.");
         }
         if (plain && !help && file == null && tool.name().equals("browser_screenshot")) {
-            throw new McpMain.UsageException("screenshot --plain needs --out <path>: an image is not text.");
+            throw new Main.UsageException("screenshot --plain needs --out <path>: an image is not text.");
         }
         return new Invocation(tool.name(), arguments, serverArgs, file, help, json, plain);
     }
 
-    private static String value(String option, String next) throws McpMain.UsageException {
+    private static String value(String option, String next) throws Main.UsageException {
         if (next == null) {
-            throw new McpMain.UsageException(option + " needs a value.");
+            throw new Main.UsageException(option + " needs a value.");
         }
         return next;
     }
 
     /** A value of the command line as the type the tool's schema gives its argument. */
-    private static JsonNode typed(String option, JsonNode about, String text) throws McpMain.UsageException {
+    private static JsonNode typed(String option, JsonNode about, String text) throws Main.UsageException {
         JsonNode value;
         switch (about.path("type").asString("string")) {
             case "integer" -> {
@@ -350,14 +358,14 @@ final class Cli {
                     long number = Long.parseLong(text.trim());
                     value = number == (int) number ? JSON.getNodeFactory().numberNode((int) number) : JSON.getNodeFactory().numberNode(number);
                 } catch (NumberFormatException e) {
-                    throw new McpMain.UsageException(option + " takes a whole number, not \"" + text + "\".");
+                    throw new Main.UsageException(option + " takes a whole number, not \"" + text + "\".");
                 }
             }
             case "array", "object" -> {
                 try {
                     value = JSON.readTree(text);
                 } catch (RuntimeException e) {
-                    throw new McpMain.UsageException(option + " takes JSON (" + about.path("type").asString() + "), and this is not JSON.");
+                    throw new Main.UsageException(option + " takes JSON (" + about.path("type").asString() + "), and this is not JSON.");
                 }
             }
             default -> value = JSON.getNodeFactory().stringNode(text);
@@ -366,7 +374,7 @@ final class Cli {
         return value;
     }
 
-    private static void check(String what, JsonNode about, JsonNode value) throws McpMain.UsageException {
+    private static void check(String what, JsonNode about, JsonNode value) throws Main.UsageException {
         String type = about.path("type").asString("string");
         boolean fits = switch (type) {
             case "integer" -> value.isIntegralNumber();
@@ -376,7 +384,7 @@ final class Cli {
             default -> value.isString();
         };
         if (!fits) {
-            throw new McpMain.UsageException(what + " takes " + (type.equals("integer") ? "a whole number" : "a value of type " + type) + ".");
+            throw new Main.UsageException(what + " takes " + (type.equals("integer") ? "a whole number" : "a value of type " + type) + ".");
         }
         if (about.has("enum")) {
             boolean among = false;
@@ -384,12 +392,12 @@ final class Cli {
                 among |= allowed.equals(value);
             }
             if (!among) {
-                throw new McpMain.UsageException(what + " is one of " + about.get("enum") + ", not " + value + ".");
+                throw new Main.UsageException(what + " is one of " + about.get("enum") + ", not " + value + ".");
             }
         }
     }
 
-    private static ObjectNode object(String option, String text) throws McpMain.UsageException {
+    private static ObjectNode object(String option, String text) throws Main.UsageException {
         try {
             if (JSON.readTree(text) instanceof ObjectNode object) {
                 return object;
@@ -397,22 +405,22 @@ final class Cli {
         } catch (RuntimeException e) {
             // said below
         }
-        throw new McpMain.UsageException(option + " takes one JSON object with the tool's arguments.");
+        throw new Main.UsageException(option + " takes one JSON object with the tool's arguments.");
     }
 
-    private static String read(Path file) throws McpMain.UsageException {
+    private static String read(Path file) throws Main.UsageException {
         try {
             return Files.readString(file, StandardCharsets.UTF_8);
         } catch (IOException e) {
-            throw new McpMain.UsageException("--args-file: the file cannot be read.");
+            throw new Main.UsageException("--args-file: the file cannot be read.");
         }
     }
 
-    private static String readAll(InputStream in) throws McpMain.UsageException {
+    private static String readAll(InputStream in) throws Main.UsageException {
         try {
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException e) {
-            throw new McpMain.UsageException("--args -: standard input cannot be read.");
+            throw new Main.UsageException("--args -: standard input cannot be read.");
         }
     }
 
@@ -421,17 +429,17 @@ final class Cli {
     /** Runs one command line, prints its one answer, and says the exit code. */
     int run(String[] args, UnaryOperator<String> environment) {
         Invocation asked;
-        McpMain.Options options;
+        Main.Options options;
         // Known before the command line is read as a whole: one that is not understood is answered the way it asked, too.
         plain = java.util.Arrays.asList(args).contains("--plain");
         try {
             asked = parse(args);
-            options = McpMain.Options.parse(asked.serverArgs().toArray(String[]::new), environment);
+            options = Main.Options.parse(asked.serverArgs().toArray(String[]::new), environment);
             if (asked.tool() != null && !asked.help() && options.agent() == null) {
-                throw new McpMain.UsageException("Name the agent with --agent <name> (or TABGOBLIN_AGENT), the same name at every "
+                throw new Main.UsageException("Name the agent with --agent <name> (or TABGOBLIN_AGENT), the same name at every "
                         + "command: by it the commands are one agent, and have its sessions.");
             }
-        } catch (McpMain.UsageException e) {
+        } catch (Main.UsageException e) {
             return fail(null, "USAGE", e.getMessage(), false, EXIT_USAGE);
         }
         if (asked.tool() == null) {
@@ -461,12 +469,8 @@ final class Cli {
         }
     }
 
-    private int call(Invocation asked, McpMain.Options options) {
+    private int call(Invocation asked, Main.Options options) {
         String tool = asked.tool();
-        BlockedSites.Rule policy = BlockedSites.source(options.settings()).get();
-        if (!policy.everything() && !policy.limits().cli()) {
-            return fail(tool, "INTERFACE_NOT_ALLOWED", BrowserService.interfaceOff(true, policy.limits()), false, EXIT_NO_SERVER);
-        }
         Lines answers = new Lines();
         PipedOutputStream to = new PipedOutputStream();
         Link link;
@@ -476,25 +480,21 @@ final class Cli {
             return fail(tool, "ERROR", "The command could not be set up.", false, EXIT_NO_SERVER);
         }
         if (!link.connect()) {
-            if (Hub.INTERFACE_NOT_ALLOWED.equals(link.refusal())) {
-                return fail(tool, "INTERFACE_NOT_ALLOWED", "The command line is off by the TabGoblin server's settings file "
-                        + "(interfaces = mcp): no agent comes this way, and nothing was sent. Only the user can change that. "
-                        + "Do not switch to MCP by yourself; tell the user.", false, EXIT_NO_SERVER);
-            }
             if ("agent_in_use".equals(link.refusal())) {
-                return fail(tool, "AGENT_IN_USE", "An agent with the identity \"" + options.agent() + "\" is connected to the "
-                        + "TabGoblin server through MCP, and a key has one agent at a time. Nothing was sent. Use that "
-                        + "agent's MCP tools, or run the commands under another --agent name: a new agent, with no tab "
-                        + "until the user authorizes one. Do not switch by yourself; tell the user.", false, EXIT_NO_SERVER);
+                return fail(tool, "AGENT_IN_USE", "The TabGoblin server was taking the agent \"" + options.agent() + "\" in by "
+                        + "another command at the same moment, and did not take this one in. Nothing was sent.", false, EXIT_NO_SERVER);
             }
+            List<Integer> ports = Ports.firsts(options.port(), options.portChosen());
+            // Where the system keeps every one of the server's ports back, that is the reason, and the user is told what to do.
+            String why = ports.stream().allMatch(keptBack::test) ? " " + Agent.noPort(ports.get(0), false) : "";
             return fail(tool, "NO_SERVER", "The TabGoblin server could not be reached or started on this machine"
-                    + (link.refusal() == null ? "" : " (" + link.refusal() + ")") + ". Nothing was sent. Tell the user.", false,
-                    EXIT_NO_SERVER);
+                    + (link.refusal() == null ? "" : " (" + link.refusal() + ")") + "." + why + " Nothing was sent. Tell the user.",
+                    false, EXIT_NO_SERVER);
         }
         CompletableFuture<Link.End> ended = new CompletableFuture<>();
         Daemons.start("tabgoblin-cli-link", () -> ended.complete(link.run()));
         try {
-            // The one message of this command, in the command line's own words: no MCP is spoken for it.
+            // The one message of this command.
             ObjectNode call = JSON.createObjectNode().put("type", Commands.CALL).put("tool", tool);
             call.set("arguments", asked.arguments());
             toLink = to;
@@ -622,12 +622,11 @@ final class Cli {
             String prefix = "Error [" + code + "]: ";
             String message = text.startsWith(prefix) ? text.substring(prefix.length()) : text;
             boolean unknown = UNKNOWN_OUTCOME.contains(code);
-            // The command line turned off after the server let this command in: nothing was sent, as when it refuses the link.
-            int exit = unknown ? EXIT_UNKNOWN : code.equals("INTERFACE_NOT_ALLOWED") ? EXIT_NO_SERVER : EXIT_FAILED;
+            int exit = unknown ? EXIT_UNKNOWN : EXIT_FAILED;
             return fail(tool, code, message, unknown, exit);
         }
         if (plain) {
-            // The text as an MCP client gets it. A picture is in its file: the command line was held to --out.
+            // The text alone. A picture is in its file: the command line was held to --out.
             out.println(text);
             JsonNode picture = answer.path("image");
             if (picture.isObject() && asked.out() != null) {
@@ -665,7 +664,7 @@ final class Cli {
     /** Prints an error as the one JSON object of this command: on the output for the agent, and in a line for a person. */
     private int fail(String tool, String code, String message, boolean unknown, int exit) {
         if (plain) {
-            // One line, as a tool's error reads for an MCP client. Whether the outcome is unknown is the exit code's to say.
+            // One line, as a tool's error reads in its text. Whether the outcome is unknown is the exit code's to say.
             out.println("Error [" + code + "]: " + message);
             out.flush();
             return exit;

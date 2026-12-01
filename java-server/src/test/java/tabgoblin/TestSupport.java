@@ -43,7 +43,7 @@ final class TestSupport {
         throw new IOException("no free port found");
     }
 
-    /** Runs the server's loop on a thread of its own, as {@code McpMain} does. */
+    /** Runs the server's loop on a thread of its own, as {@code Main} does. */
     static Hub serving(Hub hub) {
         Daemons.start("test-hub", hub::serve);
         return hub;

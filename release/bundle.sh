@@ -53,7 +53,7 @@ jlink --add-modules "$modules" --strip-debug --no-header-files --no-man-pages --
   --output "$stage/tabgoblin/runtime"
 
 # JavaFX's native files for this system, in the runtime, where the server tells JavaFX to take them
-# from (McpMain.nativeFilesFromDownload). Without them JavaFX unpacks its own from the jar into the
+# from (Main.nativeFilesFromDownload). Without them JavaFX unpacks its own from the jar into the
 # home folder and loads them from there, and a virus scanner on Windows took that for a program
 # that drops code into the user's profile and runs it.
 case "$system" in
@@ -113,7 +113,7 @@ else
 fi
 
 # It has to start on its own runtime, or it is no download.
-"$java" -jar "$stage/tabgoblin/tabgoblin.jar" --help | grep -q "TabGoblin MCP server" \
+"$java" -jar "$stage/tabgoblin/tabgoblin.jar" --help | grep -q "TabGoblin (tabgoblin)" \
   || { echo "The server does not start on the runtime that was made for it." >&2; exit 1; }
 
 rm -f "$out/$name.zip" "$out/$name.tar.gz"

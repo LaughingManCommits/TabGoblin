@@ -1,6 +1,7 @@
 ---
 name: tabgoblin
 description: Read and operate the browser tabs the user has authorized in their own Chrome, by running tabgoblin commands in a terminal. Use when a task needs a web page the user is logged in to, or asks to look at, click through, fill in or submit something in their browser. Covers the commands and their arguments, getting a tab authorized, reading long pages, acting by element refs, submitting safely, and what to do when a command refuses.
+when_to_use: The user mentions their browser, a tab, a page they have open or are logged in to, or TabGoblin; or a task needs a website that only their own Chrome can reach.
 ---
 
 # TabGoblin
@@ -12,14 +13,13 @@ fifteen commands of the `tabgoblin` program, which you run in a terminal: `statu
 or a way to run code in the page. The user decides which tab you may use, on which website, and
 how much you may do there.
 
-## In Codex
+## In Claude Code
 
-- This skill is used when a task matches its description. The user can also ask for it by
-  name, with `$tabgoblin`, or pick it from `/skills`.
-- You run the commands in your shell. A command may need the user's approval in Codex. That
-  is beside what the user decides in TabGoblin's popup, and does not replace it. Keep one
-  approval pending: do not start a second shell call while one waits.
-- Your name for `--agent` is `codex`, unless the user's setup gave you another.
+- You run the commands with your terminal tool. There are no TabGoblin tools in your tool list:
+  that is how TabGoblin is meant.
+- Claude Code may ask the user to allow a command. That is beside what the user decides in
+  TabGoblin's popup, and does not replace it.
+- Your name for `--agent` is `claude-code`, unless the user's setup gave you another.
 
 ## Start with the status
 
@@ -126,9 +126,8 @@ user asked for exactly that.
   `screenshot` needs `--out <file>` with it.
 - **The exit code:** 0, it went through. 1, the command was refused or failed, as the code
   says. 2, the command line was wrong (`USAGE`) and nothing was sent: read the message and
-  `--help`. 3, nothing was sent, because no server could be had (`NO_SERVER`), an agent of
-  your name is connected in another way (`AGENT_IN_USE`), or the command line is turned off
-  (`INTERFACE_NOT_ALLOWED`): tell the user. 4, with
+  `--help`. 3, nothing was sent, because no server could be had (`NO_SERVER`): tell the user; or
+  because another command of yours was being let in at that moment (`AGENT_IN_USE`). 4, with
   `"outcome": "unknown"`: the command was sent and no answer came.
 - **Let a command finish.** One that waits for the user's answer to a submission takes up to
   95 seconds. Ending it cancels it in the browser, and its outcome is then unknown.
@@ -253,9 +252,8 @@ retried for you, and a refusal is never an error to work around.
 | `SITE_BLOCKED` | The user has blocked that site for every agent. There is no other way to it; tell the user |
 | `SITE_NOT_ALLOWED`, `ACCESS_RESTRICTED`, `SCREENSHOTS_DISABLED` | The user's security policy rules it out: the site, the access level, or a screenshot. There is no other way; tell the user. `status` says what the policy restricts |
 | `AGENT_REVOKED` | The user revoked this agent. No command works; tell the user and stop. Do not come back under another name |
-| `INTERFACE_NOT_ALLOWED` | The user's settings have the command line turned off. Nothing was sent, and no command works; tell the user and stop. Do not switch to MCP by yourself |
 | `NO_SERVER` | Report the connection stage in the answer. If a sandboxed shell requires local connection approval, ask the user through the host. After approval, only repeat the same read-only `status` check that reported nothing was sent. Keep the launcher, identity and port settings the same |
-| `AGENT_IN_USE` | The server was reached and MCP holds this identity. Tell the user, and leave the choice to them: disconnect the MCP client to use this name here, or choose a separate CLI agent and authorize a tab for it. Do not promise that the MCP agent's tabs carry over to the command line |
+| `AGENT_IN_USE` | Another command of yours was being let in at the same moment, and this one was not. Nothing was sent. Run your commands one after another, each once the one before has answered, and then this one again |
 | `USAGE` | The command line was wrong, and nothing was sent. Read the message and the command's `--help` |
 | `APPROVAL_STALE` | What would be submitted changed after the user was asked. Nothing was sent. Take a new snapshot, check the content, and submit again |
 | `SCREENSHOT_BLOCKED` | If the requested subject is in the cross-origin frame, tell the user its screenshot is blocked. If the frame is elsewhere, scroll it out of view while keeping the subject visible. You can still read the surrounding page as text |

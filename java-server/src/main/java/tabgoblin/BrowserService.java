@@ -13,7 +13,7 @@ import tools.jackson.databind.node.ObjectNode;
 
 /**
  * The generic browser tools. Validates tool arguments, forwards one command to the extension and
- * renders the answer. It has no knowledge of any particular website and no dependency on MCP types.
+ * renders the answer. It has no knowledge of any particular website, and none of how the agent's call came.
  *
  * <p>Every tool is bound to a browser session (one authorized tab). The session may be left out
  * only while this agent has exactly one; the extension enforces ownership and permissions.
@@ -101,10 +101,8 @@ public final class BrowserService {
     private final java.util.function.Supplier<Unpaired> unpaired;
     /** Shows the server's window, or brings it up where it is there, and says whether it is on the user's screen. */
     private final java.util.function.BooleanSupplier window;
-    /** Who this agent is: by a key of its own, or for this start only. */
+    /** Who this agent is: by a key of its own, or for this command only. */
     private final AgentKeys.Identity identity;
-    /** Which way the agent comes: by commands of the command line, or by MCP. The policy can turn one of them off. */
-    private final boolean byCommands;
 
     public BrowserService(WebSocketBridge bridge, String startupProblem) {
         this(bridge, startupProblem, () -> Unpaired.NOTHING_KNOWN);
@@ -116,19 +114,13 @@ public final class BrowserService {
 
     BrowserService(WebSocketBridge bridge, String startupProblem, java.util.function.Supplier<Unpaired> unpaired,
             AgentKeys.Identity identity) {
-        this(bridge, startupProblem, Duration.ofSeconds(30), Duration.ofSeconds(10), unpaired, identity, false);
-    }
-
-    /** @param byCommands the agent comes by commands of the command line, and not by MCP */
-    BrowserService(WebSocketBridge bridge, String startupProblem, java.util.function.Supplier<Unpaired> unpaired,
-            AgentKeys.Identity identity, boolean byCommands) {
-        this(bridge, startupProblem, unpaired, identity, byCommands, NO_WINDOW);
+        this(bridge, startupProblem, unpaired, identity, NO_WINDOW);
     }
 
     /** @param window shows the server's window, or brings it up, and says whether it is on the user's screen */
     BrowserService(WebSocketBridge bridge, String startupProblem, java.util.function.Supplier<Unpaired> unpaired,
-            AgentKeys.Identity identity, boolean byCommands, java.util.function.BooleanSupplier window) {
-        this(bridge, startupProblem, Duration.ofSeconds(30), Duration.ofSeconds(10), unpaired, identity, byCommands, window);
+            AgentKeys.Identity identity, java.util.function.BooleanSupplier window) {
+        this(bridge, startupProblem, Duration.ofSeconds(30), Duration.ofSeconds(10), unpaired, identity, window);
     }
 
     /** A server that has no window to show. */
@@ -149,22 +141,15 @@ public final class BrowserService {
 
     BrowserService(WebSocketBridge bridge, String startupProblem, Duration defaultTimeout, Duration connectGrace,
             java.util.function.Supplier<Unpaired> unpaired, AgentKeys.Identity identity) {
-        this(bridge, startupProblem, defaultTimeout, connectGrace, unpaired, identity, false);
+        this(bridge, startupProblem, defaultTimeout, connectGrace, unpaired, identity, NO_WINDOW);
     }
 
     BrowserService(WebSocketBridge bridge, String startupProblem, Duration defaultTimeout, Duration connectGrace,
-            java.util.function.Supplier<Unpaired> unpaired, AgentKeys.Identity identity, boolean byCommands) {
-        this(bridge, startupProblem, defaultTimeout, connectGrace, unpaired, identity, byCommands, NO_WINDOW);
-    }
-
-    BrowserService(WebSocketBridge bridge, String startupProblem, Duration defaultTimeout, Duration connectGrace,
-            java.util.function.Supplier<Unpaired> unpaired, AgentKeys.Identity identity, boolean byCommands,
-            java.util.function.BooleanSupplier window) {
+            java.util.function.Supplier<Unpaired> unpaired, AgentKeys.Identity identity, java.util.function.BooleanSupplier window) {
         this.window = window;
-        // Without a word on who the agent is, it is the bridge's id for this start.
+        // Without a word on who the agent is, it is the bridge's id for this command.
         this.identity = identity != null ? identity
                 : new AgentKeys.Identity(bridge.clientId(), null, false, () -> false);
-        this.byCommands = byCommands;
         this.unpaired = unpaired;
         this.bridge = bridge;
         this.json = bridge.json();
@@ -233,25 +218,16 @@ public final class BrowserService {
     private String revokedMessage() {
         return "The user revoked this agent (\"" + identity.label() + "\") on this machine, so it has no tool. Nothing "
                 + "was done. Do not try another way: tell the user, who can allow it again by running the server's jar "
-                + "with --allow-agent " + identity.label() + " and starting this agent again.";
+                + "with --allow-agent " + identity.label() + ". Its next command is then a new agent, with no tab.";
     }
 
     /** Who this agent is, in the words of the status: whether its tabs are its own again after a restart. */
     private String identityLine() {
         if (identity.persistent()) {
-            return " (identity \"" + identity.label() + "\": the same agent at every start)";
+            return " (identity \"" + identity.label() + "\": the same agent at every command)";
         }
-        if (identity.label() != null) {
-            return " (another agent with the identity \"" + identity.label() + "\" is connected: this one has an id "
-                    + "for this start only, and its tabs do not come back after a restart)";
-        }
-        return " (no identity of its own: its tabs do not come back after a restart. The user gives it one by "
-                + "adding --agent <name> to the command that starts this server)";
-    }
-
-    /** Whether this agent comes by commands of the command line, and not by MCP. */
-    boolean byCommands() {
-        return byCommands;
+        return " (no identity of its own: its key could not be read or made, so it is a new agent at every command, "
+                + "and no tab stays with it. The server's log says why)";
     }
 
     /** The id of this agent, as the extension and the log know it. */
@@ -259,7 +235,7 @@ public final class BrowserService {
         return bridge.clientId();
     }
 
-    /** Records what the agent is called, for the extension's activity panel: an MCP client's own name, or the command line's. */
+    /** Records what the agent is called, for the extension's activity panel: its key's name, with "(command line)". */
     public void noteClient(String name) {
         bridge.setClientName(name);
     }
@@ -283,12 +259,6 @@ public final class BrowserService {
         if (identity.revoked().getAsBoolean()) {
             bridge.refused(null, tool, "AGENT_REVOKED");
             return ToolResult.error("AGENT_REVOKED", revokedMessage());
-        }
-        // An agent of an interface the user's policy turned off is told so by every tool, and nothing is sent for it.
-        BlockedSites.Rule policy = bridge.blocked();
-        if (!policy.everything() && !policy.limits().allows(byCommands)) {
-            bridge.refused(null, tool, "INTERFACE_NOT_ALLOWED");
-            return ToolResult.error("INTERFACE_NOT_ALLOWED", interfaceOff(byCommands, policy.limits()));
         }
         if (tool.equals("browser_show_panel")) {
             // The window is the server's: it is shown without a browser, and nothing is sent for it.
@@ -338,13 +308,6 @@ public final class BrowserService {
         String session = session(a);
         refuseIfBlocked(checkedAs, session, null);
         return bridge.send(action, session, params, timeout);
-    }
-
-    /** What an agent is told when the user's settings have turned its interface off. Only the user can change it. */
-    static String interfaceOff(boolean byCommands, BlockedSites.Limits limits) {
-        return (byCommands ? "The command line is off" : "MCP is off") + " by the TabGoblin server's settings file (interfaces = "
-                + limits.interfaces() + "): no agent comes this way, and nothing was sent. Only the user can change that, in the "
-                + "settings of the TabGoblin server. Do not switch to the other interface by yourself; tell the user.";
     }
 
     /** What an agent is told of a site on the user's list. It names the one site it tried, and never the list. */
@@ -611,7 +574,7 @@ public final class BrowserService {
     /** The user's restrictions as an agent is told them: what holds, and not which sites are allowed. */
     private static String policyLine(BlockedSites.Limits limits) {
         BlockedSites.Limits shown = new BlockedSites.Limits(limits.strict(), List.of(), limits.screenshots(), limits.maxAccess(),
-                limits.sessionMaxMinutes(), limits.sessionIdleMinutes(), limits.cli(), limits.mcp());
+                limits.sessionMaxMinutes(), limits.sessionIdleMinutes());
         String said = shown.summary();
         if (!limits.allowed().isEmpty()) {
             said = (said.isEmpty() ? "" : said + "; ") + "agents work only on the sites the user allows";

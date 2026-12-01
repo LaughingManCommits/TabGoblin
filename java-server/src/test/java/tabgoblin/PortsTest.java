@@ -53,9 +53,9 @@ class PortsTest {
     @Test
     void theUsersOwnPortIsTheOnlyOneAndWithoutOneItIsTheList() {
         assertEquals(List.of(5000), Ports.firsts(5000, true));
-        assertEquals(List.of(McpMain.DEFAULT_PORT), Ports.firsts(McpMain.DEFAULT_PORT, true), "also when it is the usual one");
-        assertEquals(Ports.FIRST, Ports.firsts(McpMain.DEFAULT_PORT, false));
-        assertEquals(McpMain.DEFAULT_PORT, Ports.FIRST.get(0), "the port there always was comes first: nothing changes where it works");
+        assertEquals(List.of(Main.DEFAULT_PORT), Ports.firsts(Main.DEFAULT_PORT, true), "also when it is the usual one");
+        assertEquals(Ports.FIRST, Ports.firsts(Main.DEFAULT_PORT, false));
+        assertEquals(Main.DEFAULT_PORT, Ports.FIRST.get(0), "the port there always was comes first: nothing changes where it works");
     }
 
     @Test
@@ -84,7 +84,7 @@ class PortsTest {
     void aServerTakesTheNextPortWhereTheFirstIsKeptBackAndAnAgentsProcessFindsItThere() throws Exception {
         int keptBack = freePort();
         int given = freePort();
-        Hub hub = serving(McpMain.openWhereThePortsAre(settings(keptBack), List.of(keptBack, given), false, port -> port != keptBack));
+        Hub hub = serving(Main.openWhereThePortsAre(settings(keptBack), List.of(keptBack, given), false, port -> port != keptBack));
         assertEquals(given, hub.port());
 
         // The agent's process looks at each port in turn: nobody answers on the first, the server does on the second.
@@ -97,7 +97,7 @@ class PortsTest {
     void whereTheFirstPortIsGivenOutNothingChanges() throws Exception {
         int first = freePort();
         int other = freePort();
-        Hub hub = serving(McpMain.openWhereThePortsAre(settings(first), List.of(first, other), false));
+        Hub hub = serving(Main.openWhereThePortsAre(settings(first), List.of(first, other), false));
         assertEquals(first, hub.port());
     }
 
@@ -105,14 +105,14 @@ class PortsTest {
     void aServerThatIsThereAlreadyIsNoReasonForAnotherOnTheNextPort() throws Exception {
         int first = freePort();
         int other = freePort();
-        serving(McpMain.openWhereThePortsAre(settings(first), List.of(first, other), false));
-        assertNull(McpMain.openWhereThePortsAre(settings(first), List.of(first, other), false), "one server is enough");
+        serving(Main.openWhereThePortsAre(settings(first), List.of(first, other), false));
+        assertNull(Main.openWhereThePortsAre(settings(first), List.of(first, other), false), "one server is enough");
         assertFalse(Ports.answers(other), "and none was started on the other port");
     }
 
     @Test
     void noPortGivenOutIsNoServer() {
-        assertNull(McpMain.openWhereThePortsAre(settings(1), List.of(1, 2), false, port -> false));
+        assertNull(Main.openWhereThePortsAre(settings(1), List.of(1, 2), false, port -> false));
     }
 
     @Test

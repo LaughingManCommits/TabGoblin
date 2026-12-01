@@ -77,10 +77,10 @@ test('a version Chrome would refuse is refused before anything is written', (t) 
 
 test('a place that is not found stops the change, and no file is written', (t) => {
   const root = copyOfTree(t);
-  const file = 'e2e/mcp-client.mjs';
-  writeFileSync(join(root, file), read(root, file).replace('clientInfo:', 'clientDetails:'));
+  const file = 'java-server/pom.xml';
+  writeFileSync(join(root, file), read(root, file).replace('<artifactId>tabgoblin</artifactId>', '<artifactId>tabgoblin-server</artifactId>'));
   const before = FILES.map((name) => read(root, name));
-  assert.throws(() => setVersion('9.9.9', { root }), /e2e\/mcp-client\.mjs: the version's place was found 0 times/);
+  assert.throws(() => setVersion('9.9.9', { root }), /java-server\/pom\.xml: the version's place was found 0 times/);
   assert.deepEqual(FILES.map((name) => read(root, name)), before);
 });
 

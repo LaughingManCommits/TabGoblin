@@ -3,8 +3,6 @@ package tabgoblin;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.modelcontextprotocol.json.McpJsonDefaults;
-import io.modelcontextprotocol.spec.McpSchema;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -44,11 +42,9 @@ class ToolReferenceTest {
         return sections;
     }
 
-    private static Map<String, McpSchema.Tool> tools() {
-        WebSocketBridge bridge = new WebSocketBridge(null, "c-tools");
-        Map<String, McpSchema.Tool> tools = new LinkedHashMap<>();
-        McpMain.toolSpecs(new BrowserService(bridge, null), McpJsonDefaults.getMapper())
-                .forEach(spec -> tools.put(spec.tool().name(), spec.tool()));
+    private static Map<String, ToolDefs.Tool> tools() {
+        Map<String, ToolDefs.Tool> tools = new LinkedHashMap<>();
+        ToolDefs.ALL.forEach(tool -> tools.put(tool.name(), tool));
         return tools;
     }
 
@@ -63,11 +59,10 @@ class ToolReferenceTest {
         Map<String, String> sections = sections(page);
         // The session is the same for every tool that takes it, and is described once, before the first group.
         assertTrue(page.substring(0, page.indexOf("\n## ")).contains("`session`"), "the session is described at the top");
-        for (McpSchema.Tool tool : tools().values()) {
+        for (ToolDefs.Tool tool : tools().values()) {
             String section = sections.getOrDefault(tool.name(), "");
-            Object properties = tool.inputSchema().get("properties");
-            assertTrue(properties instanceof Map, tool.name() + " has an input schema with properties");
-            for (Object property : ((Map<?, ?>) properties).keySet()) {
+            assertTrue(tool.schema().path("properties").isObject(), tool.name() + " has an input schema with properties");
+            for (String property : tool.schema().path("properties").propertyNames()) {
                 if (!property.equals("session")) {
                     assertTrue(section.contains("`" + property + "`"), tool.name() + ": the reference says nothing of " + property);
                 }

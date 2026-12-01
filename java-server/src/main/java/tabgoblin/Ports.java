@@ -25,7 +25,7 @@ import java.util.function.IntPredicate;
 final class Ports {
 
     /** The ports that are tried, in this order. The first is the one there always was. */
-    static final List<Integer> FIRST = List.of(McpMain.DEFAULT_PORT, 37821, 27821);
+    static final List<Integer> FIRST = List.of(Main.DEFAULT_PORT, 37821, 27821);
 
     private Ports() {
     }

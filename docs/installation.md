@@ -8,23 +8,14 @@ There are two ways to get TabGoblin:
   is the rest of the page.
 
 Either way three things get set up: TabGoblin's server, a local Java program that starts by
-itself when your agent needs it; the browser extension, TabGoblin in Chrome; and the two
-connections, from your agent to the server (by the CLI or by MCP) and from the server to the
-extension (a pairing token).
-
-## CLI or MCP
-
-Your agent reaches TabGoblin through one of two equal integration interfaces: the **CLI**, for
-an agent that runs commands in a terminal (nothing is registered), or **MCP**, for an agent
-that is an MCP client (one line registers the server). Both give the same tools, go through the
-same server and extension, and are held to the same checks. Choose one per agent; both can be
-in use on one machine, for different agents. How they differ in detail is in the
-[architecture](architecture.md#integration-interfaces-cli-and-mcp).
+itself when your agent's first command needs it; the browser extension, TabGoblin in Chrome; and
+the two connections, from your agent to the server (the `tabgoblin` command, which the agent
+runs in its terminal) and from the server to the extension (a pairing token).
 
 ## From a download
 
-You need Google Chrome 120 or newer, and an agent that can run local commands or that speaks
-MCP. The Java TabGoblin runs on is in the download.
+You need Google Chrome 120 or newer, and an agent that can run local commands. The Java
+TabGoblin runs on is in the download.
 
 1. **Download** the file for your system from the [latest release](https://github.com/LaughingManCommits/TabGoblin/releases/latest),
    and unpack it where it can stay: your agent is told its place. It is one folder, `tabgoblin`,
@@ -36,10 +27,9 @@ MCP. The Java TabGoblin runs on is in the download.
    | Linux, x64 | `tabgoblin-<version>-linux-x64.tar.gz` |
    | macOS, Apple silicon | `tabgoblin-<version>-macos-arm64.tar.gz` |
 
-2. **Connect your agent,** through the [CLI](#cli) or through [MCP](#mcp), below. Either is
-   one setup command in a terminal in that folder. Setup installs the agent's
-   [skill](../skills/README.md) and prints what is left, with your folder's own paths. It runs
-   no other program and writes nothing else.
+2. **Set up your agent,** [below](#set-up-your-agent): one setup command in a terminal in that
+   folder. Setup installs the agent's [skill](../skills/README.md) and prints what is left, with
+   your folder's own paths. It runs no other program and writes nothing else.
 
 3. **Load the extension in Chrome**, as in [step 4](#4-load-the-extension-in-chrome), with the
    folder `extension` of the download.
@@ -57,17 +47,15 @@ folder also has two files to double-click. `TabGoblin.exe`, with the goblin as i
 runs, and says in a small window why if it could not. `tabgoblin-token.cmd` is
 `tabgoblin --show-token`, which prints the token and starts nothing. Neither is signed (see below).
 
-### CLI
+### Set up your agent
 
-For an agent that runs commands in a terminal. The agent is one of `claude-code`, `codex` and
-`copilot`:
+The agent is one of `claude-code`, `codex` and `copilot`:
 
 ```sh
-tabgoblin --setup claude-code --mode cli
+tabgoblin --setup claude-code
 ```
 
-Setup installs the agent's skill for the CLI and prints the command the agent runs, with your
-folder's path:
+Setup installs the agent's skill and prints the command the agent runs, with your folder's path:
 
 ```text
 "<folder>\tabgoblin\tabgoblin.cmd" status --agent claude-code
@@ -78,35 +66,17 @@ Nothing is registered with the agent. Two things are yours to do:
 - **Let the agent find the command.** Put the download's folder on your `PATH`, so that
   `tabgoblin` works in the agent's terminal; or tell the agent the full line once, for
   instance in its instructions file.
-- **Run the status once,** yourself or through the agent, before you authorize a tab: an
-  agent of the CLI is known to TabGoblin from its first command on, and appears in the popup
-  then.
+- **Run the status once,** yourself or through the agent, before you authorize a tab: an agent
+  is known to TabGoblin from its first command on, and appears in the popup then.
 
 An agent that setup does not know needs no skill: a few lines of instructions are enough, and
 it learns the commands from `tabgoblin tools --json`. The lines are in the
-[CLI guide](cli.md#agents-and-ides-without-mcp), with everything else about the commands.
+[CLI guide](cli.md#any-agent-that-runs-programs), with everything else about the commands.
 
-### MCP
-
-For an agent that is an MCP client:
-
-```sh
-tabgoblin --setup claude-code
-```
-
-Setup installs the agent's skill for MCP and prints one line that registers TabGoblin's server
-with the agent. Run it. It is the agent's own command for adding a server, and looks like this
-for Claude Code:
-
-```text
-claude mcp add --scope user tabgoblin -- "<folder>\tabgoblin\runtime\bin\java.exe" -jar "<folder>\tabgoblin\tabgoblin.jar" --agent claude-code
-```
-
-An agent that setup does not know takes the same command in its MCP settings:
-[step 5](#5-connect-your-agent) has the forms. `--mode mcp` says the same as no mode.
-
-Setting an agent up again the other way puts the other skill in the first one's place; the
-two take each other's place, so an agent has the one for the interface it uses.
+**Coming from an MCP setup** of an earlier release: TabGoblin has no MCP server any more.
+Remove the `tabgoblin` entry from the agent's MCP settings (an agent that still starts it gets
+an error that says so) and run setup as above. A skill of the earlier release is left as it is;
+add `--replace` to put the new one in its place.
 
 Where another page names `java -jar java-server/target/tabgoblin.jar`, a download
 has `tabgoblin` in its place: `tabgoblin --panel`, `tabgoblin --show-token`, `tabgoblin --help`.
@@ -216,67 +186,9 @@ so the goblin is always visible. You will click it on every tab you want an agen
 
 ## 5. Connect your agent
 
-Through MCP or through the CLI ([which](#cli-or-mcp)). In the examples, `<folder>` stands for
-the folder you cloned the project into; write yours in its place (`D:/code`, for example).
-
-### Through MCP
-
-Your agent starts TabGoblin's server itself; you only tell it how. Every agent is told the same
-one command, with a name of its own at the end:
-
-```text
-java -jar <folder>/TabGoblin/java-server/target/tabgoblin.jar --agent <name>
-```
-
-**The short way,** for Claude Code, Codex and GitHub Copilot: setup prints the line that
-registers the server, with your own paths in it, and installs the agent's skill. Run it, then
-run the line it prints:
-
-```sh
-java -jar java-server/target/tabgoblin.jar --setup claude-code
-```
-
-**By hand,** pick your agent:
-
-| Agent | What to do |
-|---|---|
-| Claude Code | `claude mcp add --scope user tabgoblin -- java -jar <folder>/TabGoblin/java-server/target/tabgoblin.jar --agent claude-code` |
-| Codex | `codex mcp add tabgoblin -- java -jar <folder>/TabGoblin/java-server/target/tabgoblin.jar --agent codex` |
-| GitHub Copilot, command line | `copilot mcp add tabgoblin -- java -jar <folder>/TabGoblin/java-server/target/tabgoblin.jar --agent copilot` |
-| GitHub Copilot in VS Code | Run **MCP: Add Server** from the Command Palette and give it the command above, with `--agent copilot` |
-| IntelliJ IDEA, AI Assistant | *Settings → Tools → AI Assistant → Model Context Protocol (MCP) → Add*, paste the JSON below. The menu names vary a little between versions. |
-| Anything else that speaks MCP over stdio | The JSON below, or: command `java`, arguments `-jar`, the path, `--agent` and a name |
-
-The JSON that most MCP clients take, also Claude Code in a project's `.mcp.json`:
-
-```json
-{
-  "mcpServers": {
-    "tabgoblin": {
-      "command": "java",
-      "args": ["-jar", "<folder>/TabGoblin/java-server/target/tabgoblin.jar", "--agent", "my-ide"]
-    }
-  }
-}
-```
-
-Four things to get right:
-
-- **The path of the jar is absolute,** with forward slashes, also on Windows.
-- **`java` is a Java 25 or newer.** Where the `java` on your `PATH` is older, write the full
-  path of a newer one in its place, such as `C:/jdks/jdk-25/bin/java.exe`.
-- **No `--port`.** The server takes its port by itself, and the extension finds it there. A
-  server on a port of your own is one the extension does not look at.
-- **`--agent` has a different name for each agent** ([below](#the-agents-name)).
-
-Add `--panel` as a further argument to have the server's window open whenever that agent
-runs ([the server's panel](developer-guide.md#the-servers-panel)).
-
-Restart the agent, or reload its MCP servers, so it picks the server up.
-
-### Through the CLI
-
-Nothing is registered. The agent runs the jar with a command's name behind it:
+Nothing is registered with the agent: it runs the jar with a command's name behind it. In the
+examples, `<folder>` stands for the folder you cloned the project into; write yours in its place
+(`D:/code`, for example).
 
 ```sh
 java -jar <folder>/TabGoblin/java-server/target/tabgoblin.jar tools
@@ -288,27 +200,43 @@ an alias or a small script named `tabgoblin` for it, or pack the build into
 [a folder like a download](#a-folder-like-a-download), which has the command. The commands are
 in the [CLI guide](cli.md).
 
+**The short way,** for Claude Code, Codex and GitHub Copilot: setup installs the agent's skill
+and prints the command line with your own paths in it:
+
+```sh
+java -jar java-server/target/tabgoblin.jar --setup claude-code
+```
+
+Three things to get right:
+
+- **`java` is a Java 25 or newer.** Where the `java` on your `PATH` is older, write the full
+  path of a newer one in its place, such as `C:/jdks/jdk-25/bin/java.exe`.
+- **No `--port`.** The server takes its port by itself, and the extension finds it there. A
+  server on a port of your own is one the extension does not look at.
+- **`--agent` has a different name for each agent** ([below](#the-agents-name)).
+
+Add `--panel` to a command to have the server's window open when it starts the server
+([the server's panel](developer-guide.md#the-servers-panel)).
+
 ### The agent's name
 
 `--agent` names the agent to TabGoblin, with a short name of your choice, a different one for
-each agent. By it the agent has a key of its own and is the same agent every time: its tabs
-are its own again after a restart, and from one CLI command to the next. Through MCP it is
-optional: without it everything works, and the tabs have to be authorized again after each
-restart ([agents](developer-guide.md#agents)). A CLI command always needs it.
+each agent. By it the agent has a key of its own and is the same agent at every command: its
+tabs are its own from one command to the next, and again after the server was started anew
+([agents](developer-guide.md#agents)). Every command needs it.
 
-You can connect several agents at once. Whichever of them needs TabGoblin first starts the one
-server, and the others connect to it.
+You can have several agents at once. Whichever of them runs a command first starts the one
+server, and the others' commands go to it.
 
 ### The skill
 
-TabGoblin tells an agent in a few lines how to use its tools. For Claude Code, Codex and GitHub
-Copilot there is more, as a skill to put where the agent looks for skills: how to read a long
-page, what to ask you for, what to do when a tool refuses. One command puts it in place, with
-`claude-code`, `codex` or `copilot`; add `--mode cli` for the skill that speaks of commands:
+TabGoblin tells an agent in a few lines how to use its commands. For Claude Code, Codex and
+GitHub Copilot there is more, as a skill to put where the agent looks for skills: how to read a
+long page, what to ask you for, what to do when a command refuses. One command puts it in
+place, with `claude-code`, `codex` or `copilot`:
 
 ```sh
 java -jar <folder>/TabGoblin/java-server/target/tabgoblin.jar --install-skill claude-code
-java -jar <folder>/TabGoblin/java-server/target/tabgoblin.jar --install-skill claude-code --mode cli
 ```
 
 What the skills say, and where each agent keeps them, is in [skills](../skills/README.md).
@@ -339,7 +267,7 @@ folder. You pair once; it stays valid until you rotate it.
 
 ## 7. Check that it works
 
-What happens the first time, with either interface:
+What happens the first time:
 
 ```mermaid
 sequenceDiagram
@@ -347,7 +275,7 @@ sequenceDiagram
   participant A as Coding agent
   participant S as TabGoblin server
   participant X as TabGoblin extension
-  A->>S: status, under its name (CLI: --agent, MCP: as registered)
+  A->>S: tabgoblin status --agent <name>
   S-->>A: connected, no tab authorized
   Note over S,X: the agent is now listed in the popup
   U->>X: click the icon on a tab, choose the agent and a level, Authorize
@@ -358,13 +286,12 @@ sequenceDiagram
   S-->>A: the page, with numbered elements
 ```
 
-1. Make sure TabGoblin's server is up: through MCP, start your agent; through the CLI, run
-   `tabgoblin status --agent <name>` once. The line under *TabGoblin* in the popup should read
-   **1 agent connected**.
+1. Run `tabgoblin status --agent <name>` once, yourself or through your agent: it starts
+   TabGoblin's server. The line under *TabGoblin* in the popup should read **1 agent
+   connected**.
 2. Open any website, click the goblin on that tab, choose **Read**, and press **Authorize**.
-3. Ask your agent for the browser status: *"Call browser_status"*, or through the CLI *"Run
-   tabgoblin status"*. It should answer along these lines (a CLI command has this as the `text`
-   of its JSON answer):
+3. Ask your agent for the browser status: *"Run tabgoblin status"*. It should answer along
+   these lines (the command has this as the `text` of its JSON answer):
 
    ```text
    Extension: connected (protocol 1)
@@ -407,16 +334,17 @@ npm run build
 cd ..
 ```
 
-Then press the **reload** arrow on TabGoblin's card at `chrome://extensions`, and restart your
-agent so it starts the new server. A server that still runs is not replaced by a new build:
+Then press the **reload** arrow on TabGoblin's card at `chrome://extensions`. The next command
+starts the new server. A server that still runs is not replaced by a new build:
 stop it first ([stopping](developer-guide.md#stopping)). Server and extension must come from the same version; if they
 do not, the popup says *Server and extension versions differ*. The pairing survives an update.
 
 ## Uninstalling
 
 1. At `chrome://extensions`, press **Remove** on TabGoblin's card.
-2. Remove the `tabgoblin` entry from your agent's MCP settings, if it has one, and the folder
-   `tabgoblin` from where your agent keeps its skills ([where](../skills/README.md)).
+2. Remove the folder `tabgoblin` from where your agent keeps its skills
+   ([where](../skills/README.md)), and the lines about TabGoblin from its instructions file if
+   you added some.
 3. Delete the folder `.tabgoblin` in your home folder (it holds the token and your settings).
 4. Delete the project folder.
 
@@ -425,14 +353,15 @@ do not, the popup says *Server and extension versions differ*. The pairing survi
 | What happens | Why | What to do |
 |---|---|---|
 | `mvn` reports *release version 25 not supported* | Maven runs on an older Java | Point `JAVA_HOME` at a JDK 25 or newer; check with `mvn -v` |
-| `java -jar` reports *UnsupportedClassVersionError … class file version 69.0* | The jar is started with a Java older than 25. Since the server needs Java 25, an agent's registration that names an older `java` no longer starts it | Name a Java 25 or newer in the command that starts the server; check with `java -version`. A download has its own runtime and is not affected |
+| `java -jar` reports *UnsupportedClassVersionError … class file version 69.0* | The jar is started with a Java older than 25 | Name a Java 25 or newer in the command; check with `java -version`. A download has its own runtime and is not affected |
 | `mvn` or `java` *is not recognized* | Not installed or not on the `PATH` | Install it and open a new terminal |
 | `npm run build` cannot find `esbuild` | `npm install` did not finish | Run `npm install` again in `chrome-extension` |
 | Chrome says *Manifest file is missing or unreadable* | The wrong folder was chosen | Choose `chrome-extension/dist`, and build first |
 | **Load unpacked** is not there | Developer mode is off | Switch it on, top right |
 | Developer mode or loading is blocked | A managed (work) browser forbids unpacked extensions | Ask your administrator, or use a personal Chrome profile |
 | The extension's ID is different | The `key` in `chrome-extension/manifest.json` was changed or removed | Restore it; or start the server with `--extension-origin any` |
-| Agent: *Could not listen on port 47821*, and the server's window says the same | The message says which. Another program that is not a TabGoblin server holds the port. Or the system does not give it out: Windows keeps ranges of ports back for its own networking where Hyper-V, WSL or Docker is used, and they move when those start anew (`netsh interface ipv4 show excludedportrange protocol=tcp` lists them). For that case the server tries 37821 and then 27821 by itself, and the extension finds it there; the message appears only when all three are kept back, or when a port was set with `--port` | Taken: close that program; the server does not step over a port another program holds. Kept back: free one of the three, which are the only ports the extension looks at |
+| A command answers `NO_SERVER` with *Could not listen on port 47821 on 127.0.0.1: the system does not give it out* | Windows keeps ranges of ports back for its own networking where Hyper-V, WSL or Docker is used, and they move when those start anew (`netsh interface ipv4 show excludedportrange protocol=tcp` lists them). For that case the server tries 37821 and then 27821 by itself, and the extension finds it there; the message appears only when all three are kept back, or when a port was set with `--port` | Free one of the three, which are the only ports the extension looks at |
+| A command answers `NO_SERVER` and names a connection that *ended before opening* | Another program that is not a TabGoblin server holds the port | Close that program; the server does not step over a port another program holds |
 
 What the popup and the agent say once everything is installed (*Disconnected*, *Paste the server's current token*,
 "not connected") is in the developer guide's [troubleshooting](developer-guide.md#troubleshooting).

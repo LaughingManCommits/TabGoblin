@@ -14,8 +14,7 @@ import tools.jackson.databind.node.ObjectNode;
 /**
  * One command of the command line, as the server runs it: the conversation on the connection of
  * one command's process ({@link Cli}), after the process has proven itself to the server
- * ({@link Hub}). It is the command line's own adapter to {@link BrowserService}, beside the one for
- * MCP ({@link McpMain#toolSpecs}) and not on top of it: nothing of MCP is spoken or run here.
+ * ({@link Hub}). It is the command line's adapter to {@link BrowserService}.
  *
  * <p>Three messages, one line of JSON each:
  *
@@ -26,8 +25,8 @@ import tools.jackson.databind.node.ObjectNode;
  * </pre>
  *
  * <p>A call runs on a thread of its own, and is interrupted on {@code cancel} and when the
- * connection ends, which cancels the command in the browser at its next safe point, as a
- * cancelled MCP call is. Nothing is retried, and a call that was cancelled gets no answer: nobody
+ * connection ends, which cancels the command in the browser at its next safe point. Nothing is
+ * retried, and a call that was cancelled gets no answer: nobody
  * waits for it.
  */
 final class Commands {
@@ -63,8 +62,7 @@ final class Commands {
      * Serves one command on its connection: the messages are read from {@code in} and the result
      * is written to {@code out}, a line at a time.
      *
-     * @param clientName what the agent is called where the user sees it, as an MCP client says its
-     *                   own name when it opens its connection
+     * @param clientName what the agent is called where the user sees it
      * @param onEnd      run once when the connection ends: the command's process has gone
      */
     static Commands serve(BrowserService service, InputStream in, OutputStream out, String clientName, Runnable onEnd) {
@@ -193,7 +191,7 @@ final class Commands {
         said.put("text", result.text() == null ? "" : result.text());
         ToolDefs.Tool defined = ToolDefs.named(tool);
         if (result.structured() == null && !result.isError() && defined != null && defined.structured()) {
-            // A tool that returns an object returns one every time it is not an error, as over MCP (McpMain.toMcp).
+            // A tool that returns an object returns one every time it is not an error: a plain text comes as {"text": ...}.
             said.putObject("structured").put("text", result.text() == null ? "" : result.text());
         } else {
             said.set("structured", result.structured());

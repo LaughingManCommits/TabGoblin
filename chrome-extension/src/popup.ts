@@ -178,7 +178,7 @@ function connectionText(s: State): string {
     // server's was rotated. What to do is said, and not that something failed.
     case 'pairing_failed': return "Paste the server's current token to connect";
     case 'version_mismatch': return 'Server and extension versions differ: update both';
-    default: return 'Disconnected: is the MCP server running?';
+    default: return 'Disconnected: is the TabGoblin server running?';
   }
 }
 

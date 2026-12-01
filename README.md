@@ -21,17 +21,16 @@ alternatives are an integration and an API token per application, or browser aut
 hands the agent your whole browser profile. TabGoblin takes a narrower path:
 
 - **Your existing sign-ins.** The agent reads the page you have open, signed in as you are.
-- **Generic tools, no per-site code.** Fourteen tools to read, search, navigate, click, fill and
-  submit, on any website, within the [limits](#status-and-limits) below, and one that brings up
-  the server's window when you ask your agent for it.
+- **Generic commands, no per-site code.** Fourteen commands to read, search, navigate, click,
+  fill and submit, on any website, within the [limits](#status-and-limits) below, and one that
+  brings up the server's window when you ask your agent for it.
 - **Access per tab.** Nothing is reachable until you authorize a tab, for its exact website.
 - **You stay in control.** By default every submission is shown to you first, and you can pause
   or revoke at any time.
 - **Local.** A server and a Chrome extension on your machine, talking over `127.0.0.1`. There is
   no hosted service.
-- **CLI or MCP.** Two equal interfaces to the same tools: the agent runs `tabgoblin` commands in
-  a terminal, or calls `browser_*` tools over MCP. Both go through the same server and the same
-  checks.
+- **A command line.** The agent runs `tabgoblin` commands in its terminal, each of which prints
+  one JSON object. There is no MCP server and nothing to register with the agent.
 
 ## How it works
 
@@ -39,10 +38,9 @@ hands the agent your whole browser profile. TabGoblin takes a narrower path:
 
 1. **You authorize a tab.** Click the TabGoblin icon on the tab, choose an agent and an access
    level, and press **Authorize**.
-2. **The agent uses a tool,** as a command (`tabgoblin extract`) or an MCP call
-   (`browser_extract`). It gets text back: the page's structure with numbered elements, its
-   content, or what an action did.
-3. **The server checks the call and passes it on, once.** Nothing is retried.
+2. **The agent runs a command,** such as `tabgoblin extract --agent claude-code`. It gets text
+   back: the page's structure with numbered elements, its content, or what an action did.
+3. **The server checks the command and passes it on, once.** Nothing is retried.
 4. **The extension checks what you allowed, then acts:** the tab is authorized for this agent,
    the page is still on that website, and the access level covers the action.
 
@@ -65,10 +63,9 @@ is a heuristic with known gaps: it reduces a risk and is not a boundary.
 | Access levels: **Read**, **Explore** (also moves around the site), **Read / Write** (also clicks, fills and submits) | Enforced |
 | No tool reads cookies, request headers or website storage, evaluates script, uses the debugger or makes a request of its own; password fields are neither read nor filled | Enforced |
 | Pause, revoke and disconnect stop a running command before its next step; a step already done is not undone | Enforced |
-| The same checks for the CLI and MCP | Enforced |
 | A submission is shown to you before it is sent: by default every time; you can relax it per tab; always under the strict profile | Configurable |
 | What counts as a submission: a form's submit control and Enter in a form are always recognised; outside forms, a control is recognised by English words in its label, and an unrecognised one is an ordinary Read / Write click | Best effort |
-| Your settings file: blocked and allowed sites, highest access level, screenshots, session time, the strict profile, which interfaces are on, an audit record | Configurable |
+| Your settings file: blocked and allowed sites, highest access level, screenshots, session time, the strict profile, an audit record | Configurable |
 | Buttons that delete, pay or publish always ask, whatever the setting; they are recognised by English words in their labels | Best effort |
 | Credential fields other than passwords are recognised by their `autocomplete` value, name or id; text that looks like a key or token is taken out of what a page says | Best effort |
 
@@ -104,14 +101,13 @@ instead, see the [installation guide](docs/installation.md#from-source).
 **3. Set up your agent,** with `claude-code`, `codex` or `copilot`:
 
 ```sh
-tabgoblin --setup claude-code --mode cli     # the agent runs tabgoblin commands
-tabgoblin --setup claude-code                # the agent uses MCP: run the one line it prints
+tabgoblin --setup claude-code
 ```
 
-Setup installs a [skill](skills/README.md) that teaches the agent the tools, and prints what is
-left with your own paths. Any other agent works too: see
-[the installation guide](docs/installation.md#5-connect-your-agent) for MCP and the
-[CLI guide](docs/cli.md#agents-and-ides-without-mcp) for commands.
+Setup installs a [skill](skills/README.md) that teaches the agent the commands, and prints what
+is left with your own paths. Nothing is registered with the agent: it runs `tabgoblin` in its
+terminal. Any other agent that can run a program works too: see the
+[CLI guide](docs/cli.md#any-agent-that-runs-programs).
 
 **4. Pair once.** `tabgoblin --panel` opens the server's window: press **Copy** next to
 *Pairing token*, and paste it into the TabGoblin popup in Chrome.
@@ -129,15 +125,15 @@ verify a download, and what to do when something goes wrong. More prompts are in
 
 | Document | Purpose |
 |---|---|
-| [Installation](docs/installation.md) | From a download or from source, for the CLI or MCP; verifying a download; problems during setup |
+| [Installation](docs/installation.md) | From a download or from source; verifying a download; problems during setup |
 | [Developer guide](docs/developer-guide.md) | Everyday use: tabs, access levels, sessions, approvals, pausing and revoking, policy, troubleshooting |
 | [CLI guide](docs/cli.md) | Commands, arguments, JSON output, exit codes, identity |
-| [Tool reference](docs/tool-reference.md) | Every tool, for both interfaces: access, input, output, limits, errors |
+| [Tool reference](docs/tool-reference.md) | Every command's tool: access, input, output, limits, errors |
 | [Architecture](docs/architecture.md) | Components, flows, session lifecycle, trust boundaries |
 | [Security model](docs/security-model.md) | Threat model, each control and where it stops, residual risks |
 | [Corporate assessment](docs/corporate-assessment.md) | Deployment, data flow, permissions, policy, audit and release integrity |
 | [Editors](docs/editors.md) | Which rich-text and code editors can be filled |
-| [Skills](skills/README.md) | The instructions that teach Claude Code, Codex and GitHub Copilot the tools, for the CLI and for MCP |
+| [Skills](skills/README.md) | The instructions that teach Claude Code, Codex and GitHub Copilot the commands |
 | [Contributing](CONTRIBUTING.md) | Build, test and change TabGoblin |
 | [Security policy](SECURITY.md) | How to report a vulnerability |
 

@@ -18,18 +18,18 @@
     </properties>
 
     <dependencies>
-        <!-- Official MCP Java SDK (brings Jackson 3 and Reactor). -->
+        <!-- JSON: the commands' messages, the protocol with the extension, and the tools' definitions. -->
         <dependency>
-            <groupId>io.modelcontextprotocol.sdk</groupId>
-            <artifactId>mcp</artifactId>
-            <version>2.2.0</version>
+            <groupId>tools.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>3.1.8</version>
         </dependency>
         <dependency>
             <groupId>org.java-websocket</groupId>
             <artifactId>Java-WebSocket</artifactId>
             <version>1.6.0</version>
         </dependency>
-        <!-- Logs to stderr; stdout is reserved for the MCP stdio channel. -->
+        <!-- Logs to stderr; stdout carries a command's one answer. -->
         <dependency>
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-simple</artifactId>
@@ -86,9 +86,8 @@
                 <targetPath>skills</targetPath>
                 <filtering>false</filtering>
                 <includes>
-                    <!-- For each agent one for the MCP tools and one for the command line, which the mode "cli" installs. -->
-                    <include>mcp/*/tabgoblin/**</include>
-                    <include>cli/*/tabgoblin/**</include>
+                    <!-- One for each agent: how it runs the tools as commands. -->
+                    <include>*/tabgoblin/**</include>
                 </includes>
             </resource>
             <resource>
@@ -126,26 +125,6 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.5.3</version>
             </plugin>
-            <!-- After the jar is built: tests that drive it as an MCP client does (*IT.java). Run by "mvn verify". -->
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-failsafe-plugin</artifactId>
-                <version>3.5.3</version>
-                <executions>
-                    <execution>
-                        <goals>
-                            <goal>integration-test</goal>
-                            <goal>verify</goal>
-                        </goals>
-                    </execution>
-                </executions>
-                <configuration>
-                    <systemPropertyVariables>
-                        <server.jar>${project.build.directory}/${project.build.finalName}.jar</server.jar>
-                        <server.version>${project.version}</server.version>
-                    </systemPropertyVariables>
-                </configuration>
-            </plugin>
             <!-- Single runnable jar: java -jar target/tabgoblin.jar -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -159,7 +138,7 @@
                             <createDependencyReducedPom>false</createDependencyReducedPom>
                             <transformers>
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
-                                    <mainClass>tabgoblin.McpMain</mainClass>
+                                    <mainClass>tabgoblin.Main</mainClass>
                                     <manifestEntries>
                                         <!--
                                           The panel's window draws through native code. Java 24 and newer warn

@@ -5,7 +5,7 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * Typed messages of the Java-to-extension WebSocket protocol. Independent of MCP.
+ * Typed messages of the Java-to-extension WebSocket protocol. Independent of how agents' commands come.
  *
  * <p>One connection carries every agent of the server: a command names its agent, and an event or
  * an answer names the agent it is for.

@@ -196,7 +196,7 @@ class WebSocketBridgeTest {
     }
 
     /**
-     * The MCP client names itself on another thread, at any moment of a pairing. The name must
+     * An agent is named on another thread, at any moment of a pairing. The name must
      * reach the extension, in the pairing answer or right behind it, and never ahead of it.
      */
     @Test

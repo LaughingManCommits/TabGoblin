@@ -93,8 +93,8 @@ snapshot once the tab is visible. The exact notes are in the
 
 ## How it was measured
 
-Each editor sits on its own local page. A check fills it through the whole chain (MCP client,
-server, extension, page) and then compares the result with **the editor's own model**, not
+Each editor sits on its own local page. A check fills it through the whole chain (a tool call to the
+server, the extension, the page) and then compares the result with **the editor's own model**, not
 with what the page displays.
 
 | Check | What is entered |

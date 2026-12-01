@@ -538,7 +538,7 @@ final class Panel {
     /** Runs on JavaFX's thread, starting JavaFX if this is the first use of it. */
     static void onFxThread(Runnable work) {
         // Before JavaFX loads its native files: in a download they are there, and none is unpacked.
-        McpMain.nativeFilesFromDownload();
+        Main.nativeFilesFromDownload();
         try {
             Platform.startup(work);
         } catch (IllegalStateException alreadyStarted) {
@@ -549,7 +549,7 @@ final class Panel {
     /** The top right corner of the main screen; a server on another than the usual port a step down and to the left. */
     private static void place(Stage stage, int port, double shadow) {
         Rectangle2D screen = Screen.getPrimary().getVisualBounds();
-        int step = port == McpMain.DEFAULT_PORT ? 0 : 30;
+        int step = port == Main.DEFAULT_PORT ? 0 : 30;
         stage.setX(screen.getMaxX() - WIDTH - shadow - 24 - step);
         stage.setY(screen.getMinY() + 24 - shadow + step);
     }
@@ -758,52 +758,6 @@ final class Panel {
     // ---------------------------------------------------------------- the view
 
     /**
-     * One interface in the header: {@code CLI} or {@code MCP}, as a pill. While agents may come that
-     * way it has the accent colours, as the port's pill has. Where the settings have it off it has
-     * the colours of a refusal and a sign in front of its name: a ring with a bar through it, drawn
-     * from shapes and not a character of a font, which looks different on each system or is missing.
-     * Under the mouse it says why, and where the settings file is.
-     */
-    static final class WayLabel extends Label {
-        private final Tooltip tip = new Tooltip();
-        private final StackPane sign = new StackPane();
-        private Boolean on;
-
-        WayLabel() {
-            getStyleClass().addAll("chip", "way");
-            setTooltip(tip);
-            setMinWidth(Region.USE_PREF_SIZE);
-            var ring = new javafx.scene.shape.Circle(4.5);
-            ring.getStyleClass().add("ring");
-            var bar = new javafx.scene.shape.Line(-3.2, 3.2, 3.2, -3.2);
-            bar.getStyleClass().add("bar");
-            sign.getStyleClass().add("no-entry");
-            sign.getChildren().addAll(ring, bar);
-            sign.setMinSize(11, 11);
-            sign.setPrefSize(11, 11);
-            sign.setMaxSize(11, 11);
-            setGraphicTextGap(4);
-        }
-
-        /** Shows the state of one interface, as the model has it. */
-        void show(PanelModel.Blocked blocked, boolean ofCli) {
-            boolean now = blocked.on(ofCli);
-            setText(blocked.pill(ofCli));
-            if (on == null || on != now) {
-                on = now;
-                getStyleClass().removeAll("on", "off");
-                getStyleClass().add(now ? "on" : "off");
-                setGraphic(now ? null : sign);
-                setAccessibleText(blocked.pill(ofCli) + (now ? ": on" : ": off, no agent is let in this way"));
-            }
-            String words = blocked.interfaceExplained(ofCli);
-            if (!words.equals(tip.getText())) {
-                tip.setText(words);
-            }
-        }
-    }
-
-    /**
      * Everything the window shows, as one tree of nodes, so that it can also be drawn without a
      * window: for a picture. It is made and used on JavaFX's thread.
      */
@@ -818,9 +772,6 @@ final class Panel {
         /** The server's one port, there before any agent connects. The extension finds it by itself; a command or a link may have to name it. */
         private final PortLabel port = new PortLabel("chip").about(number -> "The server's port. The extension finds it by "
                 + "itself; a command or a link that has to name it uses this number. Click to copy " + number + ".");
-        /** The two interfaces, in the header: each a pill, green while agents may come that way, red with a sign where it is off. */
-        private final WayLabel cliWay = new WayLabel();
-        private final WayLabel mcpWay = new WayLabel();
         private final Region dot = new Region();
         private final Label connection = label("");
         private final Label problem = label("", "problem");
@@ -892,13 +843,10 @@ final class Panel {
             close.setAccessibleText("Close. Hides the window; the server keeps running.");
             close.setVisible(false);
             close.setManaged(false);
-            // The two interfaces stand beside the title, where there is room: the line below keeps the agent's name whole.
             var title = label("TabGoblin server", "title");
-            // The title and the pills are never cut: the line below gives way, as it did before the pills.
+            // The title is never cut: the line below gives way.
             title.setMinWidth(Region.USE_PREF_SIZE);
-            var titleRow = new HBox(8, title, cliWay, mcpWay);
-            titleRow.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
-            header.getChildren().addAll(mascot.node(), new VBox(titleRow, new HBox(6, agent, port)), grow(), minimize, close);
+            header.getChildren().addAll(mascot.node(), new VBox(title, new HBox(6, agent, port)), grow(), minimize, close);
 
             // The popup's status line: a dot and one sentence.
             dot.getStyleClass().add("dot");
@@ -977,10 +925,10 @@ final class Panel {
             stop = new EndButton("Stop server", "Click again to stop", () -> commands.accept(new Command.Stop()));
             kill = new EndButton("Kill", "Click again to kill", () -> commands.accept(new Command.Kill()));
             stop.setTooltip(new Tooltip("Ends the server in order, for every agent.\n"
-                    + "An agent has its tools again when it reconnects."));
+                    + "An agent's next command starts it again."));
             kill.setTooltip(new Tooltip("Ends the process at once, for a server that hangs.\n"
                     + "What it was doing in the browser then has an unknown outcome.\n"
-                    + "Agents that are still running start a new server."));
+                    + "The next command of an agent starts a new server."));
             var ends = new HBox(stop, kill);
             ends.getStyleClass().add("row");
 
@@ -1027,7 +975,7 @@ final class Panel {
             blockedSites.getStyleClass().add("row");
 
             // One line: what is beside it is the log's room. The rest is under the pointer.
-            var ending = label("Kill is for a server that hangs: running agents start a new one.", "hint");
+            var ending = label("Kill is for a server that hangs: the next command starts a new one.", "hint");
             ending.setWrapText(true);
             ending.setMinHeight(Region.USE_PREF_SIZE);
             var control = card("Control", null, connect, pairing, blockedSites, ends, ending);
@@ -1189,8 +1137,6 @@ final class Panel {
         /** Brings the view up to what the server holds now. What has not changed is left as it is. */
         void show(PanelModel model) {
             port.showing("Port " + model.port(), model.port());
-            cliWay.show(model.blocked(), true);
-            mcpWay.show(model.blocked(), false);
             agent.setText(model.identity());
             connection.setText(model.connection());
             dot.getStyleClass().setAll("dot", model.connected() ? "connected" : model.switchedOff() ? "off" : "waiting");
@@ -1419,13 +1365,8 @@ final class Panel {
             var id = label(member.id(), "chip");
             id.setStyle("-fx-font-family: '" + monospace() + "';");
             id.setMinWidth(Region.USE_PREF_SIZE);
-            // Which way the agent comes: by commands of the command line, or by MCP.
-            var way = label(member.way(), "chip", "way", "on");
-            way.setMinWidth(Region.USE_PREF_SIZE);
-            way.setTooltip(new Tooltip(member.byCommands() ? "This agent runs the tools as commands of the command line."
-                    : "This agent is an MCP client."));
             var name = label(member.name(), "agent-name");
-            var row = new HBox(4, name, grow(), way, id);
+            var row = new HBox(4, name, grow(), id);
             if (!member.connected()) {
                 var state = label("not connected", "chip", "state");
                 state.setMinWidth(Region.USE_PREF_SIZE);

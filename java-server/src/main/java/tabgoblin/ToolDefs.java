@@ -17,18 +17,15 @@ import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * The one definition of the tools, in no protocol's terms: what each is called, what it does, what
- * it takes, whether it only reads, and whether it returns an object. The MCP server builds its tool
- * specifications from it ({@link McpMain#toolSpecs}), and the command line reads its commands and
- * their arguments from it ({@link Cli}); nothing of a tool is written a second time, and neither
- * adapter has a tool of its own.
+ * The one definition of the tools: what each is called, what it does, what it takes, whether it
+ * only reads, and whether it returns an object. The command line reads its commands and their
+ * arguments from it ({@link Cli}); nothing of a tool is written a second time.
  *
  * <p>What a tool does is in {@link BrowserService}; this is only how it is described.
  *
  * <p>What an agent is told is in two files of the jar beside this class, so that it is read and
  * reviewed as the agent gets it: {@code tools.json} describes each tool, and {@code instructions.md}
- * the tools as a whole. This class reads both once, holds them to their form, and gives both
- * interfaces the same records. A file that is not as it has to be stops the server at its start,
+ * the tools as a whole. This class reads both once and holds them to their form. A file that is not as it has to be stops the server at its start,
  * with what is wrong: a build that broke one does not pass its tests.
  */
 final class ToolDefs {
@@ -36,10 +33,10 @@ final class ToolDefs {
     /**
      * One tool.
      *
-     * @param name        its name, as both interfaces know it (browser_click)
-     * @param title       what it is called where a person reads it: in a client's list of tools, when it asks for approval, in the commands' list
+     * @param name        its name (browser_click); its command is the name without browser_, with dashes (click)
+     * @param title       what it is called where a person reads it: in the commands' list
      * @param readOnly    it changes nothing in the page
-     * @param structured  its result is an object, given next to its text, and it says so with {@link #OUTPUT_SCHEMA}
+     * @param structured  its result is an object, given next to its text (the field result of a command's answer)
      * @param description what an agent is told it does
      * @param inputSchema its arguments, as a JSON schema
      */
@@ -53,21 +50,14 @@ final class ToolDefs {
 
     private static final ObjectMapper TREE = new ObjectMapper();
     /** The keys the file and each of its tools may have. They come before the file is read: Java sets fields in order. */
-    private static final Set<String> FILE_KEYS = Set.of("$comment", "sessionArgument", "outputSchema", "tools");
+    private static final Set<String> FILE_KEYS = Set.of("$comment", "sessionArgument", "tools");
     private static final Set<String> TOOL_KEYS = Set.of("name", "title", "readOnly", "structured", "takesSession", "description",
             "required", "arguments");
 
-    /** What every agent is told about the tools before its first call, by either interface. */
+    /** What every agent is told about the tools before its first call: "instructions" in the list of commands. */
     static final String INSTRUCTIONS = paragraphs(resource("instructions.md"));
 
     private static final JsonNode FILE = TREE.readTree(resource("tools.json"));
-
-    /**
-     * What a structured result is. It says no more than "an object": the fields come from the page
-     * and the extension and differ from case to case, and the SDK refuses a result that does not
-     * fit the schema a tool declared. The fields are described in the tool reference.
-     */
-    static final String OUTPUT_SCHEMA = TREE.writeValueAsString(object(FILE, "outputSchema", "the file"));
 
     /** Every tool, in the order the server lists them. */
     static final List<Tool> ALL = List.copyOf(tools(FILE));
@@ -78,15 +68,6 @@ final class ToolDefs {
     /** The tool of this name, or null. */
     static Tool named(String name) {
         return ALL.stream().filter(tool -> tool.name().equals(name)).findFirst().orElse(null);
-    }
-
-    /** What a client that asked for progress is told while a call runs. */
-    static String stillRunning(String tool, JsonNode arguments) {
-        boolean submission = tool.equals("browser_submit")
-                || (arguments != null && "submit".equals(arguments.path("intent").asString("")));
-        return submission
-                ? "Still running. If the user is asked to allow this in the TabGoblin popup, it waits for their answer."
-                : "Still running in the browser.";
     }
 
     // ---- Reading the files

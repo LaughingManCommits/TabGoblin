@@ -1,12 +1,8 @@
 {
-  "$comment": "What every agent is told about each tool, through MCP and the command line alike. ToolDefs reads it once and refuses to start on a fault. sessionArgument is the first argument of every tool whose takesSession is true; outputSchema is the output schema of every tool whose structured is true. A change here is a change of the public contract: see docs/development.md, \"Adding a tool\".",
+  "$comment": "What every agent is told about each tool: the commands of the command line and their arguments. ToolDefs reads it once and refuses to start on a fault. sessionArgument is the first argument of every tool whose takesSession is true; a tool whose structured is true gives its result as an object as well, the field result of a command's answer. A change here is a change of the public contract: see docs/development.md, \"Adding a tool\".",
   "sessionArgument": {
     "type": "string",
     "description": "Session id from browser_status (s1, s2, ...). Optional while exactly one tab is authorized for this agent."
-  },
-  "outputSchema": {
-    "type": "object",
-    "description": "The result as an object, with the same fields as the JSON in the text of the result."
   },
   "tools": [
     {

@@ -13,7 +13,6 @@ import java.net.SocketTimeoutException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.BlockingQueue;
@@ -29,33 +28,30 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * What the process that an agent's program starts does when there is one server for all agents:
- * it passes its agent's MCP messages on to that server, and the answers back.
+ * What the process of one command does ({@link Cli}): it passes the command's message on to the one
+ * server, and the answer back.
  *
- * <p>An agent's program starts the server as a child of its own and talks to it through that
- * child's input and output; that cannot be changed from here. So the child stays, and is this:
- * a pipe to the one server ({@link Hub}), which it reaches on the server's one port, on the path
- * {@code /link}, or starts as a process of its own if there is none. A line of the agent's is one
- * message of the connection, and a message of the server's one line to the agent. Each side proves
- * to the other that it knows the pairing token before a message passes.
+ * <p>It reaches the server ({@link Hub}) on the server's one port, on the path {@code /link}, or
+ * starts it as a process of its own if there is none. A line written to it is one message of the
+ * connection, and a message of the server's one line back. Each side proves to the other that it
+ * knows the pairing token before a message passes, and the command proves that it holds its
+ * agent's key.
  *
- * <p>If the server's process ends while the agent is still there, and nobody stopped it, the
- * link starts the server anew and goes on: it tells the new server who its agent is, by sending
- * the agent's opening message again, and tells the agent that the calls it was waiting for have
- * an unknown outcome. Nothing is sent twice for the agent, and nothing is retried.
+ * <p>If the server's process ends while the command runs, the command's outcome is unknown, and
+ * that is its answer: the server is not started anew for it, and nothing is sent twice.
  */
 final class Link {
 
-    /** The version of what a link and the server say to each other before the agent's messages pass. */
-    static final int VERSION = 3;
+    /** The version of what a link and the server say to each other before the command's messages pass. */
+    static final int VERSION = 4;
 
     /** How the link's time with the server ended. */
     enum End {
-        /** The agent closed its input. */
+        /** The command closed its side: it has its answer, or is ending. */
         AGENT_LEFT,
         /** The user stopped the server. */
         SERVER_STOPPED,
-        /** The server went away and could not be had again. */
+        /** The server went away. */
         SERVER_LOST
     }
 
@@ -64,7 +60,7 @@ final class Link {
         void start() throws IOException;
     }
 
-    /** The other side did not prove itself, or is of another kind: no message of the agent's goes to it. */
+    /** The other side did not prove itself, or is of another kind: no message of the command's goes to it. */
     static final class Refused extends Exception {
         private static final long serialVersionUID = 1L;
 
@@ -157,19 +153,9 @@ final class Link {
     private final java.nio.file.Path agentKeys;
     private final ObjectMapper json = new ObjectMapper();
 
-    /** What the agent is waiting for an answer to, by the request's id as it was written: whether it is a tool call. */
-    private final Map<String, Boolean> pending = new LinkedHashMap<>();
-    /** The agent's opening message and what it said after the answer: a new server is told both. */
-    private String opening;
-    private String openingId;
-    private String opened;
-    /** The id of an answer the agent has already: the new server's answer to the opening sent anew. */
-    private String swallow;
     private Wire channel;
     private volatile boolean inputEnded;
     private volatile boolean stopping;
-    /** This process runs one command for its agent and ends ({@link Cli}): the server keeps the agent between such commands. */
-    private boolean command;
     /** The last unsuccessful attempt to reach the server, including local failures. */
     private volatile String refusal;
 
@@ -177,6 +163,8 @@ final class Link {
      * @param port    the port the server listens on
      * @param panel   the agent's settings ask for the server's window
      * @param starter starts the one server when there is none
+     * @param in      the command's messages, a line each
+     * @param out     where the server's answers go, a line each
      * @param err     where this process's own log goes: the server's lines for this agent are written there
      */
     Link(InputStream in, OutputStream out, PrintStream err, Supplier<String> token, int port, boolean panel, Starter starter) {
@@ -184,7 +172,7 @@ final class Link {
     }
 
     /**
-     * @param quiet the agent was started with --no-panel: the server's window does not come up by
+     * @param quiet the command was run with --no-panel: the server's window does not come up by
      *              itself for it when the browser has to be paired
      */
     Link(InputStream in, OutputStream out, PrintStream err, Supplier<String> token, int port, boolean panel, boolean quiet,
@@ -193,7 +181,7 @@ final class Link {
     }
 
     /**
-     * @param agent     the label of this agent's key, as its program names it with --agent; null for none
+     * @param agent     the label of this agent's key, as the command names it with --agent; null for none
      * @param agentKeys the folder the agents' keys are in
      */
     Link(InputStream in, OutputStream out, PrintStream err, Supplier<String> token, int port, boolean panel, boolean quiet,
@@ -219,16 +207,6 @@ final class Link {
         this.starter = starter;
     }
 
-    /**
-     * For a process that runs one command and ends. The server is told so, and keeps the agent's
-     * view of the browser for the next command; and a server that goes away under the command is
-     * not started anew: the command's outcome is unknown, and that is its answer.
-     */
-    Link forCommand() {
-        command = true;
-        return this;
-    }
-
     /** The local connection failure or the server's refusal, for the command's answer. */
     String refusal() {
         return refusal;
@@ -236,8 +214,8 @@ final class Link {
 
     /**
      * Has the server: connects to the one that runs, or starts it and connects. Says false if no
-     * server is to be had here: its port is held by something else, or it cannot be started. The
-     * agent's messages have not been touched then, and the process can serve its agent alone.
+     * server is to be had here: its port is held by something else, or it cannot be started.
+     * Nothing of the command's has been sent then.
      */
     boolean connect() {
         Wire found = reach();
@@ -310,20 +288,6 @@ final class Link {
     }
 
     /**
-     * Tells the server that is running that an MCP start was turned away, because the settings have
-     * MCP off: the server counts it for its window. Says false if no server is running. Nothing of
-     * the agent's is sent, and no server is started for it.
-     */
-    boolean turnedAway() throws IOException, Refused {
-        try {
-            attach("turned_away").close();
-            return true;
-        } catch (ConnectException e) {
-            return false;
-        }
-    }
-
-    /**
      * Connects to the server on the first of its ports that somebody listens on. Where the system
      * keeps the usual port back, the server is on a later one of the list.
      *
@@ -355,7 +319,7 @@ final class Link {
                 String detail = wire.failure == null ? "" : ": " + wire.failure.getClass().getSimpleName();
                 String ended = "WebSocket connection ended before opening" + detail;
                 // An I/O error stays one, of its own kind: the window's command tells a connection that
-                // timed out from a program that is not the server (McpMain.showWindow).
+                // timed out from a program that is not the server (Main.showWindow).
                 if (wire.failure instanceof SocketTimeoutException) {
                     throw new SocketTimeoutException(ended);
                 }
@@ -375,7 +339,7 @@ final class Link {
         throw nobody;
     }
 
-    /** Proves this side, has the other side proven, and says what is wanted: to pass an agent's messages, or the window. */
+    /** Proves this side, has the other side proven, and says what is wanted: to pass a command, or the window. */
     private Wire attach(String what) throws IOException, Refused {
         Wire wire = null;
         boolean kept = false;
@@ -398,9 +362,6 @@ final class Link {
             ask.put("link", VERSION);
             ask.put("panel", panel);
             ask.put("quiet", quiet);
-            if (command && what.equals("attach")) {
-                ask.put("cli", true);
-            }
             if (what.equals("attach") && agent != null) {
                 // Who this agent is: the label of its key, and the proof that this process holds the
                 // key. A label the user revoked is named without a proof: no key is made for it.
@@ -449,86 +410,44 @@ final class Link {
     }
 
     /**
-     * Passes the agent's messages to the server and the answers back, until the agent closes its
-     * input or the user stops the server. Call it after {@link #connect()} has said true.
+     * Passes the command's messages to the server and the answers back, until the command closes
+     * its side, the user stops the server, or the server goes away. Call it after
+     * {@link #connect()} has said true.
      */
     End run() {
         Daemons.start("tabgoblin-link-up", this::pumpUp);
-        while (true) {
-            Wire now;
-            synchronized (this) {
-                now = channel;
-            }
-            pumpDown(now);
-            synchronized (this) {
-                channel = null;
-            }
-            close(now);
-            if (inputEnded) {
-                return End.AGENT_LEFT;
-            }
-            if (stopping) {
-                return End.SERVER_STOPPED;
-            }
-            // The server's process is gone, and nobody stopped it. What the agent waits for has an
-            // unknown outcome; then the server is had again, and told who this agent is.
-            failPending();
-            if (command) {
-                return End.SERVER_LOST;
-            }
-            say("the server has gone: starting it anew");
-            Wire again;
-            try {
-                again = reconnect();
-            } catch (IOException e) {
-                again = null;
-            }
-            if (again == null) {
-                return End.SERVER_LOST;
-            }
-            synchronized (this) {
-                channel = again;
-                notifyAll();
-            }
-        }
-    }
-
-    /** Has the server again, and sends it the agent's opening anew before any other message goes to it. */
-    private Wire reconnect() throws IOException {
-        Wire found = reach();
-        if (found == null) {
-            return null;
-        }
-        String first;
-        String second;
+        Wire now;
         synchronized (this) {
-            first = opening;
-            second = opened;
-            if (first != null) {
-                // The agent has the answer to its opening already: the new server's is not passed on.
-                swallow = openingId;
-            }
+            now = channel;
         }
-        // Before any other message of the agent's: the caller hands the connection over after this.
-        if (first != null) {
-            write(found, first);
-            if (second != null) {
-                write(found, second);
-            }
+        pumpDown(now);
+        synchronized (this) {
+            channel = null;
         }
-        return found;
+        close(now);
+        if (inputEnded) {
+            return End.AGENT_LEFT;
+        }
+        // Gone, and nobody stopped it: the command's outcome is unknown, and that is its answer.
+        return stopping ? End.SERVER_STOPPED : End.SERVER_LOST;
     }
 
-    /** The agent's messages, to the server. A message waits while the server is being had again, and is not lost. */
+    /** The command's messages, to the server. One that finds the server gone is not sent anew: the command's answer says so. */
     private void pumpUp() {
         try {
             String line;
             while ((line = in.readLine()) != null) {
-                String id = note(line);
-                send(line, id);
+                Wire now;
+                synchronized (this) {
+                    now = channel;
+                }
+                if (now == null) {
+                    break;
+                }
+                write(now, line);
             }
         } catch (IOException e) {
-            // The agent's end of the pipe is gone: as if it had closed it.
+            // The command's side is gone, or the server is: as if it had closed it.
         }
         inputEnded = true;
         Wire now;
@@ -539,78 +458,13 @@ final class Link {
         close(now);
     }
 
-    /** Remembers the agent's opening, and says the id of a request, as it was written, or null for anything else. */
-    private String note(String line) {
-        JsonNode msg;
-        try {
-            msg = json.readTree(line);
-        } catch (RuntimeException e) {
-            return null;
-        }
-        String method = msg.path("method").asString("");
-        if (method.equals("initialize") && msg.has("id")) {
-            synchronized (this) {
-                opening = line;
-                openingId = msg.get("id").toString();
-            }
-        } else if (method.equals("notifications/initialized")) {
-            synchronized (this) {
-                opened = line;
-            }
-        }
-        if (method.isEmpty() || !msg.has("id")) {
-            return null;
-        }
-        return (method.equals("tools/call") ? "T" : "R") + msg.get("id").toString();
-    }
-
-    private void send(String line, String request) {
-        Wire last = null;
-        while (true) {
-            Wire now;
-            synchronized (this) {
-                while ((channel == null || channel == last) && !inputEnded && !stopping) {
-                    try {
-                        wait(500);
-                    } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
-                        return;
-                    }
-                }
-                if (channel == null || channel == last) {
-                    return;
-                }
-                now = channel;
-                if (request != null) {
-                    // From now on the agent waits for this server's answer to it.
-                    pending.put(request.substring(1), request.charAt(0) == 'T');
-                }
-            }
-            try {
-                write(now, line);
-                return;
-            } catch (IOException e) {
-                // That server is gone before it had the message: it goes to the next one, once.
-                synchronized (this) {
-                    if (request != null) {
-                        pending.remove(request.substring(1));
-                    }
-                }
-                last = now;
-            }
-        }
-    }
-
-    /** The server's messages, to the agent, until that server's connection ends. */
+    /** The server's messages, to the command, until the connection ends. */
     private void pumpDown(Wire from) {
         try {
             String line;
             while ((line = from.take()) != null) {
                 if (line.startsWith(CONTROL)) {
                     control(line);
-                    continue;
-                }
-                if (answered(line)) {
                     continue;
                 }
                 synchronized (out) {
@@ -622,36 +476,14 @@ final class Link {
         }
     }
 
-    /** Takes note of an answer. Says true for the one the agent must not see: to the opening that was sent anew. */
-    private boolean answered(String line) {
-        JsonNode msg;
-        try {
-            msg = json.readTree(line);
-        } catch (RuntimeException e) {
-            return false;
-        }
-        if (!msg.has("id") || msg.has("method")) {
-            return false;
-        }
-        String id = msg.get("id").toString();
-        synchronized (this) {
-            if (id.equals(swallow)) {
-                swallow = null;
-                return true;
-            }
-            pending.remove(id);
-        }
-        return false;
-    }
-
-    /** What the server says to the link itself, and not to the agent. */
+    /** What the server says to the link itself, and not to the command. */
     private void control(String line) {
         try {
             JsonNode msg = json.readTree(line);
             switch (msg.path("tabgoblin").asString("")) {
-                // The server's lines for this agent: they belong in the log of the process the agent started.
+                // The server's lines for this agent: they belong in the log of the command's process.
                 case "log" -> err.println("[tabgoblin] " + msg.path("text").asString(""));
-                // The user stopped the server: this is its end, and not a loss to make good.
+                // The user stopped the server: this is its end, and not a loss.
                 case "stopping" -> stopping = true;
                 default -> {
                 }
@@ -661,43 +493,7 @@ final class Link {
         }
     }
 
-    /**
-     * Tells the agent that the calls it is waiting for have an unknown outcome: the server that had
-     * them is gone. A tool call gets the answer a failed tool call gets, in the words the tools use;
-     * any other request gets an error.
-     */
-    private void failPending() {
-        Map<String, Boolean> waiting;
-        synchronized (this) {
-            waiting = new LinkedHashMap<>(pending);
-            pending.clear();
-        }
-        String what = "The TabGoblin server ended while this call was running. Whether it took effect in the "
-                + "browser is unknown, and it was not retried: inspect the page before repeating it.";
-        waiting.forEach((id, toolCall) -> {
-            String answer;
-            if (toolCall) {
-                ObjectNode result = json.createObjectNode();
-                result.putArray("content").addObject().put("type", "text").put("text", "Error [CONNECTION_LOST]: " + what);
-                result.put("isError", true);
-                answer = "{\"jsonrpc\":\"2.0\",\"id\":" + id + ",\"result\":" + json.writeValueAsString(result) + "}";
-            } else {
-                ObjectNode error = json.createObjectNode();
-                error.put("code", -32000);
-                error.put("message", what);
-                answer = "{\"jsonrpc\":\"2.0\",\"id\":" + id + ",\"error\":" + json.writeValueAsString(error) + "}";
-            }
-            try {
-                synchronized (out) {
-                    writeLine(out, answer);
-                }
-            } catch (IOException e) {
-                // The agent is gone as well.
-            }
-        });
-    }
-
-    /** One line of the agent's, as one message of the connection. */
+    /** One line of the command's, as one message of the connection. */
     private static void write(Wire to, String line) throws IOException {
         try {
             to.send(line);

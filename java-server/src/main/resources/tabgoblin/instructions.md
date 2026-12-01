@@ -1,7 +1,7 @@
-<!-- What every agent is told about the tools before its first call: the MCP server's
-instructions, and "instructions" in the command line's tool list. Lines of a paragraph are
-joined with a space; paragraphs are sent one to a line. A change here is a change of the public
-contract: see docs/development.md, "Adding a tool". -->
+<!-- What every agent is told about the tools before its first call: "instructions" in the
+command line's tool list (tools --json). Lines of a paragraph are joined with a space;
+paragraphs are sent one to a line. A change here is a change of the public contract: see
+docs/development.md, "Adding a tool". -->
 
 Generic tools for the user's own Chrome tabs. The user authorizes a tab and its website origin in
 the TabGoblin extension popup; each authorized tab is a session (s1, s2, ...) that belongs to one

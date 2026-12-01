@@ -7,7 +7,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BiConsumer;
 
 /**
- * Concise diagnostics on stderr (stdout is the MCP channel). Level from TABGOBLIN_LOG: debug, info
+ * Concise diagnostics on stderr (stdout carries a command's answer). Level from TABGOBLIN_LOG: debug, info
  * (default), warn or off.
  *
  * <p>Lines carry ids, operation types, durations, outcomes and error categories. They never carry

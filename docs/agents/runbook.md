@@ -42,9 +42,6 @@ An extension test that waits for something that never comes is ended after 120 s
 reported as failed, with its name (`--test-timeout` in `chrome-extension/package.json`). Give the
 option yourself when you run one file as above.
 
-The built jar is checked against the protocol by `mvn -B -f java-server/pom.xml verify`, which runs
-`McpConformanceIT` after the jar is made. `package` builds without that check.
-
 The extension's type-check is separate: `cd chrome-extension && npm run typecheck`. A test can
 pass with a type error in it, because Node strips types without checking them.
 
@@ -119,8 +116,8 @@ same with the image `maven:3.9-eclipse-temurin-25`, the whole repository as `/sr
 1. Build the part you changed.
 2. In `chrome://extensions`, press reload on the TabGoblin card. A rebuilt `dist` is not picked up
    until you do.
-3. An agent that already runs keeps its old server. Restart the agent, or its MCP connection, to
-   get a rebuilt jar.
+3. A server that already runs keeps running from the old jar. Stop it (**Stop server** in its
+   window), and the next command starts the rebuilt one.
 
 Pairing and authorizing a tab are in the [installation guide](../installation.md).
 
@@ -209,16 +206,14 @@ java -cp "target/classes;target/test-classes;$(cat target/classpath.txt)" tabgob
 On Linux and macOS the separator in the class path is `:`. On a machine without a display, put
 `xvfb-run -a` in front of the `java` command, and of `mvn` for the window's tests (with a headless
 JDK the window's tests are skipped and the pictures fail for want of `libawt_xawt`: the full JDK
-package has it; and the forked test JVM wants `-DargLine=-Djava.awt.headless=false`). Success: twenty-one pictures at
+package has it; and the forked test JVM wants `-DargLine=-Djava.awt.headless=false`). Success: twenty pictures at
 double size, in `java-server/target/panel-pictures` (not in git): connected with three sessions,
 waiting for the extension, switched off, without a port, Stop armed, the panel as it fills a
 window with the system's frame, an agent with nine tabs, the most there is to show on a low
 screen, the server without an agent, with two agents, the first and the second tab clicked, an
 agent clicked, sites blocked with a tab on one of them, and a settings file with a mistake in
 it, the log held, a browser that came with another token, and a security policy with a blocked
-site and without one, and the server with MCP off by the settings (`21-cli-only`: in the
-header the **MCP** pill is red with the no-entry sign and **CLI** green, the one agent is one of the
-command line, and the log says an MCP agent was turned away). The twentieth is the first again in the light colours, as on a system that is set to light. In every picture the header has the two pills **CLI** and **MCP** beside the title, green but where the settings have one off, and both red where the file cannot be read. In the two of the policy the Control card's heading reads *Blocked sites
+site and without one. The twentieth is the first again in the light colours, as on a system that is set to light. In the two of the policy the Control card's heading reads *Blocked sites
 and security policy*, and a line *Policy: …* under the blocked sites says in short what it
 restricts, whole, on two lines at most. In the two of the blocked sites the Control card names what is blocked, or says that every site is refused,
 and the tab says *blocked*; with the mistake an amber box under the status names it. In the last, a green box under the status says *Pair the browser with this server* and has the
@@ -276,7 +271,7 @@ node release/version.mjs --previous 0.3.0   # the tag its list of changes starts
 
 The files are the two POMs, the extension's manifest, the three `package.json` files of
 `chrome-extension`, `e2e` and `e2e/editors` with their lock files (the root package's version
-only, as `npm install` would write it), and `clientInfo` in `e2e/mcp-client.mjs`; the list is
+only, as `npm install` would write it); the list is
 `PLACES` in the script. A version is three numbers, or a beta of them with `-beta.` and a
 number from 1; no other suffix, and no leading zeros, as Chrome takes it. `--plan` and
 `--previous` read the tags of the clone: fetch them first (`git fetch --tags`). If a place is not found exactly once, the script writes nothing and
@@ -419,7 +414,7 @@ what to look for are in [development.md](../development.md#diagrams-and-pictures
 |---|---|---|
 | The editor lab cannot find `puppeteer-core` | `npm install` was run only in `e2e/editors` | `cd e2e && npm install` |
 | End-to-end or lab fails at start with a missing jar or `dist` | A part is not built | Build both parts |
-| A build is to replace `java-server/target/tabgoblin.jar` while a server runs from it | An agent whose MCP settings name the tree's jar has its process running from that file, and so has the one server (`javaw` with `--hub`), which that process started; your own session may be that agent | Do not build under it: copy the tree without `.git`, `node_modules`, `target` and `dist`, build and run the suites there, and build in the tree once that agent is closed. `mvn test` in the tree writes classes only and is safe |
+| A build is to replace `java-server/target/tabgoblin.jar` while a server runs from it | The one server (`javaw` or `java` with `--hub`) runs from that file when a command of the tree's jar started it; your own session's commands may be what keeps it | Do not build under it: copy the tree without `.git`, `node_modules`, `target` and `dist`, build and run the suites there, and build in the tree once that agent is closed. `mvn test` in the tree writes classes only and is safe |
 | A change to the extension has no effect in Chrome | The extension was not reloaded | Reload it in `chrome://extensions` |
 | `agnostic.test.ts` fails | A library name or a library's class name got into `chrome-extension/src`, also in a comment | Describe the DOM fact instead |
 | A Bash here-document with backslashes or quotes fails on Windows | Git Bash quoting | Write the script to a file and run the file |

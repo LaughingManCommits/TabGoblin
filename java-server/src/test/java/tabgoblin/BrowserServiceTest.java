@@ -5,19 +5,15 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.modelcontextprotocol.json.McpJsonDefaults;
-import io.modelcontextprotocol.server.McpServerFeatures.SyncToolSpecification;
-import io.modelcontextprotocol.spec.McpSchema;
 import java.time.Duration;
 import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
-/** Tool routing: MCP tool call -> BrowserService -> WebSocket command -> rendered result. */
+/** Tool routing: tool call -> BrowserService -> WebSocket command -> rendered result. */
 class BrowserServiceTest {
 
     ExtensionServer server;
@@ -190,17 +186,12 @@ class BrowserServiceTest {
     }
 
     @Test
-    void screenshotBecomesAnMcpImageResult() {
+    void screenshotBecomesAnImageResult() {
         ext.responder = cmd -> FakeExtension.ok(cmd, args().put("data", "QUJD").put("mimeType", "image/jpeg"));
         BrowserService.ToolResult r = service.call("browser_screenshot", args());
         assertEquals("QUJD", r.imageBase64());
         assertEquals("image/jpeg", r.imageMimeType());
         assertNull(r.text());
-
-        McpSchema.CallToolResult mcp = McpMain.toMcp("browser_screenshot", r);
-        McpSchema.ImageContent image = (McpSchema.ImageContent) mcp.content().get(0);
-        assertEquals("QUJD", image.data());
-        assertEquals("image/jpeg", image.mimeType());
     }
 
     @Test
@@ -208,10 +199,9 @@ class BrowserServiceTest {
         String note = "This image shows only the visible viewport: 0-900px of a 6901px tall page (about 13%).";
         ext.responder = cmd -> FakeExtension.ok(cmd,
                 args().put("data", "QUJD").put("mimeType", "image/jpeg").put("note", note));
-        McpSchema.CallToolResult mcp = McpMain.toMcp("browser_screenshot", service.call("browser_screenshot", args()));
-        assertEquals(2, mcp.content().size());
-        assertEquals(note, ((McpSchema.TextContent) mcp.content().get(0)).text());
-        assertEquals("QUJD", ((McpSchema.ImageContent) mcp.content().get(1)).data());
+        BrowserService.ToolResult r = service.call("browser_screenshot", args());
+        assertEquals(note, r.text());
+        assertEquals("QUJD", r.imageBase64());
     }
 
     @Test
@@ -548,30 +538,25 @@ class BrowserServiceTest {
     }
 
     @Test
-    void mcpLayerExposesExactlyTheGenericToolsAndRoutesCalls() {
-        List<SyncToolSpecification> specs = McpMain.toolSpecs(service, McpJsonDefaults.getMapper());
+    void theToolsAreExactlyTheGenericOnesAndACallIsRouted() {
         assertEquals(List.of("browser_status", "browser_snapshot", "browser_extract", "browser_click",
                 "browser_fill", "browser_press_key", "browser_scroll", "browser_hover", "browser_collect", "browser_request_access", "browser_navigate", "browser_screenshot",
                 "browser_wait_for", "browser_submit", "browser_show_panel"),
-                specs.stream().map(s -> s.tool().name()).toList());
+                ToolDefs.ALL.stream().map(ToolDefs.Tool::name).toList());
 
         ext.responder = cmd -> FakeExtension.ok(cmd, args().put("text", "filled"));
-        SyncToolSpecification fill = specs.stream()
-                .filter(s -> s.tool().name().equals("browser_fill")).findFirst().orElseThrow();
-        McpSchema.CallToolResult result = fill.callHandler().apply(null,
-                new McpSchema.CallToolRequest("browser_fill", Map.of("ref", 5, "text", "hi", "session", "s2")));
+        BrowserService.ToolResult result = service.call("browser_fill", args().put("ref", 5).put("text", "hi").put("session", "s2"));
         assertFalse(result.isError());
-        assertEquals("filled", ((McpSchema.TextContent) result.content().get(0)).text());
+        assertEquals("filled", result.text());
         assertEquals("fill", lastCommand().path("action").asString());
         assertEquals("s2", lastCommand().path("session").asString());
         assertEquals(5, lastParams().path("ref").asInt());
 
-        for (SyncToolSpecification spec : specs) {
-            Map<String, Object> schema = spec.tool().inputSchema();
-            assertEquals("object", schema.get("type"), spec.tool().name());
-            if (!List.of("browser_status", "browser_show_panel").contains(spec.tool().name())) {
-                assertTrue(((Map<?, ?>) schema.get("properties")).containsKey("session"),
-                        spec.tool().name() + " must be bindable to a session");
+        for (ToolDefs.Tool tool : ToolDefs.ALL) {
+            JsonNode schema = tool.schema();
+            assertEquals("object", schema.path("type").asString(), tool.name());
+            if (!List.of("browser_status", "browser_show_panel").contains(tool.name())) {
+                assertTrue(schema.path("properties").has("session"), tool.name() + " must be bindable to a session");
             }
         }
     }
@@ -946,36 +931,13 @@ class BrowserServiceTest {
     }
 
     @Test
-    void anAgentOfAnInterfaceTheSettingsTurnedOffIsToldByEveryToolAndNothingIsSent() throws Exception {
-        BlockedSites.Rule mcpOff = new BlockedSites.Rule(java.util.List.of(), null,
-                new BlockedSites.Limits(false, java.util.List.of(), true, BlockedSites.Access.WRITE, 0, 0, true, false));
-        server.blockedSites(() -> mcpOff);
-        // This service is an MCP agent's: the settings changed under it.
-        BrowserService.ToolResult told = service.call("browser_snapshot", args());
-        assertTrue(told.isError());
-        assertEquals("INTERFACE_NOT_ALLOWED", told.code());
-        assertTrue(told.text().contains("MCP is off") && told.text().contains("interfaces = cli") && told.text().contains("tell the user"), told.text());
-        assertTrue(ext.commands.isEmpty(), "nothing went to the browser");
-        // An agent of the command line is not touched by it.
-        BrowserService commands = new BrowserService(bridge, null, () -> BrowserService.Unpaired.NOTHING_KNOWN, null, true);
-        assertFalse(commands.call("browser_status", args()).isError());
-        BlockedSites.Rule cliOff = new BlockedSites.Rule(java.util.List.of(), null,
-                new BlockedSites.Limits(false, java.util.List.of(), true, BlockedSites.Access.WRITE, 0, 0, false, true));
-        server.blockedSites(() -> cliOff);
-        assertEquals("INTERFACE_NOT_ALLOWED", commands.call("browser_status", args()).code());
-        assertFalse(service.call("browser_status", args()).isError());
-        // The status says what holds.
-        assertTrue(service.call("browser_status", args()).text().contains("the command line is off"));
-    }
-
-    @Test
     void showsTheServersWindowOnTheAgentsWordWithoutABrowserAndSendsNothing() {
         java.util.concurrent.atomic.AtomicInteger asked = new java.util.concurrent.atomic.AtomicInteger();
         java.util.concurrent.atomic.AtomicBoolean shows = new java.util.concurrent.atomic.AtomicBoolean(true);
         // No browser at all, and a wait of ten seconds for one: the window is the server's, and does not wait for it.
         WebSocketBridge alone = new WebSocketBridge(null, "c-" + Pairing.randomHex(4));
         BrowserService without = new BrowserService(alone, null, Duration.ofSeconds(30), Duration.ofSeconds(10),
-                () -> BrowserService.Unpaired.NOTHING_KNOWN, null, false, () -> {
+                () -> BrowserService.Unpaired.NOTHING_KNOWN, null, () -> {
                     asked.incrementAndGet();
                     return shows.get();
                 });
@@ -994,7 +956,7 @@ class BrowserServiceTest {
         assertEquals(2, asked.get());
 
         // With a browser, nothing goes to it.
-        BrowserService paired = new BrowserService(bridge, null, () -> BrowserService.Unpaired.NOTHING_KNOWN, null, false, () -> true);
+        BrowserService paired = new BrowserService(bridge, null, () -> BrowserService.Unpaired.NOTHING_KNOWN, null, () -> true);
         assertFalse(paired.call("browser_show_panel", args()).isError());
         assertTrue(ext.commands.isEmpty(), "nothing went to the browser");
         // A service that was given no window has none.
@@ -1002,7 +964,7 @@ class BrowserServiceTest {
 
         // A revoked agent is refused before the window is asked for, as by every tool.
         AgentKeys.Identity revoked = new AgentKeys.Identity(bridge.clientId(), "ide", true, () -> true);
-        BrowserService gone = new BrowserService(bridge, null, () -> BrowserService.Unpaired.NOTHING_KNOWN, revoked, false, () -> {
+        BrowserService gone = new BrowserService(bridge, null, () -> BrowserService.Unpaired.NOTHING_KNOWN, revoked, () -> {
             asked.incrementAndGet();
             return true;
         });

@@ -1,6 +1,6 @@
 # Developer guide
 
-How to work with TabGoblin day to day, through the CLI or through MCP: connect an agent, authorize tabs, choose access levels,
+How to work with TabGoblin day to day: connect an agent, authorize tabs, choose access levels,
 manage sessions and workspaces, approve submissions, pause and revoke, restrict what agents
 may do, and fix common problems.
 
@@ -13,30 +13,29 @@ than fits, the popup scrolls.
 
 ## Install and connect an agent
 
-The [installation guide](installation.md) has every step: unpack the download, set up your
-agent for the [CLI or MCP](installation.md#cli-or-mcp) with `tabgoblin --setup <agent>`, load the
-extension, and pair once.
+The [installation guide](installation.md) has every step: unpack the download,
+[set up your agent](installation.md#set-up-your-agent) with `tabgoblin --setup <agent>`, load
+the extension, and pair once.
 
-Everything on this page holds for both interfaces: authorizing, access levels, sessions,
-approvals, pausing and the policy are the same whether the agent runs commands or calls MCP
-tools. Where this page names a tool, such as `browser_status`, a CLI agent runs the command of
-that name, `tabgoblin status`.
+An agent runs TabGoblin's tools as commands of its command line, one command for each tool
+([CLI guide](cli.md)). Where this page names a tool, such as `browser_status`, the agent runs
+the command of that name, `tabgoblin status`.
 
-- **`--agent <name>`** gives the agent a key of its own, so it is the same agent at every
-  start and its tabs are its own again after a restart. Use a different name for each agent.
-  See [agents](#agents).
-- **One server serves all your agents.** The first agent that needs it
-  starts it; it ends a few seconds after its last agent has gone. An agent of the CLI counts
-  as there for ten minutes after its last command.
+- **`--agent <name>`** names the agent at every command and gives it a key of its own, so its
+  commands are one agent and its tabs stay its own, also after the server or the browser was
+  restarted. Use a different name for each agent. See [agents](#agents).
+- **One server serves all your agents.** The first command that needs it starts it. It keeps
+  an agent for ten minutes after its last command, and ends a few seconds after its last agent
+  has gone.
 - **Skills.** The server tells every agent in a few lines how to use the tools. For Claude
   Code, Codex and GitHub Copilot there is a longer [skill](../skills/README.md), which setup
   installs.
 
-To check the chain, ask your agent: *"Call browser_status."*
+To check the chain, ask your agent: *"Run tabgoblin status."*
 
 The line under the name in the popup says how many agents are connected. *Disconnected* means
-no server is reachable: none is running yet, because an agent starts it when it first needs
-it, or its connection is switched off in [its window](#the-servers-panel). A paired extension
+no server is reachable: none is running yet, because an agent's first command starts it, or
+its connection is switched off in [its window](#the-servers-panel). A paired extension
 finds a new server within about 30 seconds, or at once when you open the popup.
 
 ## Authorize a tab
@@ -268,14 +267,14 @@ in the page: a click that was dispatched stays clicked. A command stopped this w
 `CANCELLED`, and one whose outcome cannot be known answers that it is unknown; neither is retried,
 so look at the page before asking the agent to do it again.
 
-**Take an agent away for good:** `tabgoblin --revoke-agent <name>` deletes its key; every tool
-of that agent then answers that it was revoked. See [agents](#agents).
+**Take an agent away for good:** `tabgoblin --revoke-agent <name>` deletes its key; every
+command of that agent then answers that it was revoked. See [agents](#agents).
 
 **Stop the server.** Normally there is nothing to stop: it ends by itself a few seconds after
-its last agent has gone. An agent of the command line counts as there for ten minutes after
-its last command. To stop it yourself, press **Stop server** in
-[its window](#the-servers-panel). Every agent then has no TabGoblin tools until its program
-connects again (in Claude Code, *Reconnect* under `/mcp`). Its tabs are kept.
+its last agent has gone, and an agent counts as there for ten minutes after its last command.
+To stop it yourself, press **Stop server** in [its window](#the-servers-panel). A command that
+was running answers that its outcome is unknown; the next command starts a new server. The
+agents' tabs are kept.
 
 **A server that hangs or is left over.** The server's port is 47821. (Where the system keeps
 it back, it is 37821 or 27821 instead: `browser_status` and the server's window say which.) To
@@ -294,11 +293,10 @@ lsof -nP -iTCP:47821 -sTCP:LISTEN
 kill <PID>
 ```
 
-Ending the process this way is not a stop: agents that are still running start the server
-again at once, and a tool call that was running answers that its outcome is unknown.
+Ending the process this way is not a stop in order: a command that was running answers that
+its outcome is unknown, and the next command starts a new server.
 
-If you run the server's command yourself without an option, it only waits for an agent's
-messages and says so. Press Ctrl+C.
+Run without a command, `tabgoblin` prints its help and ends; it starts no server for that.
 
 ## Restricting what agents may do
 
@@ -334,7 +332,6 @@ access.max = explore
 session.max.minutes = 240
 session.idle.minutes = 20
 audit.log = on
-interfaces = cli
 ```
 
 | Line | What it does |
@@ -346,12 +343,12 @@ interfaces = cli
 | `session.max.minutes` | An authorization ends this many minutes after you gave it |
 | `session.idle.minutes` | An authorization ends when no command came for this many minutes. Whole minutes from 0 to 10080; `0` switches a limit off |
 | `audit.log` | `on`: one line of JSON per command in `audit.jsonl` beside the file, with ids, actions, durations and outcomes, and nothing of a page |
-| `interfaces` | `cli`, `mcp`, or both (the default): how agents may reach the tools. With `cli` alone no MCP agent is let in: an agent's program that starts the server as its MCP server is told so and does not start, and the server's window shows **MCP** crossed out. With `mcp` alone the same for commands of the command line. The window, the status tool and `--setup` say what holds |
 
 The popup shows what is in force in a line above the sessions, and each session shows when it
 ends. An agent is told what holds when it asks for its status. A value that cannot be read
 blocks every site, as a mistake in the list of blocked sites does; only `audit.log` is simply
-off unless it says `on`.
+off unless it says `on`. A line `interfaces` from an earlier release can only say `cli` now;
+any other value blocks every site until you take the line out.
 
 What these settings hold back and what they do not, in particular that the file is only as
 protected as your home folder, is in the
@@ -359,18 +356,17 @@ protected as your home folder, is in the
 
 ### Agents
 
-An agent that is named to the server with `--agent <name>` has a key of its own and is the
-same agent each time it starts.
+Every command names its agent with `--agent <name>` (or `TABGOBLIN_AGENT`). The name has a
+key of its own, and the commands of one name are one agent with one set of tabs, whichever
+program runs them, one after another or at once. More in the
+[CLI guide](cli.md#identity-and-session-lifecycle).
 
-- **An agent without a name** works, and is known for one start only: after a restart its tabs
-  have to be authorized again. Its status says so.
-- **Use a different name for each agent.** Two agents that run at once under one name are not
-  one agent: the second is known for its start only.
-- **An agent of the CLI** has no process that stays, so it is its name and nothing
-  else: every command gives `--agent <name>`, and the commands of one name are one agent with
-  one set of tabs, whichever program runs them. A name that an agent connected through MCP
-  holds is refused to a command. More in the
-  [CLI guide](cli.md).
+- **Use a different name for each agent.** Two programs that use one name are one agent and
+  share its tabs.
+- **The server keeps an agent for ten minutes after its last command,** then lets it go. Its
+  next command makes it again, with the same tabs.
+- **An agent whose key could not be read or made** still works, as a new agent at every
+  command: no tab stays with it. Its status says so, and the server's log says why.
 - **Point at an agent's name in the popup** to see its id and whether it has a key.
 - `tabgoblin --list-agents` lists the names that have a key, each with its id, and the revoked ones. `--revoke-agent <name>` deletes a
   key; `--allow-agent <name>` allows the name again, as a new agent with no tab.
@@ -379,40 +375,39 @@ same agent each time it starts.
 
 The server has no window unless you ask for one. `tabgoblin --panel` brings up the window of
 the running server, or starts a server with its window, which then stays until you stop it.
-Adding `--panel` to the agent's registration shows it whenever that agent runs. You can also
-ask your agent for it: its tool `browser_show_panel` (the command `tabgoblin show-panel`)
-brings the window up, also for an agent registered with `--no-panel`. A server whose window an
+`--panel` on an agent's command shows it when that command runs. You can also ask your agent
+for it: its command `tabgoblin show-panel` (the tool `browser_show_panel`) brings the window
+up, also for a command run with `--no-panel`. A server whose window an
 agent brought up still ends when its last agent has gone.
 Click the **Sessions**, **Metrics**, **Log** or **Control** heading to collapse or expand that
 section. Each starts expanded and keeps its own state while the window is open. You can also
 focus a heading with Tab and toggle it with Space.
 
-<img src="images/server-panel.png" width="444" alt="The server's panel: whose server it is, which interfaces are on (CLI and MCP), that the browser is connected, three sessions, the metrics, the log, and the controls">
+<img src="images/server-panel.png" width="444" alt="The server's panel: whose server it is, that the browser is connected, three sessions, the metrics, the log, and the controls">
 
 | Part | What it shows or does |
 |---|---|
 | The goblin | What the server is at. Asleep while the connection is switched off; puzzled by a problem, or by a call that failed; waiting while the browser is not connected; while a call runs, and for three seconds after, reading a page, walking (a navigation) or at work; behind its shield for a moment when the rules refused a call; and otherwise at rest, still but for a blink. It moves only while the window is on the screen |
-| The title line | Beside the title, a pill for each interface: **CLI** and **MCP**. Green while agents may come that way; red with a no-entry sign where the settings file has it off (`interfaces`), and then its tooltip says so, how many MCP starts were turned away since the server started, and where the file is. Both are red while the file cannot be read |
-| The line under the title | **Port** beside the agent information is the server's one port, there before an agent or browser connects; a click copies the number. The extension finds it by itself; the number is for a command or a link that has to name it |
+| The line under the title | **Port** beside the agent information is the server's one port, there before an agent or browser connects; a click copies the number. The extension finds it by itself; the number is for a command that has to name it |
 | The line with the dot | Whether the extension is connected, and if not, why. While it waits for the extension, a line below says what to do: open the popup, and pair it if it says so |
-| Sessions | The tabs each agent has: site, access level, and *paused*, *suspended* or *blocked*. No page title or address. With several agents each has a heading with its id and the way it comes (**CLI** or **MCP**), and a tab's row says whose it is (*owner: …*), or *any agent* while none has used it. A click on a tab or an agent shows its metrics and log lines alone |
+| Sessions | The tabs each agent has: site, access level, and *paused*, *suspended* or *blocked*. No page title or address. With several agents each has a heading with its name and id, and a tab's row says whose it is (*owner: …*), or *any agent* while none has used it. A click on a tab or an agent shows its metrics and log lines alone |
 | Metrics | Where the time of the last tool calls went: the agent and its model, the server, the extension and the page, and your answers. *share* is the part of all that time; *typical* is what the middle one of the calls spent there, so waiting for you can have a share and 0 ms |
 | Log | The server's last 300 lines: connections, and one line per tool call in short, as `s1 navigate  31 ms  NAVIGATION_BLOCKED`: its tab, action, duration, and `ok` or the error code, with `outside scope` after a call refused for leaving its session's sites. Nothing of a page |
 | Connection to the browser | A switch. Off, the server closes its connection to the extension until you switch it on. The agent's tabs stay authorized |
 | Pairing token | **Copy** copies the pairing token, which leaves the clipboard after a minute |
 | Blocked sites | The sites on your list and, while a policy is in force, a line *Policy: …*. **Edit** opens the settings file |
-| Stop server, Kill | Stop ends the server in order, for every agent. Kill ends the process at once, for a server that hangs; agents that are still running start a new one. Each takes two clicks |
+| Stop server, Kill | Stop ends the server in order, for every agent. Kill ends the process at once, for a server that hangs; the next command starts a new one. Each takes two clicks |
 | The window itself | It is light or dark as your system is, like the popup, and keeps still where your system asks for less motion. On Windows it has the system's frame around its own header: drag the header to move it and an upper or lower edge to make it higher or lower; its width is fixed, and it has no button to fill the screen. **–** puts it on the taskbar. **×** hides it and ends nothing: the server keeps running, and `tabgoblin --panel`, or your agent, shows the window again. It opens where and as high as you left it, kept in Java's preferences for your user. The server is ended with Stop |
 
 One case brings the window up by itself: the browser came with a token that is not the
 server's, because it was mistyped or replaced with `--rotate-token`. The window then says
-*Pair the browser with this server*, with **Copy token**. `--no-panel` in an agent's
-registration, or `TABGOBLIN_PANEL=0`, prevents that for that agent.
+*Pair the browser with this server*, with **Copy token**. `--no-panel` on an agent's
+commands, or `TABGOBLIN_PANEL=0` in the environment they run in, prevents that for them.
 
 | The line with the dot says | What to do |
 |---|---|
 | *Connected to the browser since …* | Nothing |
-| *No agent connected* | Start your agent, or reconnect it |
+| *No agent connected* | Nothing, until your agent runs a command: its first one connects it |
 | *Not connected: waiting for the extension* | Open the popup: a paired extension connects at once. To pair, **Copy** the token and paste it into the popup |
 | *Not connected: disconnected in the extension's popup* | Press *Allow again* next to the agent in the popup |
 | *Not paired: the browser has another token* | Press **Copy token** and paste it into the popup |
@@ -468,13 +463,15 @@ Tips:
 | Indicator in the page | Switch under *Settings* in the popup | on |
 | Blocked sites, security policy, audit record | The settings file: [restricting what agents may do](#restricting-what-agents-may-do) | none, no restriction, off |
 
-Options of the server go after the jar's path (or after `tabgoblin` in a download). The
-variable is set in the environment the server is started in; the option wins.
+Options go after the jar's path (or after `tabgoblin` in a download), on each command that is
+to have them; a server that a command starts is given its `--port`, `--token-file`,
+`--settings` and `--extension-origin`. A variable is set in the environment the command runs
+in, which a server it starts has too; the option wins.
 
 | Option | Variable | Default | What it sets |
 |---|---|---|---|
-| `--agent <name>` | `TABGOBLIN_AGENT` | none | The name of the agent that starts the server ([agents](#agents)) |
-| `--port` | `TABGOBLIN_PORT` | `47821`, else `37821`, else `27821` | The server's one port, for the extension and for the agents' processes. Without it the server takes the first of the three that the system gives out, and the extension finds it there by itself: the popup has no port to set. With another port the server is one the browser does not pair with, for a second server beside the one; the commands and links that are to reach it need the same option |
+| `--agent <name>` | `TABGOBLIN_AGENT` | none | The name of the agent whose command it is; every command but `tools` needs one ([agents](#agents)) |
+| `--port` | `TABGOBLIN_PORT` | `47821`, else `37821`, else `27821` | The server's one port, for the extension and for the commands' processes. Without it the server takes the first of the three that the system gives out, and the extension finds it there by itself: the popup has no port to set. With another port the server is one the browser does not pair with, for a second server beside the one; the commands that are to reach it need the same option |
 | `--token-file` | `TABGOBLIN_TOKEN_FILE` | `~/.tabgoblin/pairing-token` | Where the pairing token is kept |
 | `--settings` | `TABGOBLIN_SETTINGS` | `tabgoblin.properties` beside the token file | Where the settings file is |
 | `--panel`, `--no-panel` | `TABGOBLIN_PANEL=1`, `=0` | neither | The server's window: there from the start, or never by itself |
@@ -486,8 +483,8 @@ Commands you run yourself, each of which does its part and returns:
 
 | Command | Does |
 |---|---|
-| `tabgoblin --setup <agent>` | Installs the agent's skill and prints how to register the server, load the extension and pair. `<agent>` is `claude-code`, `codex` or `copilot`. With `--mode cli` it installs the skill for the command line and prints the command the agent runs in its terminal instead, and nothing is registered; `--mode mcp` is the default |
-| `tabgoblin --install-skill <agent>` | Installs the skill only: the one for MCP, or with `--mode cli` the one for the command line, which take each other's place. `--replace` overwrites one that is there and is neither |
+| `tabgoblin --setup <agent>` | Installs the agent's skill and prints the command the agent runs, the extension's folder and how to pair. `<agent>` is `claude-code`, `codex` or `copilot`. Nothing is registered with the agent |
+| `tabgoblin --install-skill <agent>` | Installs the skill only. A skill that is there and is not this one, such as one of an earlier release, is left as it is; `--replace` overwrites it |
 | `tabgoblin --panel` | Brings up the server's window |
 | `tabgoblin --show-token` | Prints the pairing token and the port |
 | `tabgoblin --rotate-token` | Replaces the pairing token. Every pairing ends at once and the popup asks for the new token |
@@ -497,7 +494,7 @@ Commands you run yourself, each of which does its part and returns:
 In a build from source, `java -jar java-server/target/tabgoblin.jar` stands for
 `tabgoblin`.
 
-Commands an agent runs through the CLI: `tabgoblin tools --json`,
+Commands an agent runs: `tabgoblin tools --json`,
 `tabgoblin status --agent <name>` and one for each tool. They are described in the
 [CLI guide](cli.md).
 
@@ -507,11 +504,11 @@ Commands an agent runs through the CLI: `tabgoblin tools --json`,
 |---|---|---|
 | *Not paired* | No token stored | Paste the token: **Copy** in the server's window, or `--show-token` |
 | *Paste the server's current token to connect* | A server refused the token the extension holds: it was mistyped, or replaced with `--rotate-token` | Paste the current token: **Copy token** in the server's window, which comes up by itself then |
-| *Disconnected: is the MCP server running?* (for either interface) | No server found on its ports (47821, 37821, 27821), or the connection is switched off in the server's window | Start a server: have your agent use any TabGoblin tool or command, or run `tabgoblin --panel`, without `--port`; switch the connection on |
+| *Disconnected: is the TabGoblin server running?* | No server found on its ports (47821, 37821, 27821), or the connection is switched off in the server's window | Start a server: have your agent run any TabGoblin command, or run `tabgoblin --panel`, without `--port`; switch the connection on |
 | *Server and extension versions differ* | The server and the extension are from different releases | Update both and reload the extension |
-| Agent says "not connected" right after starting | It asked before the extension found its server | It waits up to 10 seconds by itself; opening the popup connects at once |
-| Agent has no tabs after a restart | An MCP agent registered without `--agent` is a new agent each time (a command of the CLI always has a name) | Add `--agent <name>` to its registration |
-| A command answers `AGENT_IN_USE` | An agent of that name is connected through MCP. A name has one agent at a time | Use that agent's MCP tools, or set the command line up under another name. It is then another agent, and needs its tabs authorized |
+| Agent says "not connected" at its first command | It asked before the extension found its server | It waits up to 10 seconds by itself; opening the popup connects at once |
+| Agent has none of the tabs it had | Its commands name another agent than before, or its key could not be read or made, so that it is a new agent at every command (its status says so) | Give the same `--agent <name>` at every command; the server's log says why a key could not be had |
+| A command answers `AGENT_IN_USE` | Another first command of that name was being let in by the server at the same moment, and this one was not let in within two seconds. Nothing was sent | Run the agent's commands one after another, then this one again |
 | A command answers `NO_SERVER` | This invocation could not reach, start or authenticate the server. The reason identifies the stage. A two-second WebSocket open timeout can occur even while the panel shows a running server. | Check the reported stage and the configured launcher, port and token-file options. Normally leave the port out. If a restricted shell needs permission for local connections, ask the user through the host's approval prompt. After approval, only repeat the same read-only `status` check that reported nothing was sent. |
 | A command says "not connected" after a pause | The agent had no command for ten minutes and was let go; the extension has to find it again | Run the command again in half a minute, or open the popup. `TABGOBLIN_COMMAND_IDLE_SECONDS` sets a longer time |
 | An agent of the command line stays listed in the popup after its work | The server keeps it for ten minutes after its last command | Nothing; **Disconnect** ends it at once |

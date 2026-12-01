@@ -23,12 +23,12 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * The one server: every agent on this machine is connected to it. It has one port, on the loopback
- * address ({@link ExtensionServer}): the extension pairs there once, and the processes that agents'
- * programs start ({@link Link}) connect there too, on the path {@code /link}. Each process proves
- * that it knows the pairing token, the server proves the same in return, and the server then
- * serves that agent: its conversation, by MCP or by the command line's own messages, its tools,
- * and its view of the extension ({@link Agent}).
+ * The one server: it runs the commands of every agent on this machine. It has one port, on the
+ * loopback address ({@link ExtensionServer}): the extension pairs there once, and the process of
+ * each command ({@link Link}) connects there too, on the path {@code /link}. Each process proves
+ * that it knows the pairing token, the server proves the same in return, and the server then runs
+ * the command ({@link Commands}) for its agent, which it keeps with its tools and its view of the
+ * extension ({@link Agent}) between commands.
  *
  * <p>The agents share the process and the connection to the browser, and nothing else: each has
  * its own sessions and its own times, and no tool tells one agent anything of another. What is
@@ -38,11 +38,6 @@ import tools.jackson.databind.node.ObjectNode;
  * started stays until it is stopped.
  */
 final class Hub implements ExtensionServer.Links {
-
-    /** The reason a process is given when the user's settings have its interface off. */
-    static final String INTERFACE_NOT_ALLOWED = "interface_not_allowed";
-    /** How many MCP starts were turned away since this server started, because MCP is off: for the window. */
-    private final java.util.concurrent.atomic.AtomicInteger turnedAway = new java.util.concurrent.atomic.AtomicInteger();
 
     /** Longest message a process may send before it has proven itself. */
     private static final int MAX_HANDSHAKE_BYTES = 4096;
@@ -55,13 +50,13 @@ final class Hub implements ExtensionServer.Links {
     static final long EMPTY_FOR_MS = 3_000;
     private volatile long emptyFor = EMPTY_FOR_MS;
     /**
-     * How long an agent that comes by commands is kept after its last command has left: its view of
-     * the browser stays for the next command, with the tabs the extension reports for it.
+     * How long an agent is kept after its last command has left: its view of the browser stays for
+     * the next command, with the tabs the extension reports for it.
      */
     static final long COMMAND_IDLE_MS = 10 * 60_000;
     private volatile long commandIdle = COMMAND_IDLE_MS;
 
-    /** One connection of an agent's process, and the way it is written to. */
+    /** One connection of a command's process, and the way it is written to. */
     private static final class Conn {
         private final WebSocket socket;
         private final LineOut out;
@@ -69,9 +64,9 @@ final class Hub implements ExtensionServer.Links {
         /** The server's nonce of the handshake, until the process has proven itself. */
         private final String nonce = Pairing.randomHex(16);
         private volatile boolean proven;
-        /** The agent's messages, as the agent's conversation reads them: a message is a line there. */
+        /** The command's messages, as its conversation reads them: a message is a line there. */
         private volatile PipedOutputStream toAgent;
-        /** The conversation of one command; null for the one connection of an agent that stays connected. */
+        /** The conversation of the command. */
         private volatile Commands talk;
         /** The agent this connection belongs to, once it is served. */
         private volatile Member member;
@@ -82,21 +77,15 @@ final class Hub implements ExtensionServer.Links {
         }
     }
 
-    /**
-     * One agent of the server, and the connections of its processes: one for an agent whose program
-     * stays connected, and one for each command that is running for an agent that comes by commands.
-     */
+    /** One agent of the server, and the connections of its commands that are running. */
     static final class Member {
         private final List<Conn> links = new CopyOnWriteArrayList<>();
         private final AtomicBoolean gone = new AtomicBoolean();
         private volatile Agent agent;
         /** The id this agent has by its key, which no other has while it is here; null for an id of this start. */
         private volatile String byKey;
-        /** For an agent that comes by commands: when its last command left, or 0 while one is running. */
+        /** When its last command left, or 0 while one is running. */
         private volatile long idleSince;
-
-        private Member() {
-        }
 
         private Member(Conn conn) {
             links.add(conn);
@@ -108,7 +97,7 @@ final class Hub implements ExtensionServer.Links {
     }
 
     /**
-     * Writes whole lines to a link, one message each. The MCP conversation and what the server says
+     * Writes whole lines to a link, one message each. A command's answer and what the server says
      * to the link itself go down the same connection: a line of the one never lands inside a line of
      * the other.
      */
@@ -173,14 +162,14 @@ final class Hub implements ExtensionServer.Links {
     /** The ids of the agents that are here by a key: a key has one agent at a time. */
     private final Set<String> present = ConcurrentHashMap.newKeySet();
     /**
-     * The agents that come by commands, by the id of their key. Each is the one agent of its key,
-     * as any other: its commands are processes that proved that key, one after another or several
-     * at once, and they have the one agent's sessions. Guards itself.
+     * The agents by the id of their key. Each is the one agent of its key: its commands are
+     * processes that proved that key, one after another or several at once, and they have the one
+     * agent's sessions. Guards itself.
      */
     private final java.util.Map<String, Member> commanded = new java.util.HashMap<>();
     /** The connections of processes, by their socket. */
     private final java.util.Map<WebSocket, Conn> conns = new ConcurrentHashMap<>();
-    /** Said by {@link #identify} to a command whose key an agent holds that stays connected. */
+    /** Said by {@link #identify} to a command whose key is being taken into use by another command that has not got as far. */
     private static final AgentKeys.Identity IN_USE = new AgentKeys.Identity("", null, false, () -> false);
     private final BiConsumer<String, String> logTo = this::passOn;
     private final ScheduledExecutorService timer = Daemons.timer("tabgoblin-hub-timer");
@@ -247,11 +236,6 @@ final class Hub implements ExtensionServer.Links {
         return standing;
     }
 
-    /** How many MCP starts this server turned away because MCP is off by the settings. */
-    int turnedAway() {
-        return turnedAway.get();
-    }
-
     boolean held() {
         return server.isHeld();
     }
@@ -275,7 +259,7 @@ final class Hub implements ExtensionServer.Links {
      * where it is copied, comes up by itself, once until something is paired. Where no browser has
      * come at all, none does: a paired extension is on its way as a rule.
      *
-     * @param quiet the agent's process was started with --no-panel: no window comes up for it
+     * @param quiet the command was run with --no-panel: no window comes up for it
      */
     BrowserService.Unpaired unpaired(boolean quiet) {
         // Paired on the token as it is now: after a new token the old pairing is still open for a moment.
@@ -303,7 +287,7 @@ final class Hub implements ExtensionServer.Links {
 
     /**
      * Shows the server's window because an agent asked for it, for its user: as {@link #showWindow},
-     * whether the agent's process was started with --no-panel or not. The server does not stay for
+     * whether the command was run with --no-panel or not. The server does not stay for
      * it, as it does for the user's own command: it ends with its last agent as before.
      *
      * @return whether the window is on the user's screen
@@ -325,7 +309,7 @@ final class Hub implements ExtensionServer.Links {
         server.setHeld(off);
     }
 
-    /** Serves until the server is closed: watches for the last agent to go, and lets idle agents of the command line go. */
+    /** Serves until the server is closed: watches for the last agent to go, and lets idle agents go. */
     void serve() {
         watchEmptiness();
     }
@@ -366,7 +350,7 @@ final class Hub implements ExtensionServer.Links {
             return;
         }
         if (conn.proven) {
-            // The agent's own message: a line of its conversation.
+            // The command's own message: a line of its conversation.
             PipedOutputStream toAgent = conn.toAgent;
             if (toAgent == null) {
                 return;
@@ -395,14 +379,14 @@ final class Hub implements ExtensionServer.Links {
         PipedOutputStream toAgent = conn.toAgent;
         if (toAgent != null) {
             try {
-                // The agent's conversation reads the end of its input: that is the agent's going.
+                // The command's conversation reads the end of its input: that is its process's going.
                 toAgent.close();
             } catch (IOException e) {
                 // closing anyway
             }
         }
         Member member = conn.member;
-        if (member != null && conn.talk != null) {
+        if (member != null && member.byKey != null) {
             commandLeft(member, conn);
         }
     }
@@ -412,14 +396,13 @@ final class Hub implements ExtensionServer.Links {
         WebSocket socket = conn.socket;
         boolean kept = false;
         Member joining = null;
-        String byKey = null;
         String commandOf = null;
         try {
             JsonNode ask = json.readTree(text);
             String type = ask.path("type").asString("");
             String linkNonce = ask.path("nonce").asString("");
             String current = settings.token().get();
-            boolean proven = (type.equals("attach") || type.equals("show") || type.equals("turned_away"))
+            boolean proven = (type.equals("attach") || type.equals("show"))
                     && linkNonce.length() >= 16 && linkNonce.length() <= 128
                     && Pairing.constantTimeEquals(ask.path("proof").asString(""), Pairing.linkProof(current, conn.nonce, linkNonce));
             if (!proven) {
@@ -447,29 +430,7 @@ final class Hub implements ExtensionServer.Links {
                 socket.send(json.writeValueAsString(answer));
                 return;
             }
-            boolean command = ask.path("cli").asBoolean(false);
-            BlockedSites.Rule policy = settings.blocked().get();
-            boolean off = !policy.everything() && !policy.limits().allows(command);
-            if (type.equals("turned_away")) {
-                // An MCP start that found MCP off before it reached this server: counted while MCP is off here too,
-                // so that the window can say how many were turned away. Nothing of the agent's follows.
-                if (off) {
-                    turnedAway.incrementAndGet();
-                }
-                answer.put("type", "counted");
-                socket.send(json.writeValueAsString(answer));
-                return;
-            }
-            if (off) {
-                // The user's settings have this interface off: said in the window, and the process is told why.
-                if (!command) {
-                    turnedAway.incrementAndGet();
-                }
-                Log.warn("link refused reason=" + INTERFACE_NOT_ALLOWED + " interface=" + (command ? "cli" : "mcp"));
-                refuse(socket, INTERFACE_NOT_ALLOWED);
-                return;
-            }
-            AgentKeys.Identity identity = identify(ask, conn.nonce, linkNonce, command);
+            AgentKeys.Identity identity = identify(ask, conn.nonce, linkNonce);
             if (identity == null) {
                 failedProofs.failed();
                 Log.warn("link rejected reason=agent_proof");
@@ -481,9 +442,9 @@ final class Hub implements ExtensionServer.Links {
                 refuse(socket, "agent_in_use");
                 return;
             }
-            commandOf = command && identity.persistent() ? identity.id() : null;
+            commandOf = identity.persistent() ? identity.id() : null;
             answer.put("type", "attached");
-            // The agent's conversation reads its input from here: a pipe that the connection's messages are lines of.
+            // The command's conversation reads its input from here: a pipe that the connection's messages are lines of.
             PipedOutputStream toAgent = new PipedOutputStream();
             PipedInputStream fromLink = new PipedInputStream(toAgent, 1 << 16);
             conn.toAgent = toAgent;
@@ -494,41 +455,29 @@ final class Hub implements ExtensionServer.Links {
             }
             boolean quiet = ask.path("quiet").asBoolean(false);
             if (commandOf != null) {
-                // The key's agent is taken from here on by the list of those that come by commands.
+                // The key's agent, which stays between its commands.
                 serveCommand(identity, conn, fromLink, quiet);
                 kept = true;
                 return;
             }
-            byKey = identity.persistent() ? identity.id() : null;
+            // A command of a name that has no agent to keep (none, or one the user revoked): served once,
+            // on an agent that goes with it. A revoked one's tools say why.
             Member member = new Member(conn);
             conn.member = member;
             // In the list before it is served: its first lines in the log are passed on to it.
             joining = member;
-            member.byKey = byKey;
             members.add(member);
             emptySince = 0;
-            if (command) {
-                // A command of a name that has no agent to keep (the user revoked it): served once, by the
-                // command line's own conversation, on an agent that goes with it. Every tool says why.
-                member.agent = Agent.open(settings, server, () -> unpaired(quiet), identity, true, this::showWindowForAgent);
-                member.agent.announce();
-                // One whose key could not be read or made has no label: it is not called "null".
-                String called = identity.label() == null ? "command line" : identity.label() + " (command line)";
-                conn.talk = Commands.serve(member.agent.service(), fromLink, conn.out, called, () -> left(member));
-                kept = true;
-                return;
-            }
-            member.agent = Agent.serve(settings, server, fromLink, conn.out, () -> left(member), () -> unpaired(quiet), identity,
-                    this::showWindowForAgent);
+            member.agent = Agent.open(settings, server, () -> unpaired(quiet), identity, this::showWindowForAgent);
             member.agent.announce();
+            // One whose key could not be read or made has no label: it is not called "null".
+            String called = identity.label() == null ? "command line" : identity.label() + " (command line)";
+            conn.talk = Commands.serve(member.agent.service(), fromLink, conn.out, called, () -> left(member));
             kept = true;
         } catch (IOException | RuntimeException e) {
             // Not a link, or one that went away at once.
         } finally {
             if (!kept) {
-                if (byKey != null) {
-                    present.remove(byKey);
-                }
                 if (commandOf != null) {
                     // A first command that did not get as far as its agent leaves the key free again.
                     synchronized (commanded) {
@@ -549,15 +498,13 @@ final class Hub implements ExtensionServer.Links {
     }
 
     /**
-     * Who the agent of a process is. A process that names a label has to prove that it holds the
-     * label's key, and is then the agent that the key says, at every start. One that names none
-     * has an id for this start. Null for a label that is none, or a proof that is none.
+     * Who the agent of a command is. A command that names a label has to prove that it holds the
+     * label's key, and is then the agent that the key says, at every command. One that names none
+     * has an id for this command. Null for a label that is none, or a proof that is none.
      *
-     * <p>A label the user revoked is served without a key: every tool then says that it is
-     * revoked. And of two processes that hold the same key at once, the second has an id for
-     * this start: a tab has one agent, and the first is the one that has the key's tabs.
+     * <p>A label the user revoked is served without a key: every tool then says that it is revoked.
      */
-    private AgentKeys.Identity identify(JsonNode ask, String nonce, String linkNonce, boolean command) {
+    private AgentKeys.Identity identify(JsonNode ask, String nonce, String linkNonce) {
         Path keys = settings.agentKeys();
         if (!ask.hasNonNull("agent") || keys == null) {
             return AgentKeys.Identity.ephemeral();
@@ -576,40 +523,29 @@ final class Hub implements ExtensionServer.Links {
             return null;
         }
         String id = AgentKeys.idOf(key);
-        if (command) {
+        AgentKeys.Identity identity = new AgentKeys.Identity(id, label, true, () -> AgentKeys.revoked(keys, label));
+        // The agent of this key is here: this command is one more of its own. Or it is not, and this is
+        // its first command; or another first command of it is on its way in, and is given a moment.
+        for (int i = 0; i <= 20; i++) {
             synchronized (commanded) {
-                // The agent of this key comes by commands and is here: this command is one more of its own.
-                if (commanded.containsKey(id)) {
-                    return new AgentKeys.Identity(id, label, true, () -> AgentKeys.revoked(keys, label));
+                if (commanded.containsKey(id) || present.add(id)) {
+                    return identity;
                 }
             }
-        }
-        // An agent that is started again may be here before its former process has been let go: that
-        // is given a moment, so that the agent is itself again and not taken for a second one.
-        boolean free = present.add(id);
-        for (int i = 0; !free && i < 20; i++) {
             try {
                 Thread.sleep(100);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 break;
             }
-            free = present.add(id);
         }
-        if (!free && command) {
-            return IN_USE;
-        }
-        if (!free) {
-            Log.warn("agent label=" + label + " is connected already: this one has an id for this start only");
-            return new AgentKeys.Identity(id + "~" + Pairing.randomHex(2), label, false, () -> AgentKeys.revoked(keys, label));
-        }
-        return new AgentKeys.Identity(id, label, true, () -> AgentKeys.revoked(keys, label));
+        return IN_USE;
     }
 
     /**
-     * One command of an agent that comes by commands. The agent is made at its first command and
-     * stays between them, with its view of the browser; a command is one conversation of the
-     * command line's own with it ({@link Commands}), and ends with its process.
+     * One command of an agent that has a key. The agent is made at its first command and stays
+     * between them, with its view of the browser; a command is one conversation with it
+     * ({@link Commands}), and ends with its process.
      */
     private void serveCommand(AgentKeys.Identity identity, Conn conn, PipedInputStream fromLink, boolean quiet) {
         Member member;
@@ -618,15 +554,17 @@ final class Hub implements ExtensionServer.Links {
             if (member == null) {
                 // The first of its commands: the key's id is among those present from here on.
                 present.add(identity.id());
-                member = new Member();
+                member = new Member(conn);
                 member.byKey = identity.id();
+                // In the list before it is served: its first lines in the log are passed on to this command.
                 members.add(member);
                 emptySince = 0;
-                member.agent = Agent.open(settings, server, () -> unpaired(quiet), identity, true, this::showWindowForAgent);
+                member.agent = Agent.open(settings, server, () -> unpaired(quiet), identity, this::showWindowForAgent);
                 member.agent.announce();
                 commanded.put(identity.id(), member);
+            } else {
+                member.links.add(conn);
             }
-            member.links.add(conn);
             member.idleSince = 0;
         }
         conn.member = member;
@@ -667,7 +605,7 @@ final class Hub implements ExtensionServer.Links {
         }
     }
 
-    /** Lets go of the agents that come by commands and have had none for a while. */
+    /** Lets go of the agents that have had no command for a while. */
     private void letIdleGo() {
         // All of it at once: a command that comes meanwhile finds its agent either here or gone, and its key free.
         synchronized (commanded) {
@@ -701,7 +639,7 @@ final class Hub implements ExtensionServer.Links {
         }
     }
 
-    /** An agent's input has ended: the agent is gone. Its part is ended in order, away from the thread that read the input. */
+    /** The one command of an agent without a key has ended: the agent is gone with it. Its part is ended in order, away from the thread that read the command. */
     private void left(Member member) {
         if (!member.gone.compareAndSet(false, true)) {
             return;
@@ -800,7 +738,7 @@ final class Hub implements ExtensionServer.Links {
         return !closed;
     }
 
-    /** How long an agent that comes by commands is kept without one, where it is not {@link #COMMAND_IDLE_MS}. */
+    /** How long an agent is kept without a command, where it is not {@link #COMMAND_IDLE_MS}. */
     void commandIdle(long ms) {
         commandIdle = ms;
     }

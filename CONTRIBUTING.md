@@ -1,6 +1,6 @@
 # Contributing
 
-TabGoblin is a browser bridge for AI agents: a local server with a CLI and an MCP interface
+TabGoblin is a browser bridge for AI agents: a local server with its command line
 (`java-server/`, Java 25) and a Chrome extension (`chrome-extension/`, TypeScript, Manifest V3). This page is the short version; build, tests,
 conventions and the protocol are in [development](docs/development.md).
 
@@ -9,7 +9,7 @@ conventions and the protocol are in [development](docs/development.md).
 You need a JDK 25 or newer, Maven, Node.js 24 and Chrome.
 
 ```sh
-mvn -f java-server/pom.xml verify              # server: tests, the jar, the jar against MCP
+mvn -f java-server/pom.xml verify              # server: tests and the jar
 npm --prefix chrome-extension install
 npm --prefix chrome-extension run check        # extension: type-check, tests, build to dist/
 npm --prefix e2e install
