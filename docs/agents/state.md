@@ -146,7 +146,7 @@ unverified.
 
 On branch `simpler-agent-setup-docs`, made from `main` at `354952c`, on the owner's word
 ("update the docs to make it simple for developers"). Not committed. In
-[installation.md](../installation.md#through-mcp) the part for a build from source now has the
+[installation.md](../installation.md) the part for a build from source now has the
 one command every agent is told, setup as the short way, a row for each agent with its own
 line (Claude Code, Codex, Copilot's command line and VS Code, IntelliJ IDEA), the JSON, and
 four things to get right: an absolute path, a Java 25, no `--port`, a name for each agent. The

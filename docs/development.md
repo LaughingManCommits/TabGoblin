@@ -3,7 +3,7 @@
 ## Layout
 
 ```text
-java-server/         the server, with its CLI and its MCP interface (Java 25, Maven)
+java-server/         the server and its command line (Java 25, Maven)
 chrome-extension/    the extension (TypeScript, Manifest V3, esbuild)
   src/               sources
   test/              unit tests (node:test, jsdom)
@@ -30,15 +30,15 @@ After rebuilding the extension, press the reload button on its card in `chrome:/
 |---|---|
 | `node release/version.mjs` | Prints the version, or fails if the files that carry it disagree; with a version, changes it in all of them (runbook: "Change the version") |
 | `bash release/bundle.sh` | Makes the download for the system it runs on, from both parts as they are built, into `release/out` |
-| `mvn -f java-server/pom.xml test` | Pairing, origin check, version check, lockout, rotation, correlation, deadlines, cancellation, tool routing, submission ids, client cancel, the server's panel. The tests of the panel's window (`PanelTest`) need a display and are skipped without one |
-| `mvn -f java-server/pom.xml verify` | The same, and then the built jar driven as an MCP client drives it: see [MCP conformance](mcp-conformance.md) |
+| `mvn -f java-server/pom.xml test` | Pairing, origin check, version check, lockout, rotation, correlation, deadlines, cancellation, tool routing, submission ids, the command line and a command's cancel, the one server and its links, the server's panel. The tests of the panel's window (`PanelTest`) need a display and are skipped without one |
 | `cd chrome-extension && npm test` | Rules (`policy`), protocol validation, snapshot, extract, interactions, submission signals, the notice in the page, and the background worker against a fake Chrome |
-| `cd e2e && npm test` | Everything together in your installed Chrome: one real server with two agents' processes and a command-line agent, a hand-made server for the protocol's protections, three demo sites |
+| `cd e2e && npm test` | Everything together in your installed Chrome: one real server with agents that run the tools as commands, a hand-made server for the protocol's protections, three demo sites |
 | `cd e2e/editors && npm test` | Text entry into thirteen editor libraries and two plain controls, checked against each editor's own model |
 
 How the end-to-end run works:
 
-- It starts real server processes and speaks MCP to them over stdio, like an IDE does.
+- It runs the tools as commands of the command line, as an agent does in its terminal, against
+  a real server.
 - It launches your installed Chrome with a temporary profile, installs the unmodified extension,
   and triggers its toolbar button the way a click does, so Chrome's real `activeTab` grant is used.
 - It drives the popup through its real controls. Its servers are on ports of their own, which
@@ -71,8 +71,8 @@ their common style, and the style is TabGoblin's own: the ground, the cards, the
 colours are the popup's and the server's panel's (`popup.css`, `panel.css`), light and dark, and
 a box that only groups is a card as the popup's is. Four colours, one meaning each: stone grey
 (the goblin's stone) for what is not TabGoblin, such as the agent and Chrome; goblin green for
-TabGoblin and what runs with its leave, such as an authorized tab, and the CLI and MCP
-interfaces, which are TabGoblin's code; gold for what waits for the user's answer, as in the
+TabGoblin and what runs with its leave, such as an authorized tab, and the command line, which
+is TabGoblin's code; gold for what waits for the user's answer, as in the
 popup and the notice; red for what is denied or refused. Rounded boxes, thin lines, dashed
 borders for boundaries. Lines mean one thing each too: a solid line with a head is a request going that
 way, whose answer comes back the same way; heads at both ends, in the data-flow picture only,
@@ -96,7 +96,7 @@ The sequence, state and flow diagrams are Mermaid in the pages themselves, with 
 theme and no colours of their own: GitHub draws them on its light or its dark ground, and a set
 of colours of their own would leave their lines and words unread on one of the two. An editor
 shows them only if it draws Mermaid. They keep the same names as the pictures (*Coding agent*, *CLI process*,
-*MCP link*, *TabGoblin server*, *TabGoblin extension*, or *Extension worker* and *Content
+*TabGoblin server*, *TabGoblin extension*, or *Extension worker* and *Content
 script* where the inside of the extension matters, *Popup*, *User*). A refusal, a cancellation
 or an expiry is a `break` block, which ends the sequence there: nothing is drawn after it as if
 the operation went on. A closed connection is an arrow that ends in a cross (`--x`). Inside a
@@ -141,7 +141,7 @@ started by hand:
 
 | Job | Runs on | Does |
 |---|---|---|
-| Java server | Linux | `mvn verify`: compile, test, build the jar, check the jar against the protocol. Without a display: the tests of the panel's window are skipped |
+| Java server | Linux | `mvn verify`: compile, test, build the jar. Without a display: the tests of the panel's window are skipped |
 | Chrome extension | Linux | `npm ci` and `npm run check`: type-check, unit tests, build |
 | End to end | Windows | Builds both parts and runs the end-to-end suite in the runner's Chrome, headless |
 | Editors | Windows | Builds both parts and runs the editor lab, tab in front |
@@ -251,7 +251,7 @@ Run them by hand with `node demo-site/server.mjs`.
   `OwnerOnly`, what the Java tests share in `TestSupport`, what the end-to-end scripts share in
   `e2e/support.mjs`. Code that only looks alike stays apart where it means different things: the
   two halves of the protocol, the rules the server and the extension each enforce, and the
-  product's name in the server's MCP name, the agents' setup lines and the skill's folder.
+  product's name in the agents' setup lines and the skill's folder.
 - **Nothing personal in the repository.** No home directory, no mail address outside the example
   domains, no link to an agent's session, in a file or in a commit message. A path in an example
   is written with a placeholder (`<folder>`). A check keeps the files so
@@ -271,12 +271,11 @@ page that owns it:
 | [Installation](installation.md) | Setting it up from a download or from source, verifying a download, and what goes wrong while doing that |
 | [Developer guide](developer-guide.md) | What the user sees and does: authorizing, access levels, sessions, workspaces, submissions, stopping, the settings file, the server's panel, options and commands, troubleshooting |
 | [CLI guide](cli.md) | The CLI: commands and arguments, discovery, what a command prints, exit codes, how many commands are one agent, instructions for an agent without a skill |
-| [Tool reference](tool-reference.md) | What each tool takes and returns, for both interfaces: every text an agent reads, every limit, every error code. `ToolReferenceTest` holds it to the server's tool definitions |
-| [Architecture](architecture.md) | Components, the two interfaces with what they share and where they differ, connections, flows, the session lifecycle, trust boundaries, where things are |
+| [Tool reference](tool-reference.md) | What each tool takes and returns: every text an agent reads, every limit, every error code. `ToolReferenceTest` holds it to the server's tool definitions |
+| [Architecture](architecture.md) | Components, the command line and the core behind it, connections, flows, the session lifecycle, trust boundaries, where things are |
 | [Security model](security-model.md) | The threat model and every rule: what is enforced where, where it stops, what is tested, what remains a risk |
 | [Corporate assessment](corporate-assessment.md) | A summary of the above for an organisation's review. It states facts and links; a rule is changed in the security model first |
 | [Editors](editors.md) | Which editors can be filled, how, and what was measured |
-| [MCP conformance](mcp-conformance.md) | Which revision of MCP the server speaks, and how that is checked |
 | [Skills](../skills/README.md) | What an agent is told beyond the server's own instructions, once for each of three agents. `SkillsTest` holds them to the server's tools, to the tool reference's codes and to each other |
 | Development, this page | Build, tests, CI, releases, conventions, implementation notes, the messages between server and extension |
 | [CONTRIBUTING](../CONTRIBUTING.md), [SECURITY](../SECURITY.md) | The short entry for contributors, and how to report a vulnerability |
@@ -309,9 +308,8 @@ and every contributor, agent or person:
   A plan goes into [TODO.md](../TODO.md), marked as one; what was goes into git and the records;
   what a run showed into the [validation log](agents/validation-log.md), with what it did not
   show. Where a page keeps a word on the past, it says so (*the release before*).
-- **One behaviour, said alike for every way in.** What the CLI and MCP share is written once and
-  holds for both; a page about one interface names what is shared and any actual difference, and
-  the six skills say the same of it.
+- **The skills say what the pages say.** What changes for an agent is said in the three skills
+  as in the tool reference and the CLI guide, which own it.
 - **Plain, short, consistent, easy to find.** The names of the [vocabulary](architecture.md) and
   of the diagrams, the same in every page; no detail a reader of that page does not need.
 
@@ -325,7 +323,7 @@ where it does not.
 |---|---|
 | Architecture, components, transport or protocol | [Architecture](architecture.md) with its diagrams, the [protocol reference](#protocol-reference), the [security model](security-model.md), the [corporate assessment](corporate-assessment.md) |
 | Authentication, authorization, permissions or policy | Security model, corporate assessment, architecture, [developer guide](developer-guide.md), [README](../README.md) |
-| Tools, their arguments, answers or errors | [Tool reference](tool-reference.md), [CLI guide](cli.md), the server instructions in `java-server/src/main/resources/tabgoblin/instructions.md`, the examples in `docs/examples`, the six [skills](../skills/README.md) |
+| Tools, their arguments, answers or errors | [Tool reference](tool-reference.md), [CLI guide](cli.md), the server instructions in `java-server/src/main/resources/tabgoblin/instructions.md`, the examples in `docs/examples`, the three [skills](../skills/README.md) |
 | Installation, configuration or startup | [Installation](installation.md), README, developer guide, CLI guide, the skills |
 | The popup, the window, the notice, or how the user is asked | The pictures, the developer guide, the README, the flows that show the interaction (architecture, installation) |
 | Dependencies, the build or a release | This page, installation, [CONTRIBUTING](../CONTRIBUTING.md), the [runbook](agents/runbook.md) |
@@ -367,9 +365,6 @@ the same thing in four grades, and a change keeps the grade: a boundary that is 
 always and by TabGoblin; a control the user's settings **configure**, enforced once set; a
 protection that is **best effort** and has holes; and a **limitation** or residual risk. A claim
 is never made stronger than the implementation and a test show; a weaker one is said as such.
-The CLI and MCP share one set of controls ([security model](security-model.md#cli-and-mcp-one-set-of-controls)):
-a page that describes one interface says what is shared and names any actual difference, and
-says no difference where there is none.
 
 ### Checks before a change is done
 
@@ -382,7 +377,7 @@ before a change is done:
 | Check | Holds |
 |---|---|
 | `ToolReferenceTest` | The tool reference to the server's tool definitions: every tool and argument |
-| `SkillsTest` | The six skills to the tools, to the reference's codes and to each other |
+| `SkillsTest` | The three skills to the tools, to the reference's codes and to each other |
 | `node docs/agents/check-links.mjs` | Every relative link and heading anchor |
 | `node docs/agents/check-personal.mjs` | Nothing personal in the files |
 | `node docs/agents/check-drift.mjs` | No retired name anywhere; the protocol version, the link version and the server's ports the same in both parts and in every page, skill, example and diagram source that quotes them; every code file and every `TABGOBLIN_*` variable a page names is in the tree |
@@ -488,7 +483,7 @@ browser has to be paired. How it is built:
   showed it; with several, each has a heading over its tabs; with none, it says that the server
   waits for one. It is plain data and is tested without a display. `Panel` draws it and
   sends back one of five commands, a sealed type: the connection on or off, stop, kill, open the settings file, and
-  copy the pairing token. `McpMain` carries them out (`carryOut`).
+  copy the pairing token. `Main` carries them out (`carryOut`).
 - **The pairing token goes to the clipboard and nowhere else.** It is read when the button is
   pressed and handed to the clipboard. It is not in `PanelModel`, so the window has nothing of
   it to show, and the log says only that it was copied. `Panel.Secret` takes it off the
@@ -513,8 +508,8 @@ browser has to be paired. How it is built:
   the browser is paired with no agent of the server and came to one with a token that is not
   the server's, the server shows its window, once until something is paired, and the tool's
   answer says that the token is copied there. While it is so, the window has the step at its
-  top, with a button that copies the token (`PanelModel.pairingWanted`). Not for an agent whose
-  link said `quiet` (`--no-panel`), and not while the switch below is off. Where no browser
+  top, with a button that copies the token (`PanelModel.pairingWanted`). Not for a command run
+  with `--no-panel` (its link says `quiet`), and not while the switch below is off. Where no browser
   has come, no window comes up: an extension that is paired finds the server by itself. A
   window that came up this way does not make the server stay.
 - **Stop and Kill.** Stop runs the steps under "How a server ends". Kill halts the process with
@@ -550,7 +545,7 @@ browser has to be paired. How it is built:
   the body fills a window with the system's whole frame, because on Linux the see-through window
   was there for the system and drew nothing (`Panel.ownsItsHeader` and `Panel.floats`, held by
   tests). In all of them a request to close the window hides it and ends nothing: the server ends
-  by its button, or by its agent, and `--panel` shows the window again (`Panel.raise`).
+  by its button, or when its last agent has gone, and `--panel` shows the window again (`Panel.raise`).
 - **The window's icon is the extension's.** The build takes `chrome-extension/icons` into the
   jar (`pom.xml`), and `Panel.icons` reads them with smoothing off; 64 and 256 are 32 and 128
   made larger in whole squares. A window takes an icon only as a picture that holds its pixels
@@ -562,12 +557,12 @@ browser has to be paired. How it is built:
   Run from a jar alone, JavaFX unpacks them into
   `.openjfx` in the home folder and loads them from there. A download does not let it: it holds
   them in its runtime (`runtime/tabgoblin-javafx`, put there by `release/bundle.sh`), and before
-  JavaFX starts the server names that folder in `javafx.cachedir` (`McpMain.nativeFilesFromDownload`),
+  JavaFX starts the server names that folder in `javafx.cachedir` (`Main.nativeFilesFromDownload`),
   where JavaFX finds each file the same as its own and writes nothing. A virus scanner on Windows
   quarantined the download's `TabGoblin.exe` as `Drop.Win64.UserProfileSelfRun` while JavaFX still
   wrote 54 DLLs into the user's profile and ran them. JavaFX also writes to standard error: one warning at the start, that
   it was loaded from the class path, and on Java 26 four lines of Java's own, that a method
-  JavaFX draws with is to be removed. The jar is 19.2 MB with JavaFX 27.
+  JavaFX draws with is to be removed. The jar is 15.0 MB with JavaFX 27.
 
 A drawing of the panel can be right where the window is not: how to look at the window after a
 change is in the [runbook](agents/runbook.md#look-at-the-servers-panel), and what was run on
@@ -637,16 +632,16 @@ A tool of the server alone, which sends the browser nothing (`browser_status` fo
 its own, `browser_show_panel`), skips the first three steps and the tests of the rule and the DOM.
 
 What an agent is told before its first call is in two files of the jar, beside `ToolDefs.java`,
-which reads them once and gives both interfaces the same text:
+which reads them once:
 
 - `tools.json` describes each tool: its name, title, whether it only reads, whether its result
   is an object, whether it takes the shared `session` argument, its description, and its own
-  arguments as JSON Schema. `sessionArgument` and `outputSchema` are written once there for every
-  tool that takes them. A key the file does not know, an argument without a type and a
+  arguments as JSON Schema. `sessionArgument` is written once there for every tool that takes
+  it. A key the file does not know, an argument without a type and a
   description, or a required argument the tool does not have stops the server at its start, with
   what is wrong (`ToolDefsTest`).
-- `instructions.md` is what the MCP server gives as its instructions and the command line as
-  `instructions` in its tool list. Comments are left out, the lines of a paragraph are joined
+- `instructions.md` is what the command line gives as `instructions` in its tool list
+  (`tools --json`). Comments are left out, the lines of a paragraph are joined
   with a space, and each paragraph is sent as one line, so the file is wrapped like any page.
 
 A change to either file changes what agents read: it is a change of the public contract, as a
@@ -654,7 +649,7 @@ change of a tool's result text is.
 
 ## Protocol reference
 
-Version 1. Typed in `Protocol.java` and `protocol.ts`; independent of MCP. A peer of another
+Version 1. Typed in `Protocol.java` and `protocol.ts`. A peer of another
 version is refused. It is counted from the release with one connection for every agent of the
 server, 0.3.0; the release before it (0.2.0, which called its protocol version 3) had a
 connection and a port for each agent, and a server or an extension of that release is refused
@@ -663,8 +658,8 @@ and told to update.
 ```json
 { "type": "challenge", "nonce": "…", "version": 1 }
 { "type": "auth", "nonce": "…", "proof": "…", "version": 1 }
-{ "type": "auth_ok", "proof": "…", "version": 1, "agents": [{ "id": "a-1a2b3c4d5e6f", "name": "IntelliJ IDEA" }] }
-{ "type": "agents", "agents": [{ "id": "a-1a2b3c4d5e6f", "name": "IntelliJ IDEA" }, { "id": "c-7f3a9b2c", "name": "" }] }
+{ "type": "auth_ok", "proof": "…", "version": 1, "agents": [{ "id": "a-1a2b3c4d5e6f", "name": "claude-code (command line)" }] }
+{ "type": "agents", "agents": [{ "id": "a-1a2b3c4d5e6f", "name": "claude-code (command line)" }, { "id": "c-7f3a9b2c", "name": "" }] }
 { "type": "agents_refused", "agents": ["c-7f3a9b2c"] }
 
 { "id": "17", "agent": "a-1a2b3c4d5e6f", "action": "click", "session": "s2", "params": { "ref": 12 }, "deadline": 1700000000000 }
@@ -683,10 +678,11 @@ One connection carries every agent of the server. The server names its agents in
 again as `agents` whenever one comes, goes or says its name; a command names its agent; an event
 names the agent it is for, and so does a `sessions` event, which the extension sends for each
 agent. An agent's `id` is who it is: `a-` and twelve hexadecimal digits for an agent with a key
-of its own, the same at every start; anything else is an id for one start
-([architecture](architecture.md#browser-session-authorization)). The `name` is what the user is
-shown; an agent names itself when it opens its connection to the server (`initialize`), so the
-name may be empty at first and come with a later `agents`. The name decides nothing.
+of its own, the same at every command and every start of the server; anything else (`c-` and
+eight hexadecimal digits) is an id for one command ([architecture](architecture.md#agent-connection-and-authentication)).
+The `name` is what the user is shown: the name the commands give with `--agent`, followed by
+`(command line)`. It is set as the agent's first command is taken in, so it may be empty at
+first and come with a later `agents`. The name decides nothing.
 
 On a connection the server sends `auth_ok` before anything else, and may send a command right
 behind it. Taking the connection for its paired one and sending `auth_ok` are one step for the
@@ -737,59 +733,58 @@ server's panel shows the times and the calls of one tab
 ([architecture](architecture.md#the-servers-panel)). The status and a command that was refused
 before a session was looked for have none.
 
-Between the process an agent starts and the one server there is a second, smaller protocol, on
-the same port: a WebSocket connection on the path `/link`, each message a text frame
-(`Link.java`, `Hub.java`). One message each way proves the pairing token, then the agent's
-messages follow: MCP as it is for an MCP client's process, or the command line's own three
-messages for a command. Its version is 3 (2 had a line of JSON on a plain TCP connection, on a
-port of its own; 1 had MCP for both).
+Between a command's process and the one server there is a second, smaller protocol, on the same
+port: a WebSocket connection on the path `/link`, each message a text frame (`Link.java`,
+`Hub.java`). One message each way proves the pairing token and the agent's key, then the
+command's own messages follow (`Commands.java`), one call for each connection. Its version is 4
+(3 carried MCP as well; 2 had a line of JSON on a plain TCP connection, on a port of its own; 1
+had MCP for both). A process of another version is refused (`link_of_another_version`); a
+server of another version is not taken for one, and the command says `NO_SERVER`.
 
 ```json
-{ "type": "hello", "nonce": "…", "link": 3 }
-{ "type": "attach", "nonce": "…", "proof": "…", "link": 3, "panel": false, "quiet": false, "agent": "claude-code", "agentProof": "…" }
+{ "type": "hello", "nonce": "…", "link": 4 }
+{ "type": "attach", "nonce": "…", "proof": "…", "link": 4, "panel": false, "quiet": false, "agent": "claude-code", "agentProof": "…" }
 { "type": "attached", "proof": "…" }      { "type": "refused", "reason": "proof" }
 
 { "tabgoblin": "log", "text": "serving client=a-1a2b3c4d5e6f port=47821" }
 { "tabgoblin": "stopping" }
 ```
 
-`panel` asks for the server's window at once; `quiet` says that the window is not to come up
-by itself for this agent when the browser has to be paired (`--no-panel`). Both are optional.
-`agent` and `agentProof` are sent by a process that was started with `--agent`: the name, and
-the proof that it holds that name's key (`AgentKeys.proof`). Without them, or with a proof that
-does not hold, the agent gets an id for this start only.
-A process that runs one command of the [command line](cli.md) adds
-`"cli": true` to its `attach`. The server then serves the agent of that key without ending it
-when the connection closes, and takes further such connections of the same key as the same
-agent; `refused` with the reason `agent_in_use` says that the key's agent is connected in the
-other way. What follows the `attached` is the command line's own (`Commands.java`), one call
-for each connection, and nothing of MCP:
+`panel` asks for the server's window at once (a command with `--panel`); `quiet` says that the
+window is not to come up by itself for this agent when the browser has to be paired
+(`--no-panel`). Both are optional. `agent` and `agentProof` are the name the command gives with
+`--agent`, and the proof that it holds that name's key (`AgentKeys.proof`). A proof that does
+not hold is refused (`agent_proof`) and counts as a failed proof. A name the user revoked is sent
+without a proof, and a command whose key could not be read or made sends neither: both are
+served as an agent for that one command. The server keeps the agent of a key between its
+commands and takes every connection of that key as that agent; `refused` with the reason
+`agent_in_use` says that another command of the same key was still being taken in after two
+seconds. The other reasons are `proof`, `link_of_another_version` and `server_stopping`. What
+follows the `attached` is the command line's own, one call for each connection:
 
 ```json
 { "type": "call", "tool": "browser_snapshot", "arguments": { "session": "s1" } }
-{ "type": "cancel" }
+{ "type": "cancel", "reason": "the command's process is ending" }
 { "type": "result", "tool": "browser_snapshot", "isError": false, "code": null, "text": "…", "structured": null, "image": null }
 { "type": "error", "message": "One call for each connection: this connection has had its call." }
 ```
 
-`cancel` is sent when the command's process is ended while its call runs: the call is
-interrupted, which stops the command in the browser at its next safe point, and gets no
-`result`. A connection that ends under a call does the same. `code` is the error's code, as
-the tool reference lists it, where `isError` is true; `structured` is the object of a tool
-that returns one; `image` has `mimeType` and `base64`.
-`refused` with the reason `interface_not_allowed` says that the settings file has this
-interface off (`interfaces`). The link waits two seconds for the WebSocket to open. Its own
-open, close and error callbacks distinguish expiry from a connection that ended before opening.
-Once open, it waits five seconds each for the greeting and for the reply. A timeout, closure or
-invalid JSON names the stage in the command's `NO_SERVER` answer. An invalid greeting and
-a different link version have their own reasons. A `turned_away` in the place
-of `attach`, with the same proof, tells a running server that an MCP start found MCP off before
-it came; it is answered with `counted`, and the server's window counts it.
-`show` in the place of `attach` asks for the server's window and is answered with `shown`. The
-two messages that begin with `tabgoblin` are the server's to the link itself and never reach the
-agent: a line of the agent's log, and the word that the user stopped the server, without which
-a link takes the server's end for a loss and starts it anew
-([architecture](architecture.md#how-a-server-ends)).
+`cancel` is sent when the command's process is ended while its call runs, or when no answer
+came in time: the call is interrupted, which stops the command in the browser at its next safe
+point, and gets no `result`. A connection that ends under a call does the same. `code` is the
+error's code, as the tool reference lists it, where `isError` is true; `structured` is the
+object of a tool that returns one; `image` has `mimeType` and `base64`.
+
+The link waits two seconds for the WebSocket to open. Its own open, close and error callbacks
+distinguish expiry from a connection that ended before opening. Once open, it waits five seconds
+each for the greeting and for the reply. A timeout, closure or invalid JSON names the stage in
+the command's `NO_SERVER` answer. An invalid greeting and a different link version have their
+own reasons. `show` in the place of `attach` asks for the server's window and is answered with `shown`; the
+server then stays until the user stops it. The two messages that begin with `tabgoblin` are the
+server's to the link itself and never reach the agent's answer: a line of the agent's log, which
+the command writes to its standard error, and the word that the user stopped the server. A
+command that was running answers `CONNECTION_LOST` whether the server was stopped or lost, and
+does not start it anew ([architecture](architecture.md#how-a-server-ends)).
 
 | Close code | Meaning |
 |---|---|
@@ -810,7 +805,7 @@ Proofs are `HMAC-SHA256(token, "client:" + serverNonce + ":" + clientNonce)` and
 
 ## Names
 
-The product is TabGoblin, and so is every technical name: the jar and MCP server name
+The product is TabGoblin, and so is every technical name: the jar and the command
 (`tabgoblin`), the Java package (`tabgoblin`), the token directory (`~/.tabgoblin`), the
 `TABGOBLIN_*` environment variables, and the notice's element in the page (`tabgoblin-notice`).
 Until 2026-11-27 these were `browser-context-mcp`, `browsercontext`, `~/.browser-context-mcp`,

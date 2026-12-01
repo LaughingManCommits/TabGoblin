@@ -27,7 +27,7 @@ svg { --ground: #F4F7F3; --edge: #DBE4DC; --card: #FFFFFF; --text: #152019; --so
 <rect class="ground" fill="#F4F7F3" stroke="#DBE4DC" x="0.5" y="0.5" width="759" height="493" rx="16" stroke-width="1"/>
 <rect class="fill-stone edge-stone" fill="#FFFFFF" stroke="#73847A" x="230" y="24" width="300" height="52" rx="10" stroke-width="1.25"/>
 <text class="name" fill="#152019" font-weight="600" x="380" y="46.666666666666664" text-anchor="middle" font-size="14">AI coding agent</text>
-<text class="sub" fill="#5B6D61" x="380" y="62.666666666666664" text-anchor="middle" font-size="12">through the CLI or MCP</text>
+<text class="sub" fill="#5B6D61" x="380" y="62.666666666666664" text-anchor="middle" font-size="12">through the CLI</text>
 <rect class="fill-green edge-green" fill="#DFF3E6" stroke="#1C8A4B" x="80" y="110" width="600" height="92" rx="10" stroke-width="1.25"/>
 <text class="name" fill="#152019" font-weight="600" x="392" y="140" text-anchor="middle" font-size="18">TabGoblin checks every command</text>
 <text class="sub" fill="#5B6D61" x="392" y="162" text-anchor="middle" font-size="14">the agent is who it says · the tab is authorized for it</text>

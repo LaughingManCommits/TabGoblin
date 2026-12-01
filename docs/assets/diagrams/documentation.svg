@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 650" width="760" height="650" role="img" aria-labelledby="t d" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
 <title id="t">How a change keeps the documentation true</title>
-<desc id="d">AGENTS.md is the entry every agent reads: it holds the rule that documentation is part of a change, and the definition of done. The rules themselves are owned by one section of docs/development.md: what a change owes the pages, the impact review by kind of change, the contract for diagrams and pictures, the grades of a security claim, and the checks. They apply to three kinds of artefact: the pages, the pictures (the SVG diagrams drawn by one script, the Mermaid diagrams in the pages, the screenshots made by their scripts) and the six agent skills. Before a change is done, the impact review and the checks run: the contract tests, the link, personal and drift checks, the diagram check. A change is complete when it ends with the documentation review summary.</desc>
+<desc id="d">AGENTS.md is the entry every agent reads: it holds the rule that documentation is part of a change, and the definition of done. The rules themselves are owned by one section of docs/development.md: what a change owes the pages, the impact review by kind of change, the contract for diagrams and pictures, the grades of a security claim, and the checks. They apply to three kinds of artefact: the pages, the pictures (the SVG diagrams drawn by one script, the Mermaid diagrams in the pages, the screenshots made by their scripts) and the three agent skills. Before a change is done, the impact review and the checks run: the contract tests, the link, personal and drift checks, the diagram check. A change is complete when it ends with the documentation review summary.</desc>
 <style>
 svg { --ground: #F4F7F3; --edge: #DBE4DC; --card: #FFFFFF; --text: #152019; --soft: #5B6D61; --line: #5B6D61; --stone: #73847A; --stone-fill: #FFFFFF; --stone-text: #5B6D61; --green: #1C8A4B; --green-fill: #DFF3E6; --green-text: #167A40; --gold: #B07A0C; --gold-fill: #FFF4D6; --gold-text: #9A6400; --red: #C0392B; --red-fill: #FBE9E6; --red-text: #C0392B; }
 @media (prefers-color-scheme: dark) {
@@ -44,7 +44,7 @@ svg { --ground: #F4F7F3; --edge: #DBE4DC; --card: #FFFFFF; --text: #152019; --so
 <text class="sub" fill="#5B6D61" x="380" y="320.6666666666667" text-anchor="middle" font-size="12">screenshots by their scripts</text>
 <rect class="fill-green edge-green" fill="#DFF3E6" stroke="#1C8A4B" x="510" y="264" width="220" height="72" rx="10" stroke-width="1.25"/>
 <text class="name" fill="#152019" font-weight="600" x="620" y="288.6666666666667" text-anchor="middle" font-size="14">Skills</text>
-<text class="sub" fill="#5B6D61" x="620" y="304.6666666666667" text-anchor="middle" font-size="12">three for the CLI, three for MCP</text>
+<text class="sub" fill="#5B6D61" x="620" y="304.6666666666667" text-anchor="middle" font-size="12">one for each of three agents</text>
 <text class="sub" fill="#5B6D61" x="620" y="320.6666666666667" text-anchor="middle" font-size="12">the same from the status on</text>
 <polyline class="wire" fill="none" stroke="#5B6D61" stroke-width="1.25" points="380,196 380,230"/>
 <polyline class="wire" fill="none" stroke="#5B6D61" stroke-width="1.25" points="140,230 620,230"/>

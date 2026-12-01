@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 1166" width="760" height="1166" role="img" aria-labelledby="t d" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
 <title id="t">The components of TabGoblin</title>
-<desc id="d">The CLI and the MCP link are two interfaces of TabGoblin, one process per command and one per agent. Both connect over a WebSocket on the server's one port, path /link, to the one TabGoblin server, whose link endpoint checks the proofs of the pairing token and the agent's key. A command goes to the command adapter (call, cancel, result) and an MCP call to the MCP adapter; neither runs through the other, both are built from one set of tool definitions, and both lead into one service that validates and applies the policy. The service sends the command, named for its agent, through the server's one WebSocket connection to the extension's worker in Chrome, which takes the user's decisions from the popup and has the content script carry out one operation in the authorized tab.</desc>
+<desc id="d">A coding agent runs a command, and the command is a process of its own: the CLI reads it, and the link finds or starts the one TabGoblin server and connects over a WebSocket on the server's one port, path /link. The server's link endpoint checks the proofs of the pairing token and the agent's key, and hands the command to the command adapter (call, cancel, result), which is built from the one set of tool definitions and leads into the service that validates and applies the policy. The service sends the command, named for its agent, through the server's one WebSocket connection to the extension's worker in Chrome, which takes the user's decisions from the popup and has the content script carry out one operation in the authorized tab.</desc>
 <style>
 svg { --ground: #F4F7F3; --edge: #DBE4DC; --card: #FFFFFF; --text: #152019; --soft: #5B6D61; --line: #5B6D61; --stone: #73847A; --stone-fill: #FFFFFF; --stone-text: #5B6D61; --green: #1C8A4B; --green-fill: #DFF3E6; --green-text: #167A40; --gold: #B07A0C; --gold-fill: #FFF4D6; --gold-text: #9A6400; --red: #C0392B; --red-fill: #FBE9E6; --red-text: #C0392B; }
 @media (prefers-color-scheme: dark) {
@@ -28,50 +28,40 @@ svg { --ground: #F4F7F3; --edge: #DBE4DC; --card: #FFFFFF; --text: #152019; --so
 <rect class="fill-stone edge-stone" fill="#FFFFFF" stroke="#73847A" x="190" y="20" width="240" height="48" rx="10" stroke-width="1.25"/>
 <text class="name" fill="#152019" font-weight="600" x="310" y="48.666666666666664" text-anchor="middle" font-size="14">Coding agent</text>
 <rect class="card edge-green" fill="#FFFFFF" x="40" y="108" width="540" height="110" rx="14" stroke="#1C8A4B" stroke-width="1" stroke-opacity="0.55"/>
-<text class="text-green" fill="#167A40" x="227" y="128" font-size="11" font-weight="700" letter-spacing="0.77">INTEGRATION INTERFACES</text>
+<text class="text-green" fill="#167A40" x="235" y="128" font-size="11" font-weight="700" letter-spacing="0.77">A COMMAND'S PROCESS</text>
 <rect class="fill-green edge-green" fill="#DFF3E6" stroke="#1C8A4B" x="70" y="140" width="220" height="56" rx="10" stroke-width="1.25"/>
 <text class="name" fill="#152019" font-weight="600" x="180" y="164.66666666666666" text-anchor="middle" font-size="14">CLI</text>
-<text class="sub" fill="#5B6D61" x="180" y="180.66666666666666" text-anchor="middle" font-size="12">one process per command</text>
+<text class="sub" fill="#5B6D61" x="180" y="180.66666666666666" text-anchor="middle" font-size="12">reads the command · prints JSON</text>
 <rect class="fill-green edge-green" fill="#DFF3E6" stroke="#1C8A4B" x="330" y="140" width="220" height="56" rx="10" stroke-width="1.25"/>
-<text class="name" fill="#152019" font-weight="600" x="440" y="164.66666666666666" text-anchor="middle" font-size="14">MCP link</text>
-<text class="sub" fill="#5B6D61" x="440" y="180.66666666666666" text-anchor="middle" font-size="12">one process per agent</text>
-<polyline class="wire" fill="none" stroke="#5B6D61" stroke-width="1.25" points="270,68 270,84 180,84 180,140" marker-end="url(#head)"/>
-<polyline class="wire" fill="none" stroke="#5B6D61" stroke-width="1.25" points="350,68 350,84 440,84 440,140" marker-end="url(#head)"/>
+<text class="name" fill="#152019" font-weight="600" x="440" y="164.66666666666666" text-anchor="middle" font-size="14">Link</text>
+<text class="sub" fill="#5B6D61" x="440" y="180.66666666666666" text-anchor="middle" font-size="12">finds or starts the server</text>
+<polyline class="wire" fill="none" stroke="#5B6D61" stroke-width="1.25" points="310,68 310,84 180,84 180,140" marker-end="url(#head)"/>
 <text class="sub" fill="#5B6D61" x="172" y="99" text-anchor="end" font-size="11">runs a command</text>
-<text class="sub" fill="#5B6D61" x="448" y="99" text-anchor="start" font-size="11">MCP over stdio</text>
+<polyline class="wire" fill="none" stroke="#5B6D61" stroke-width="1.25" points="290,168 330,168" marker-end="url(#head)"/>
 <rect class="card edge-green" fill="#FFFFFF" x="40" y="268" width="540" height="440" rx="14" stroke="#1C8A4B" stroke-width="1" stroke-opacity="0.55"/>
 <g shape-rendering="crispEdges"><path fill="#4fc27b" d="M59,279h6v1h-6zM58,280h2v1h-2zM64,280h2v1h-2zM55,281h4v1h-4zM65,281h4v1h-4zM55,282h1v1h-1zM58,282h1v1h-1zM65,282h1v1h-1zM68,282h1v1h-1zM58,283h1v1h-1zM65,283h1v1h-1zM57,284h1v1h-1zM66,284h1v1h-1zM57,285h1v1h-1zM66,285h1v1h-1zM57,286h1v1h-1zM66,286h1v1h-1zM58,287h1v1h-1zM65,287h1v1h-1zM59,288h1v1h-1zM64,288h1v1h-1z"/><path fill="#09140e" d="M54,280h3v1h-3zM67,280h3v1h-3zM54,281h1v1h-1zM69,281h1v1h-1zM54,282h1v1h-1zM69,282h1v1h-1zM55,283h1v1h-1zM68,283h1v1h-1zM56,284h1v1h-1zM67,284h1v1h-1zM57,287h1v1h-1zM66,287h1v1h-1zM58,288h1v1h-1zM65,288h1v1h-1zM58,289h8v1h-8z"/><path fill="#63d68f" d="M60,280h4v1h-4zM59,281h6v1h-6zM59,282h6v1h-6zM59,283h6v1h-6zM61,284h2v1h-2zM61,285h2v1h-2zM61,286h2v1h-2zM61,288h2v1h-2z"/><path fill="#298b53" d="M56,282h2v1h-2zM66,282h2v1h-2zM56,283h2v1h-2zM66,283h2v1h-2z"/><path fill="#12201a" d="M58,284h1v1h-1zM63,284h1v1h-1zM58,285h1v1h-1zM63,285h1v1h-1zM58,286h3v1h-3zM63,286h3v1h-3zM59,287h1v1h-1zM61,287h2v1h-2zM64,287h1v1h-1z"/><path fill="#f4fff8" d="M59,284h2v1h-2zM64,284h2v1h-2zM59,285h2v1h-2zM64,285h2v1h-2zM60,287h1v1h-1zM63,287h1v1h-1zM60,288h1v1h-1zM63,288h1v1h-1z"/></g>
 <text class="text-green" fill="#167A40" x="77" y="288" font-size="11" font-weight="700" letter-spacing="0.77">TABGOBLIN SERVER</text>
 <rect class="fill-green edge-green" fill="#DFF3E6" stroke="#1C8A4B" x="170" y="300" width="280" height="56" rx="10" stroke-width="1.25"/>
 <text class="name" fill="#152019" font-weight="600" x="310" y="324.6666666666667" text-anchor="middle" font-size="14">Link endpoint</text>
 <text class="sub" fill="#5B6D61" x="310" y="340.6666666666667" text-anchor="middle" font-size="12">path /link · proofs: token · agent key</text>
-<polyline class="wire" fill="none" stroke="#5B6D61" stroke-width="1.25" points="180,196 180,244 260,244 260,300" marker-end="url(#head)"/>
-<polyline class="wire" fill="none" stroke="#5B6D61" stroke-width="1.25" points="440,196 440,244 360,244 360,300" marker-end="url(#head)"/>
+<polyline class="wire" fill="none" stroke="#5B6D61" stroke-width="1.25" points="440,196 440,244 310,244 310,300" marker-end="url(#head)"/>
 <text class="sub" fill="#5B6D61" x="450" y="237" text-anchor="start" font-size="11">WebSocket on the one port: the proofs,</text>
-<text class="sub" fill="#5B6D61" x="450" y="251" text-anchor="start" font-size="11">then the interface's own messages</text>
-<rect class="fill-green edge-green" fill="#DFF3E6" stroke="#1C8A4B" x="52" y="396" width="156" height="72" rx="10" stroke-width="1.25"/>
-<text class="name" fill="#152019" font-weight="600" x="130" y="420.6666666666667" text-anchor="middle" font-size="14">Command adapter</text>
-<text class="sub" fill="#5B6D61" x="130" y="436.6666666666667" text-anchor="middle" font-size="12">call · cancel · result</text>
-<text class="sub" fill="#5B6D61" x="130" y="452.6666666666667" text-anchor="middle" font-size="12">no MCP</text>
-<rect class="fill-green edge-green" fill="#DFF3E6" stroke="#1C8A4B" x="228" y="396" width="164" height="72" rx="10" stroke-width="1.25"/>
-<text class="name" fill="#152019" font-weight="600" x="310" y="420.6666666666667" text-anchor="middle" font-size="14">Tool definitions</text>
-<text class="sub" fill="#5B6D61" x="310" y="436.6666666666667" text-anchor="middle" font-size="12">one set for both</text>
-<text class="sub" fill="#5B6D61" x="310" y="452.6666666666667" text-anchor="middle" font-size="12">in no protocol's terms</text>
-<rect class="fill-green edge-green" fill="#DFF3E6" stroke="#1C8A4B" x="412" y="396" width="156" height="72" rx="10" stroke-width="1.25"/>
-<text class="name" fill="#152019" font-weight="600" x="490" y="420.6666666666667" text-anchor="middle" font-size="14">MCP adapter</text>
-<text class="sub" fill="#5B6D61" x="490" y="436.6666666666667" text-anchor="middle" font-size="12">the official MCP SDK</text>
-<text class="sub" fill="#5B6D61" x="490" y="452.6666666666667" text-anchor="middle" font-size="12">tools · cancellation</text>
-<polyline class="wire" fill="none" stroke="#5B6D61" stroke-width="1.25" points="260,356 260,376 130,376 130,396" marker-end="url(#head)"/>
-<polyline class="wire" fill="none" stroke="#5B6D61" stroke-width="1.25" points="360,356 360,376 490,376 490,396" marker-end="url(#head)"/>
-<polyline class="wire" fill="none" stroke="#5B6D61" stroke-width="1.25" points="228,432 208,432" stroke-dasharray="4 4"/>
-<polyline class="wire" fill="none" stroke="#5B6D61" stroke-width="1.25" points="392,432 412,432" stroke-dasharray="4 4"/>
+<text class="sub" fill="#5B6D61" x="450" y="251" text-anchor="start" font-size="11">then call · cancel · result</text>
+<rect class="fill-green edge-green" fill="#DFF3E6" stroke="#1C8A4B" x="200" y="396" width="220" height="72" rx="10" stroke-width="1.25"/>
+<text class="name" fill="#152019" font-weight="600" x="310" y="420.6666666666667" text-anchor="middle" font-size="14">Command adapter</text>
+<text class="sub" fill="#5B6D61" x="310" y="436.6666666666667" text-anchor="middle" font-size="12">call · cancel · result</text>
+<text class="sub" fill="#5B6D61" x="310" y="452.6666666666667" text-anchor="middle" font-size="12">one call per connection</text>
+<rect class="fill-green edge-green" fill="#DFF3E6" stroke="#1C8A4B" x="444" y="396" width="124" height="72" rx="10" stroke-width="1.25"/>
+<text class="name" fill="#152019" font-weight="600" x="506" y="420.6666666666667" text-anchor="middle" font-size="14">Tool definitions</text>
+<text class="sub" fill="#5B6D61" x="506" y="436.6666666666667" text-anchor="middle" font-size="12">tools.json</text>
+<text class="sub" fill="#5B6D61" x="506" y="452.6666666666667" text-anchor="middle" font-size="12">one set</text>
+<polyline class="wire" fill="none" stroke="#5B6D61" stroke-width="1.25" points="310,356 310,396" marker-end="url(#head)"/>
+<polyline class="wire" fill="none" stroke="#5B6D61" stroke-width="1.25" points="444,432 420,432" stroke-dasharray="4 4"/>
 <rect class="fill-green edge-green" fill="#DFF3E6" stroke="#1C8A4B" x="170" y="520" width="280" height="72" rx="10" stroke-width="1.25"/>
 <text class="name" fill="#152019" font-weight="600" x="310" y="544.6666666666666" text-anchor="middle" font-size="14">Service</text>
 <text class="sub" fill="#5B6D61" x="310" y="560.6666666666666" text-anchor="middle" font-size="12">validation · blocked sites</text>
 <text class="sub" fill="#5B6D61" x="310" y="576.6666666666666" text-anchor="middle" font-size="12">policy · submission ids</text>
-<polyline class="wire" fill="none" stroke="#5B6D61" stroke-width="1.25" points="130,468 130,500 260,500 260,520" marker-end="url(#head)"/>
-<polyline class="wire" fill="none" stroke="#5B6D61" stroke-width="1.25" points="490,468 490,500 360,500 360,520" marker-end="url(#head)"/>
-<text class="sub" fill="#5B6D61" x="310" y="490" text-anchor="middle" font-size="11">one path from here</text>
+<polyline class="wire" fill="none" stroke="#5B6D61" stroke-width="1.25" points="310,468 310,520" marker-end="url(#head)"/>
 <rect class="fill-green edge-green" fill="#DFF3E6" stroke="#1C8A4B" x="170" y="632" width="280" height="56" rx="10" stroke-width="1.25"/>
 <text class="name" fill="#152019" font-weight="600" x="310" y="656.6666666666666" text-anchor="middle" font-size="14">WebSocket endpoint</text>
 <text class="sub" fill="#5B6D61" x="310" y="672.6666666666666" text-anchor="middle" font-size="12">one port · one connection · every agent</text>

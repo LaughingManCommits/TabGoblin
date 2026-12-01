@@ -235,19 +235,13 @@ const CLASS_KIND = { ENFORCED: 'green', CONFIGURABLE: undefined, 'BEST EFFORT': 
 // ---- 1. Overview: the README's picture, after the owner's reference
 
 picture(760, 742, named('overview', 'TabGoblin at a glance'),
-  "An AI coding agent reaches TabGoblin through the CLI or through MCP, two interfaces side by side. Both lead to the one TabGoblin server, which proves who is asking, validates every request (enforced) and applies the user's settings (configurable). The server sends the command to the TabGoblin extension, which checks the session, the origin and the access level again (enforced) and asks the user before a submission (configurable). The command reaches only the tabs the user authorized; every other tab is denied, and no path leads there.", (d) => {
+  "An AI coding agent reaches TabGoblin through the CLI, one process for each command. Each command leads to the one TabGoblin server, which proves who is asking, validates every request (enforced) and applies the user's settings (configurable). The server sends the command to the TabGoblin extension, which checks the session, the origin and the access level again (enforced) and asks the user before a submission (configurable). The command reaches only the tabs the user authorized; every other tab is denied, and no path leads there.", (d) => {
     const big = { big: true };
     const plain = { head: false };
     const agent = d.node(210, 20, 340, 64, 'AI coding agent', [], 'stone', big);
-    const cli = d.node(40, 132, 320, 80, 'CLI', ['one process per command'], 'green', big);
-    const mcp = d.node(400, 132, 320, 80, 'MCP', ['one link per agent'], 'green', big);
-    // One trunk from the agent, forked to the two interfaces, and joined again below them.
-    d.line([[agent.cx, agent.bottom], [agent.cx, 108]], plain);
-    d.line([[cli.cx, 108], [mcp.cx, 108]], plain);
-    d.line([[cli.cx, 108], [cli.cx, cli.top]]);
-    d.line([[mcp.cx, 108], [mcp.cx, mcp.top]]);
-    d.line([[cli.cx, cli.bottom], [cli.cx, 236], [mcp.cx, 236], [mcp.cx, mcp.bottom]], plain);
-    d.line([[agent.cx, 236], [agent.cx, 260]]);
+    const cli = d.node(210, 132, 340, 80, 'CLI', ['one process per command'], 'green', big);
+    d.line([[agent.cx, agent.bottom], [cli.cx, cli.top]]);
+    d.line([[cli.cx, cli.bottom], [cli.cx, 260]]);
 
     d.box(80, 260, 600, 168, '', 'green');
     d.heading(380, 296, 'TabGoblin server', true);
@@ -270,36 +264,29 @@ picture(760, 742, named('overview', 'TabGoblin at a glance'),
 // ---- 2. Components: the architecture's picture
 
 picture(760, 1166, named('components', 'The components of TabGoblin'),
-  "The CLI and the MCP link are two interfaces of TabGoblin, one process per command and one per agent. Both connect over a WebSocket on the server's one port, path /link, to the one TabGoblin server, whose link endpoint checks the proofs of the pairing token and the agent's key. A command goes to the command adapter (call, cancel, result) and an MCP call to the MCP adapter; neither runs through the other, both are built from one set of tool definitions, and both lead into one service that validates and applies the policy. The service sends the command, named for its agent, through the server's one WebSocket connection to the extension's worker in Chrome, which takes the user's decisions from the popup and has the content script carry out one operation in the authorized tab.", (d) => {
+  "A coding agent runs a command, and the command is a process of its own: the CLI reads it, and the link finds or starts the one TabGoblin server and connects over a WebSocket on the server's one port, path /link. The server's link endpoint checks the proofs of the pairing token and the agent's key, and hands the command to the command adapter (call, cancel, result), which is built from the one set of tool definitions and leads into the service that validates and applies the policy. The service sends the command, named for its agent, through the server's one WebSocket connection to the extension's worker in Chrome, which takes the user's decisions from the popup and has the content script carry out one operation in the authorized tab.", (d) => {
     const agent = d.node(190, 20, 240, 48, 'Coding agent');
 
-    d.box(40, 108, 540, 110, 'Integration interfaces', 'green', false, 'centre');
-    const cli = d.node(70, 140, 220, 56, 'CLI', ['one process per command'], 'green');
-    const link = d.node(330, 140, 220, 56, 'MCP link', ['one process per agent'], 'green');
-    d.line([[agent.cx - 40, agent.bottom], [agent.cx - 40, 84], [cli.cx, 84], [cli.cx, cli.top]]);
-    d.line([[agent.cx + 40, agent.bottom], [agent.cx + 40, 84], [link.cx, 84], [link.cx, link.top]]);
+    d.box(40, 108, 540, 110, "A command's process", 'green', false, 'centre');
+    const cli = d.node(70, 140, 220, 56, 'CLI', ['reads the command · prints JSON'], 'green');
+    const link = d.node(330, 140, 220, 56, 'Link', ['finds or starts the server'], 'green');
+    d.line([[agent.cx, agent.bottom], [agent.cx, 84], [cli.cx, 84], [cli.cx, cli.top]]);
     d.label(cli.cx - 8, 99, 'runs a command', { anchor: 'end' });
-    d.label(link.cx + 8, 99, 'MCP over stdio');
+    d.line([[cli.right, cli.cy], [link.left, link.cy]]);
 
     d.box(40, 268, 540, 440, 'TabGoblin server', 'green', false, 'left', true);
     const door = d.node(170, 300, 280, 56, 'Link endpoint', ['path /link · proofs: token · agent key'], 'green');
-    d.line([[cli.cx, cli.bottom], [cli.cx, 244], [door.cx - 50, 244], [door.cx - 50, door.top]]);
-    d.line([[link.cx, link.bottom], [link.cx, 244], [door.cx + 50, 244], [door.cx + 50, door.top]]);
-    d.label(link.cx + 10, 237, ['WebSocket on the one port: the proofs,', "then the interface's own messages"]);
+    d.line([[link.cx, link.bottom], [link.cx, 244], [door.cx, 244], [door.cx, door.top]]);
+    d.label(link.cx + 10, 237, ['WebSocket on the one port: the proofs,', 'then call · cancel · result']);
 
-    const cmd = d.node(52, 396, 156, 72, 'Command adapter', ['call · cancel · result', 'no MCP'], 'green');
-    const tools = d.node(228, 396, 164, 72, 'Tool definitions', ['one set for both', "in no protocol's terms"], 'green');
-    const sdk = d.node(412, 396, 156, 72, 'MCP adapter', ['the official MCP SDK', 'tools · cancellation'], 'green');
-    d.line([[door.cx - 50, door.bottom], [door.cx - 50, 376], [cmd.cx, 376], [cmd.cx, cmd.top]]);
-    d.line([[door.cx + 50, door.bottom], [door.cx + 50, 376], [sdk.cx, 376], [sdk.cx, sdk.top]]);
+    const cmd = d.node(200, 396, 220, 72, 'Command adapter', ['call · cancel · result', 'one call per connection'], 'green');
+    const tools = d.node(444, 396, 124, 72, 'Tool definitions', ['tools.json', 'one set'], 'green');
+    d.line([[door.cx, door.bottom], [cmd.cx, cmd.top]]);
     // Built from the definitions: no request goes this way.
     d.line([[tools.left, tools.cy], [cmd.right, tools.cy]], { dashed: true, head: false });
-    d.line([[tools.right, tools.cy], [sdk.left, tools.cy]], { dashed: true, head: false });
 
     const svc = d.node(170, 520, 280, 72, 'Service', ['validation · blocked sites', 'policy · submission ids'], 'green');
-    d.line([[cmd.cx, cmd.bottom], [cmd.cx, 500], [svc.cx - 50, 500], [svc.cx - 50, svc.top]]);
-    d.line([[sdk.cx, sdk.bottom], [sdk.cx, 500], [svc.cx + 50, 500], [svc.cx + 50, svc.top]]);
-    d.label(svc.cx, 490, 'one path from here', { anchor: 'middle' });
+    d.line([[cmd.cx, cmd.bottom], [svc.cx, svc.top]]);
     const ws = d.node(170, 632, 280, 56, 'WebSocket endpoint', ['one port · one connection · every agent'], 'green');
     d.line([[svc.cx, svc.bottom], [svc.cx, ws.top]]);
 
@@ -325,7 +312,7 @@ picture(760, 1166, named('components', 'The components of TabGoblin'),
 // ---- 3. Where a command is checked: the security model's picture
 
 picture(800, 1186, named('command-checks', 'Where a command is checked'),
-  "A command from the CLI or from MCP passes three checks in the TabGoblin server and four in the TabGoblin extension before one fixed operation runs in the authorized tab. A check that fails refuses the command with an error code, and nothing after it runs. Who is asking, the arguments, the session, the access level and the check right before the page are enforced; the user's settings and whether the user is asked about a submission are configurable; only allowlisted text leaves the page (enforced), and credential-like text is taken out of it (best effort). A cancel, pause or revoke stops the command at the next check before the page.", (d) => {
+  "A command from the CLI passes three checks in the TabGoblin server and four in the TabGoblin extension before one fixed operation runs in the authorized tab. A check that fails refuses the command with an error code, and nothing after it runs. Who is asking, the arguments, the session, the access level and the check right before the page are enforced; the user's settings and whether the user is asked about a submission are configurable; only allowlisted text leaves the page (enforced), and credential-like text is taken out of it (best effort). A cancel, pause or revoke stops the command at the next check before the page.", (d) => {
     const X = 150;
     const W = 280;
     const RX = 474;
@@ -345,12 +332,12 @@ picture(800, 1186, named('command-checks', 'Where a command is checked'),
     };
 
     d.box(20, 6, 760, 1124, 'One operating-system account · application checks, not isolation between programs', 'stone', true);
-    const agent = d.node(X, 44, W, 52, 'Coding agent', ['a CLI command or an MCP call']);
+    const agent = d.node(X, 44, W, 52, 'Coding agent', ['one command of the CLI']);
 
     d.box(36, 134, 728, 318, 'TabGoblin server', 'green', false, 'left', true);
     const s1 = check(164, 72, 'Who is asking?', ['pairing token and agent key proven', 'agent not revoked'], 'ENFORCED', ['link refused, nothing passes', 'AGENT_REVOKED']);
     const s2 = check(268, 56, 'Are the arguments valid?', ['every argument against its tool'], 'ENFORCED', ['INVALID_ARGUMENT']);
-    const s3 = check(356, 72, 'Do your settings allow it?', ['interface · blocked and allowed sites', 'level · screenshots · in both parts'], 'CONFIGURABLE', ['INTERFACE_NOT_ALLOWED · SITE_BLOCKED', 'SITE_NOT_ALLOWED · ACCESS_RESTRICTED', 'SCREENSHOTS_DISABLED']);
+    const s3 = check(356, 72, 'Do your settings allow it?', ['blocked and allowed sites', 'level · screenshots · in both parts'], 'CONFIGURABLE', ['SITE_BLOCKED · SITE_NOT_ALLOWED', 'ACCESS_RESTRICTED', 'SCREENSHOTS_DISABLED']);
     down(agent, s1, '');
     down(s1, s2);
     down(s2, s3);
@@ -379,22 +366,19 @@ picture(800, 1186, named('command-checks', 'Where a command is checked'),
 // ---- 4. Deployment and data flow: the corporate assessment's picture
 
 picture(760, 830, named('data-flow', 'Deployment boundary and data flow'),
-  "Everything of TabGoblin runs on the developer's workstation under one operating-system account: the CLI and MCP interfaces, the TabGoblin server, and the TabGoblin extension in Chrome. Two flows leave the workstation, and TabGoblin makes neither: the agent's prompts to its model provider, and the tab's own HTTPS session with the web application.", (d) => {
+  "Everything of TabGoblin runs on the developer's workstation under one operating-system account: the CLI, the TabGoblin server, and the TabGoblin extension in Chrome. Two flows leave the workstation, and TabGoblin makes neither: the agent's prompts to its model provider, and the tab's own HTTPS session with the web application.", (d) => {
     d.box(20, 20, 560, 640, "Developer's workstation · one operating-system account", 'stone', true);
     const agent = d.node(160, 54, 280, 48, 'Coding agent');
     const model = d.node(606, 54, 140, 48, 'Model provider');
     d.line([[agent.right, agent.cy], [model.left, agent.cy]]);
     d.label(606, 122, ['prompts that include', 'tool results']);
 
-    const cli = d.node(50, 152, 230, 56, 'CLI', ['commands in · JSON out'], 'green');
-    const mcp = d.node(320, 152, 230, 56, 'MCP', ['MCP over stdio'], 'green');
-    d.line([[agent.cx - 40, agent.bottom], [agent.cx - 40, 128], [cli.cx, 128], [cli.cx, cli.top]], { both: true });
-    d.line([[agent.cx + 40, agent.bottom], [agent.cx + 40, 128], [mcp.cx, 128], [mcp.cx, mcp.top]], { both: true });
+    const cli = d.node(160, 152, 280, 56, 'CLI', ['commands in · JSON out'], 'green');
+    d.line([[agent.cx, agent.bottom], [cli.cx, cli.top]], { both: true });
 
     const server = d.node(160, 270, 280, 88, 'TabGoblin server', ['checks: agent key · arguments', 'blocked sites · policy', 'page content in transit only'], 'green', { goblin: true });
-    d.line([[cli.cx, cli.bottom], [cli.cx, 238], [server.cx - 50, 238], [server.cx - 50, server.top]], { both: true });
-    d.line([[mcp.cx, mcp.bottom], [mcp.cx, 238], [server.cx + 50, 238], [server.cx + 50, server.top]], { both: true });
-    d.label(mcp.cx + 10, 232, 'loopback sockets');
+    d.line([[cli.cx, cli.bottom], [server.cx, server.top]], { both: true });
+    d.label(cli.cx + 10, 244, 'WebSocket on 127.0.0.1, path /link');
 
     const disk = d.node(456, 392, 108, 72, 'Home folder', ['token · keys', 'settings · audit']);
     d.line([[server.right, server.cy], [disk.cx, server.cy], [disk.cx, disk.top]], { dashed: true, head: false });
@@ -418,7 +402,7 @@ picture(760, 830, named('data-flow', 'Deployment boundary and data flow'),
 
 picture(760, 494, named('security-boundary', 'What an agent can reach'),
   'TabGoblin checks every command from the agent: who is asking, whether the tab is authorized for it, whether the page is still on its website, whether the access level covers the action, and whether the policy allows it. What passes reaches only the tabs the user authorized (enforced). A submission is shown to the user first by default (configurable); one the user denies or does not answer is not sent. Other tabs, cookies, request headers, website storage, password fields, scripts, the debugger and network requests are out of reach: there is no tool or permission for them (enforced).', (d) => {
-    const agent = d.node(230, 24, 300, 52, 'AI coding agent', ['through the CLI or MCP'], 'stone');
+    const agent = d.node(230, 24, 300, 52, 'AI coding agent', ['through the CLI'], 'stone');
     const gate = d.node(80, 110, 600, 92, 'TabGoblin checks every command', [
       'the agent is who it says · the tab is authorized for it',
       'the page is on its website · the level covers it · the policy allows it'], 'green', { big: true, inset: 24 });
@@ -446,7 +430,7 @@ picture(760, 494, named('security-boundary', 'What an agent can reach'),
 // ---- 6. How a change keeps the pages true: the development page's picture
 
 picture(760, 650, named('documentation', 'How a change keeps the documentation true'),
-  'AGENTS.md is the entry every agent reads: it holds the rule that documentation is part of a change, and the definition of done. The rules themselves are owned by one section of docs/development.md: what a change owes the pages, the impact review by kind of change, the contract for diagrams and pictures, the grades of a security claim, and the checks. They apply to three kinds of artefact: the pages, the pictures (the SVG diagrams drawn by one script, the Mermaid diagrams in the pages, the screenshots made by their scripts) and the six agent skills. Before a change is done, the impact review and the checks run: the contract tests, the link, personal and drift checks, the diagram check. A change is complete when it ends with the documentation review summary.', (d) => {
+  'AGENTS.md is the entry every agent reads: it holds the rule that documentation is part of a change, and the definition of done. The rules themselves are owned by one section of docs/development.md: what a change owes the pages, the impact review by kind of change, the contract for diagrams and pictures, the grades of a security claim, and the checks. They apply to three kinds of artefact: the pages, the pictures (the SVG diagrams drawn by one script, the Mermaid diagrams in the pages, the screenshots made by their scripts) and the three agent skills. Before a change is done, the impact review and the checks run: the contract tests, the link, personal and drift checks, the diagram check. A change is complete when it ends with the documentation review summary.', (d) => {
     const guide = d.node(230, 24, 300, 56, 'AGENTS.md', ['the entry: the rule and the definition of done'], 'green');
     const rules = d.node(170, 124, 420, 72, 'docs/development.md · Documentation', ['owns the rules: what a change owes, the impact review,', 'diagrams and pictures, security claims, the checks'], 'green', { inset: 24 });
     d.line([[guide.cx, guide.bottom], [guide.cx, rules.top]]);
@@ -455,7 +439,7 @@ picture(760, 650, named('documentation', 'How a change keeps the documentation t
 
     const pages = d.node(30, 264, 220, 72, 'Pages', ['guides · references', 'security model · assessment'], 'green');
     const pictures = d.node(270, 264, 220, 72, 'Pictures', ['SVG by one script · Mermaid', 'screenshots by their scripts'], 'green');
-    const skills = d.node(510, 264, 220, 72, 'Skills', ['three for the CLI, three for MCP', 'the same from the status on'], 'green');
+    const skills = d.node(510, 264, 220, 72, 'Skills', ['one for each of three agents', 'the same from the status on'], 'green');
     // One trunk from the rules, forked to the three kinds, and joined again below them.
     d.line([[rules.cx, rules.bottom], [rules.cx, 230]], { head: false });
     d.line([[pages.cx, 230], [skills.cx, 230]], { head: false });

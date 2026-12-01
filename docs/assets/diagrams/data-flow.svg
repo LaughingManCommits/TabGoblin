@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 830" width="760" height="830" role="img" aria-labelledby="t d" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
 <title id="t">Deployment boundary and data flow</title>
-<desc id="d">Everything of TabGoblin runs on the developer's workstation under one operating-system account: the CLI and MCP interfaces, the TabGoblin server, and the TabGoblin extension in Chrome. Two flows leave the workstation, and TabGoblin makes neither: the agent's prompts to its model provider, and the tab's own HTTPS session with the web application.</desc>
+<desc id="d">Everything of TabGoblin runs on the developer's workstation under one operating-system account: the CLI, the TabGoblin server, and the TabGoblin extension in Chrome. Two flows leave the workstation, and TabGoblin makes neither: the agent's prompts to its model provider, and the tab's own HTTPS session with the web application.</desc>
 <style>
 svg { --ground: #F4F7F3; --edge: #DBE4DC; --card: #FFFFFF; --text: #152019; --soft: #5B6D61; --line: #5B6D61; --stone: #73847A; --stone-fill: #FFFFFF; --stone-text: #5B6D61; --green: #1C8A4B; --green-fill: #DFF3E6; --green-text: #167A40; --gold: #B07A0C; --gold-fill: #FFF4D6; --gold-text: #9A6400; --red: #C0392B; --red-fill: #FBE9E6; --red-text: #C0392B; }
 @media (prefers-color-scheme: dark) {
@@ -34,23 +34,18 @@ svg { --ground: #F4F7F3; --edge: #DBE4DC; --card: #FFFFFF; --text: #152019; --so
 <polyline class="wire" fill="none" stroke="#5B6D61" stroke-width="1.25" points="440,78 606,78" marker-end="url(#head)"/>
 <text class="sub" fill="#5B6D61" x="606" y="122" text-anchor="start" font-size="11">prompts that include</text>
 <text class="sub" fill="#5B6D61" x="606" y="136" text-anchor="start" font-size="11">tool results</text>
-<rect class="fill-green edge-green" fill="#DFF3E6" stroke="#1C8A4B" x="50" y="152" width="230" height="56" rx="10" stroke-width="1.25"/>
-<text class="name" fill="#152019" font-weight="600" x="165" y="176.66666666666666" text-anchor="middle" font-size="14">CLI</text>
-<text class="sub" fill="#5B6D61" x="165" y="192.66666666666666" text-anchor="middle" font-size="12">commands in · JSON out</text>
-<rect class="fill-green edge-green" fill="#DFF3E6" stroke="#1C8A4B" x="320" y="152" width="230" height="56" rx="10" stroke-width="1.25"/>
-<text class="name" fill="#152019" font-weight="600" x="435" y="176.66666666666666" text-anchor="middle" font-size="14">MCP</text>
-<text class="sub" fill="#5B6D61" x="435" y="192.66666666666666" text-anchor="middle" font-size="12">MCP over stdio</text>
-<polyline class="wire" fill="none" stroke="#5B6D61" stroke-width="1.25" points="260,102 260,128 165,128 165,152" marker-end="url(#head)" marker-start="url(#head)"/>
-<polyline class="wire" fill="none" stroke="#5B6D61" stroke-width="1.25" points="340,102 340,128 435,128 435,152" marker-end="url(#head)" marker-start="url(#head)"/>
+<rect class="fill-green edge-green" fill="#DFF3E6" stroke="#1C8A4B" x="160" y="152" width="280" height="56" rx="10" stroke-width="1.25"/>
+<text class="name" fill="#152019" font-weight="600" x="300" y="176.66666666666666" text-anchor="middle" font-size="14">CLI</text>
+<text class="sub" fill="#5B6D61" x="300" y="192.66666666666666" text-anchor="middle" font-size="12">commands in · JSON out</text>
+<polyline class="wire" fill="none" stroke="#5B6D61" stroke-width="1.25" points="300,102 300,152" marker-end="url(#head)" marker-start="url(#head)"/>
 <rect class="fill-green edge-green" fill="#DFF3E6" stroke="#1C8A4B" x="160" y="270" width="280" height="88" rx="10" stroke-width="1.25"/>
 <g shape-rendering="crispEdges"><path fill="#4fc27b" d="M237,284h6v1h-6zM236,285h2v1h-2zM242,285h2v1h-2zM233,286h4v1h-4zM243,286h4v1h-4zM233,287h1v1h-1zM236,287h1v1h-1zM243,287h1v1h-1zM246,287h1v1h-1zM236,288h1v1h-1zM243,288h1v1h-1zM235,289h1v1h-1zM244,289h1v1h-1zM235,290h1v1h-1zM244,290h1v1h-1zM235,291h1v1h-1zM244,291h1v1h-1zM236,292h1v1h-1zM243,292h1v1h-1zM237,293h1v1h-1zM242,293h1v1h-1z"/><path fill="#09140e" d="M232,285h3v1h-3zM245,285h3v1h-3zM232,286h1v1h-1zM247,286h1v1h-1zM232,287h1v1h-1zM247,287h1v1h-1zM233,288h1v1h-1zM246,288h1v1h-1zM234,289h1v1h-1zM245,289h1v1h-1zM235,292h1v1h-1zM244,292h1v1h-1zM236,293h1v1h-1zM243,293h1v1h-1zM236,294h8v1h-8z"/><path fill="#63d68f" d="M238,285h4v1h-4zM237,286h6v1h-6zM237,287h6v1h-6zM237,288h6v1h-6zM239,289h2v1h-2zM239,290h2v1h-2zM239,291h2v1h-2zM239,293h2v1h-2z"/><path fill="#298b53" d="M234,287h2v1h-2zM244,287h2v1h-2zM234,288h2v1h-2zM244,288h2v1h-2z"/><path fill="#12201a" d="M236,289h1v1h-1zM241,289h1v1h-1zM236,290h1v1h-1zM241,290h1v1h-1zM236,291h3v1h-3zM241,291h3v1h-3zM237,292h1v1h-1zM239,292h2v1h-2zM242,292h1v1h-1z"/><path fill="#f4fff8" d="M237,289h2v1h-2zM242,289h2v1h-2zM237,290h2v1h-2zM242,290h2v1h-2zM238,292h1v1h-1zM241,292h1v1h-1zM238,293h1v1h-1zM241,293h1v1h-1z"/></g>
 <text class="name" fill="#152019" font-weight="600" x="255" y="294.6666666666667" font-size="14">TabGoblin server</text>
 <text class="sub" fill="#5B6D61" x="300" y="310.6666666666667" text-anchor="middle" font-size="12">checks: agent key · arguments</text>
 <text class="sub" fill="#5B6D61" x="300" y="326.6666666666667" text-anchor="middle" font-size="12">blocked sites · policy</text>
 <text class="sub" fill="#5B6D61" x="300" y="342.6666666666667" text-anchor="middle" font-size="12">page content in transit only</text>
-<polyline class="wire" fill="none" stroke="#5B6D61" stroke-width="1.25" points="165,208 165,238 250,238 250,270" marker-end="url(#head)" marker-start="url(#head)"/>
-<polyline class="wire" fill="none" stroke="#5B6D61" stroke-width="1.25" points="435,208 435,238 350,238 350,270" marker-end="url(#head)" marker-start="url(#head)"/>
-<text class="sub" fill="#5B6D61" x="445" y="232" text-anchor="start" font-size="11">loopback sockets</text>
+<polyline class="wire" fill="none" stroke="#5B6D61" stroke-width="1.25" points="300,208 300,270" marker-end="url(#head)" marker-start="url(#head)"/>
+<text class="sub" fill="#5B6D61" x="310" y="244" text-anchor="start" font-size="11">WebSocket on 127.0.0.1, path /link</text>
 <rect class="fill-stone edge-stone" fill="#FFFFFF" stroke="#73847A" x="456" y="392" width="108" height="72" rx="10" stroke-width="1.25"/>
 <text class="name" fill="#152019" font-weight="600" x="510" y="416.6666666666667" text-anchor="middle" font-size="14">Home folder</text>
 <text class="sub" fill="#5B6D61" x="510" y="432.6666666666667" text-anchor="middle" font-size="12">token · keys</text>

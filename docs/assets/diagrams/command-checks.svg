@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1186" width="800" height="1186" role="img" aria-labelledby="t d" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
 <title id="t">Where a command is checked</title>
-<desc id="d">A command from the CLI or from MCP passes three checks in the TabGoblin server and four in the TabGoblin extension before one fixed operation runs in the authorized tab. A check that fails refuses the command with an error code, and nothing after it runs. Who is asking, the arguments, the session, the access level and the check right before the page are enforced; the user's settings and whether the user is asked about a submission are configurable; only allowlisted text leaves the page (enforced), and credential-like text is taken out of it (best effort). A cancel, pause or revoke stops the command at the next check before the page.</desc>
+<desc id="d">A command from the CLI passes three checks in the TabGoblin server and four in the TabGoblin extension before one fixed operation runs in the authorized tab. A check that fails refuses the command with an error code, and nothing after it runs. Who is asking, the arguments, the session, the access level and the check right before the page are enforced; the user's settings and whether the user is asked about a submission are configurable; only allowlisted text leaves the page (enforced), and credential-like text is taken out of it (best effort). A cancel, pause or revoke stops the command at the next check before the page.</desc>
 <style>
 svg { --ground: #F4F7F3; --edge: #DBE4DC; --card: #FFFFFF; --text: #152019; --soft: #5B6D61; --line: #5B6D61; --stone: #73847A; --stone-fill: #FFFFFF; --stone-text: #5B6D61; --green: #1C8A4B; --green-fill: #DFF3E6; --green-text: #167A40; --gold: #B07A0C; --gold-fill: #FFF4D6; --gold-text: #9A6400; --red: #C0392B; --red-fill: #FBE9E6; --red-text: #C0392B; }
 @media (prefers-color-scheme: dark) {
@@ -29,7 +29,7 @@ svg { --ground: #F4F7F3; --edge: #DBE4DC; --card: #FFFFFF; --text: #152019; --so
 <text class="sub" fill="#5B6D61" x="34" y="26" font-size="11" font-weight="700" letter-spacing="0.77">ONE OPERATING-SYSTEM ACCOUNT · APPLICATION CHECKS, NOT ISOLATION BETWEEN PROGRAMS</text>
 <rect class="fill-stone edge-stone" fill="#FFFFFF" stroke="#73847A" x="150" y="44" width="280" height="52" rx="10" stroke-width="1.25"/>
 <text class="name" fill="#152019" font-weight="600" x="290" y="66.66666666666667" text-anchor="middle" font-size="14">Coding agent</text>
-<text class="sub" fill="#5B6D61" x="290" y="82.66666666666667" text-anchor="middle" font-size="12">a CLI command or an MCP call</text>
+<text class="sub" fill="#5B6D61" x="290" y="82.66666666666667" text-anchor="middle" font-size="12">one command of the CLI</text>
 <rect class="card edge-green" fill="#FFFFFF" x="36" y="134" width="728" height="318" rx="14" stroke="#1C8A4B" stroke-width="1" stroke-opacity="0.55"/>
 <g shape-rendering="crispEdges"><path fill="#4fc27b" d="M55,145h6v1h-6zM54,146h2v1h-2zM60,146h2v1h-2zM51,147h4v1h-4zM61,147h4v1h-4zM51,148h1v1h-1zM54,148h1v1h-1zM61,148h1v1h-1zM64,148h1v1h-1zM54,149h1v1h-1zM61,149h1v1h-1zM53,150h1v1h-1zM62,150h1v1h-1zM53,151h1v1h-1zM62,151h1v1h-1zM53,152h1v1h-1zM62,152h1v1h-1zM54,153h1v1h-1zM61,153h1v1h-1zM55,154h1v1h-1zM60,154h1v1h-1z"/><path fill="#09140e" d="M50,146h3v1h-3zM63,146h3v1h-3zM50,147h1v1h-1zM65,147h1v1h-1zM50,148h1v1h-1zM65,148h1v1h-1zM51,149h1v1h-1zM64,149h1v1h-1zM52,150h1v1h-1zM63,150h1v1h-1zM53,153h1v1h-1zM62,153h1v1h-1zM54,154h1v1h-1zM61,154h1v1h-1zM54,155h8v1h-8z"/><path fill="#63d68f" d="M56,146h4v1h-4zM55,147h6v1h-6zM55,148h6v1h-6zM55,149h6v1h-6zM57,150h2v1h-2zM57,151h2v1h-2zM57,152h2v1h-2zM57,154h2v1h-2z"/><path fill="#298b53" d="M52,148h2v1h-2zM62,148h2v1h-2zM52,149h2v1h-2zM62,149h2v1h-2z"/><path fill="#12201a" d="M54,150h1v1h-1zM59,150h1v1h-1zM54,151h1v1h-1zM59,151h1v1h-1zM54,152h3v1h-3zM59,152h3v1h-3zM55,153h1v1h-1zM57,153h2v1h-2zM60,153h1v1h-1z"/><path fill="#f4fff8" d="M55,150h2v1h-2zM60,150h2v1h-2zM55,151h2v1h-2zM60,151h2v1h-2zM56,153h1v1h-1zM59,153h1v1h-1zM56,154h1v1h-1zM59,154h1v1h-1z"/></g>
 <text class="text-green" fill="#167A40" x="73" y="154" font-size="11" font-weight="700" letter-spacing="0.77">TABGOBLIN SERVER</text>
@@ -55,13 +55,13 @@ svg { --ground: #F4F7F3; --edge: #DBE4DC; --card: #FFFFFF; --text: #152019; --so
 <text class="text-red" fill="#C0392B" x="436" y="289" text-anchor="start" font-size="11" font-weight="700">no</text>
 <rect class="fill-green edge-green" fill="#DFF3E6" stroke="#1C8A4B" x="150" y="356" width="280" height="72" rx="10" stroke-width="1.25"/>
 <text class="name" fill="#152019" font-weight="600" x="290" y="380.6666666666667" text-anchor="middle" font-size="14">Do your settings allow it?</text>
-<text class="sub" fill="#5B6D61" x="290" y="396.6666666666667" text-anchor="middle" font-size="12">interface · blocked and allowed sites</text>
+<text class="sub" fill="#5B6D61" x="290" y="396.6666666666667" text-anchor="middle" font-size="12">blocked and allowed sites</text>
 <text class="sub" fill="#5B6D61" x="290" y="412.6666666666667" text-anchor="middle" font-size="12">level · screenshots · in both parts</text>
 <text class="sub" fill="#5B6D61" x="136" y="396" text-anchor="end" font-size="11" font-weight="700" letter-spacing="0.77">CONFIGURABLE</text>
 <rect class="fill-red edge-red" fill="#FBE9E6" stroke="#C0392B" x="474" y="350" width="276" height="84" rx="10" stroke-width="1.25"/>
 <text class="name" fill="#152019" font-weight="600" x="612" y="372.6666666666667" text-anchor="middle" font-size="14">Refused</text>
-<text class="sub" fill="#5B6D61" x="612" y="388.6666666666667" text-anchor="middle" font-size="12">INTERFACE_NOT_ALLOWED · SITE_BLOCKED</text>
-<text class="sub" fill="#5B6D61" x="612" y="404.6666666666667" text-anchor="middle" font-size="12">SITE_NOT_ALLOWED · ACCESS_RESTRICTED</text>
+<text class="sub" fill="#5B6D61" x="612" y="388.6666666666667" text-anchor="middle" font-size="12">SITE_BLOCKED · SITE_NOT_ALLOWED</text>
+<text class="sub" fill="#5B6D61" x="612" y="404.6666666666667" text-anchor="middle" font-size="12">ACCESS_RESTRICTED</text>
 <text class="sub" fill="#5B6D61" x="612" y="420.6666666666667" text-anchor="middle" font-size="12">SCREENSHOTS_DISABLED</text>
 <polyline class="wire edge-red" fill="none" stroke="#C0392B" stroke-width="1.25" points="430,392 474,392" marker-end="url(#head-red)"/>
 <text class="text-red" fill="#C0392B" x="436" y="385" text-anchor="start" font-size="11" font-weight="700">no</text>

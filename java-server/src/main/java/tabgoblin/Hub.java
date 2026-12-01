@@ -690,8 +690,8 @@ final class Hub implements ExtensionServer.Links {
     }
 
     /**
-     * Ends the server in order: every link is told that this is a stop and no loss, so that none of
-     * them starts the server anew; then each agent's part is ended, and the port is given up.
+     * Ends the server in order: every link is told that this is a stop and no loss (its log says
+     * which); then each command and each agent's part is ended, and the port is given up.
      */
     void close() {
         stopping = true;
