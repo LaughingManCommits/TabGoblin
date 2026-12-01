@@ -16,6 +16,13 @@ release; 12 of 12 on a release tree and on a beta tree. *Java server*: one failu
 saw the name of 187); 22 of 22 alone here, on 4, 2 and 1 cores; not found why (TODO.md). Not run:
 the release workflow again.
 
+Run again on `163f6fe`: every suite passed, *Java server* among them, and the downloads for Linux
+and macOS; the one for Windows refused, "The release is 0.3.3-beta.1, and the version in the
+files is 0.3.3.1". Git on the Windows runner checks `manifest.json` out with `\r\n`, and
+`version.mjs` looked for a version line ending in `\n` to put `version_name` after it, so a beta
+was never named there; `main` has the same fault. The script now keeps a file's own line ends; a
+new test on a manifest with `\r\n` fails with the old script and passes, 13 of 13.
+
 ## 2026-12-01, branch `cli-only` from `09a48a4`: MCP removed
 
 Linux, OpenJDK 25.0.5 (full JDK from the system's packages), Node 22, Chromium 1243 through a

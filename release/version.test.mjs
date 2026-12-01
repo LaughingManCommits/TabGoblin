@@ -112,6 +112,22 @@ test('a beta is the manifest\'s fourth number, and its full name is the manifest
   for (const file of FILES) assert.equal(read(root, file), original[file], file);
 });
 
+test('a beta is named in a manifest with Windows line ends too, and they stay', (t) => {
+  // Git on a Windows runner checks the manifest out with \r\n: the release workflow's download
+  // for Windows found no version_name in it and refused to pack the beta.
+  const root = copyOfTree(t);
+  const file = join(root, 'chrome-extension/manifest.json');
+  writeFileSync(file, read(root, 'chrome-extension/manifest.json').replace(/\r?\n/g, '\r\n'));
+  setVersion('0.3.0-beta.2', { root });
+  const manifest = read(root, 'chrome-extension/manifest.json');
+  assert.match(manifest, /\r\n {2}"version": "0\.3\.0\.2",\r\n {2}"version_name": "0\.3\.0-beta\.2",\r\n/);
+  assert.equal(manifest.replace(/\r\n/g, '').includes('\n'), false, 'no line of it ends otherwise');
+  assert.equal(currentVersion(root), '0.3.0-beta.2');
+  setVersion('0.3.0', { root });
+  assert.equal(read(root, 'chrome-extension/manifest.json').includes('version_name'), false);
+  assert.equal(currentVersion(root), '0.3.0');
+});
+
 test('a manifest whose version_name does not fit its version disagrees with the rest', (t) => {
   const root = copyOfTree(t);
   setVersion('0.3.0-beta.2', { root });

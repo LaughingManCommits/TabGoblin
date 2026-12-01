@@ -31,7 +31,8 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const TOP_LEVEL_JSON = /^( {2}"version": ")([^"]*)(")/m;
 const LOCK_ROOT_PACKAGE = /("packages": \{\s*"": \{[^{}]*?"version": ")([^"]*)(")/;
 const MANIFEST = 'chrome-extension/manifest.json';
-const VERSION_NAME = /^ {2}"version_name": "([^"]*)",\n/m;
+// A line ends in \n, or in \r\n where Git on Windows checked the file out so.
+const VERSION_NAME = /^ {2}"version_name": "([^"]*)",\r?\n/m;
 
 export const PLACES = [
   { file: 'pom.xml', pattern: /(<artifactId>tabgoblin-parent<\/artifactId>\s*<version>)([^<]*)(<\/version>)/ },
@@ -137,11 +138,13 @@ export function currentVersion(root = ROOT) {
 }
 
 function withVersionName(text, version) {
-  const line = `  "version_name": "${version}",\n`;
+  // The new line ends as the file's lines do: a manifest checked out on Windows has \r\n.
+  const end = text.includes('\r\n') ? '\r\n' : '\n';
+  const line = `  "version_name": "${version}",${end}`;
   const without = text.replace(VERSION_NAME, '');
   if (parse(version).beta === null) return without;
   // Right after "version", where a reader looks for it.
-  return without.replace(/^( {2}"version": "[^"]*",\n)/m, (versionLine) => versionLine + line);
+  return without.replace(/^( {2}"version": "[^"]*",\r?\n)/m, (versionLine) => versionLine + line);
 }
 
 /**
