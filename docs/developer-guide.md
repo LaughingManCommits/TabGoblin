@@ -172,6 +172,8 @@ itself with the request, and the badge shows `?`.
   again would end its session, so open the site in another tab. A tab you authorized for any
   agent is one the asking agent can use already; the popup says so.
 
+<img src="images/popup-request-site.png" width="354" alt="The popup with an agent's request to add another website to its session, its reason, and the buttons Deny and Add site"> <img src="images/popup-resume-site.png" width="354" alt="The popup on the same tab after it moved to the added website: the session is suspended and offers Resume on this tab">
+
 Asking gives an agent nothing, and it is told nothing about a site before you authorize a tab
 there. A request you declined is not put to you again for five minutes; one that is not
 answered goes away after ten.

@@ -23,8 +23,10 @@ reference, the security model (with a row in its table), architecture, the devel
 Checks are in the [validation log](validation-log.md).
 
 **Next:** the owner reviews, and tries it in their own browser: an agent on a shop asks for the
-payment site, Add site, a link there, the icon and Resume. Not done: pictures of the popup with
-such a request (none of a request exists in the documentation); Windows.
+payment site, Add site, a link there, the icon and Resume. The developer guide shows the request
+and the Resume that follows (`popup-request-site.png`, `popup-resume-site.png`, step 7 of
+`screenshots.mjs`); the popup's line on that tab no longer says the tab is "back" on its site,
+which was untrue after a move to another site of the session. Not done: Windows.
 
 ## A request for a site is said in a tab of that site, 2026-11-29
 

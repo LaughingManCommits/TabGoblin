@@ -21,6 +21,13 @@ and their suites ran again after. Links, nothing personal, drift. Not run: Windo
 live agent with the changed skills, the popup's look (no picture of a request is in the
 documentation).
 
+Afterwards: step 7 of `screenshots.mjs`, run headed under Xvfb, drew `popup-request-site.png`
+and `popup-resume-site.png`; both opened and looked at. The first picture of the second showed
+"It is back now" after a move to an added site; the line was changed, the extension's check
+passed again (221), and the picture was drawn anew and looked at. The script's other pictures and
+examples came out different here (this container's fonts and Chrome) and were put back. Not
+run: the end-to-end suite after the line's change (no step reads it).
+
 ## 2026-11-29, working tree from `3582b68` on `skills/diagram-capture`: the review's fixes, and a request said in a tab of its site
 
 Linux, OpenJDK 25.0.5 from the system's packages, Node 24, Chromium 1243 through a

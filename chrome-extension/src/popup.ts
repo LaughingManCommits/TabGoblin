@@ -484,7 +484,7 @@ function renderSessions(s: State): void {
     $('resume').textContent = `Resume ${sessionHere.id} on this tab`;
     $('addOrigin').textContent = `Add ${displayOrigin(here)} to ${sessionHere.id}`;
     $('resumeHint').textContent = blockedHere ? whyBlocked : known
-      ? `Session ${sessionHere.id} was suspended when this tab left its site. It is back now.`
+      ? `Session ${sessionHere.id} was suspended when this tab changed site. It is on one of the session's sites now.`
       : `Session ${sessionHere.id} is suspended: this tab is on a site that is not part of it.`;
   }
   if (authorizedHere || s.blocked.everything) return;
