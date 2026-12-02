@@ -349,6 +349,21 @@ try {
   await popup.waitForFunction(() => !document.getElementById('resumeBox').hidden);
   await capture(popup, 'popup-suspended.png');
 
+  // 7. An agent asks for another site for its session, before the move: the request, and after the
+  // user's Add site and the move, the session waiting on that tab for the user's Resume.
+  await c.bringToFront();
+  await two.tool('browser_request_access', { site: demo.originA + '/', session: 's2', reason: 'The handbook links to the issue it describes' });
+  popup = await open(c);
+  await popup.waitForSelector('.request .allow-request');
+  await popup.waitForFunction(() => !document.querySelector('.request .allow-request').disabled);
+  await capture(popup, 'popup-request-site.png');
+  await popup.click('.request .allow-request');
+  await popup.waitForFunction(() => !document.querySelector('.request'));
+  await two.tool('browser_navigate', { url: demo.originA + '/' });
+  popup = await open(c);
+  await popup.waitForFunction(() => !document.getElementById('resumeBox').hidden);
+  await capture(popup, 'popup-resume-site.png');
+
   }
 
   // Lay the frozen content out at full length, at popup width, in an ordinary tab: what you would

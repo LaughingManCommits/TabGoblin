@@ -138,7 +138,7 @@
       "readOnly": false,
       "structured": true,
       "takesSession": true,
-      "description": "Click an element by ref. Following same-origin links and expanding sections needs Explore access; other controls need Write access. A control that submits or changes data is refused unless intent=\"submit\" (prefer browser_submit, which also verifies the outcome). Reports the navigation that followed, if any. Clicks cannot be undone.",
+      "description": "Click an element by ref. Following links to the session's sites and expanding sections needs Explore access; other controls need Write access. A control that submits or changes data is refused unless intent=\"submit\" (prefer browser_submit, which also verifies the outcome). Reports the navigation that followed, if any. Clicks cannot be undone.",
       "required": [
         "ref"
       ],
@@ -319,10 +319,7 @@
       "readOnly": false,
       "structured": true,
       "takesSession": true,
-      "description": "Ask the user for access you do not have: a higher level on one of your sessions (give level, and session if you have several), or a tab on a website, also when you have no session yet (give site and level). The user is asked in the TabGoblin popup; nothing is granted by this call, and it returns at once. A tab on a site is given by the user's click on that tab, and nothing of the site can be read before. Give a short reason: it is shown to the user as your words. One request waits at a time, and a request the user declined is not put to them again for a few minutes. browser_status shows what is waiting and what you have.",
-      "required": [
-        "level"
-      ],
+      "description": "Ask the user for access you do not have: a higher level on one of your sessions (give level, and session if you have several); another website for one of your sessions, so that its tab may go there, for example where a link or a step of the task leads off its site (give session and site; the session keeps its level there); or a tab on a website, also when you have no session yet (give site and level, no session). The user is asked in the TabGoblin popup; nothing is granted by this call, and it returns at once. A tab on a site is given by the user's click on that tab, and nothing of the site can be read before. A site added to a session is reached with browser_navigate or a link; Chrome then takes the extension's access to the tab, and the session is suspended until the user clicks the TabGoblin icon on it and resumes it. Give a short reason: it is shown to the user as your words. One request waits at a time, and a request the user declined is not put to them again for a few minutes. browser_status shows what is waiting and what you have.",
       "arguments": {
         "level": {
           "type": "string",
@@ -331,11 +328,11 @@
             "explore",
             "write"
           ],
-          "description": "The access level asked for."
+          "description": "The access level asked for. Required, except with session and site: a site added to a session has the session's level."
         },
         "site": {
           "type": "string",
-          "description": "The website to ask a tab for, such as https://example.org. Leave out to ask for a higher level on a session you have."
+          "description": "The website to ask for, such as https://example.org. With session: to add it to that session. Without: to ask for a tab there. Leave out to ask for a higher level on a session you have."
         },
         "reason": {
           "type": "string",

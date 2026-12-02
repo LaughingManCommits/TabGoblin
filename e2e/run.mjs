@@ -1483,6 +1483,44 @@ try {
     await resumeFromPopup('resume');
     has(ok(await one.tool('browser_snapshot')).text, 'Page: Demo Tracker: Issues');
   });
+  await step('an agent asks for another site for its session; added by the user, a link and a navigation go there', async () => {
+    // The tab is on the first site again, with the second one added by the user above. A third site is asked for.
+    const asked = json(await one.tool('browser_request_access', { session: sA, site: `${demo.originC}/guide.html?token=abc`, reason: 'the handbook explains the error' }));
+    assert(asked.kind === 'add' && asked.origin === demo.originC && asked.session === sA && asked.level === 'write', JSON.stringify(asked));
+    has((await one.tool('browser_status')).text, `Access requested, waiting for the user: site ${demo.originC} for session ${sA}`);
+    // Nothing is granted by the asking.
+    fails(await one.tool('browser_navigate', { url: demo.originC + '/' }), 'NAVIGATION_BLOCKED');
+    const popup = await openPopup(page, { fresh: true });
+    await popup.waitForSelector('.request .allow-request');
+    const words = await popup.$eval('.request', (el) => el.innerText.replace(/\s+/g, ' '));
+    has(words, `agent-one asks to add ${demo.originC} to ${sA}, on ${demo.originA}, with its Read / Write access.`);
+    has(words, 'Its reason: “the handbook explains the error”');
+    has(words, 'click the TabGoblin icon on that tab and resume the session');
+    assert(await popup.$eval('.request .allow-request', (el) => el.textContent) === 'Add site', 'the button says what it does');
+    await popup.waitForFunction(() => !document.querySelector('.request .allow-request').disabled);
+    await popup.click('.request .allow-request');
+    await until(async () => (await one.tool('browser_status')).text.includes(`All authorized sites of this session: ${demo.originA} ${demo.originB} ${demo.originC}`),
+      'the site to be added by the user');
+    lacks((await one.tool('browser_status')).text, 'Access requested');
+    // Navigated there: Chrome takes the extension's access with the move, and the user's click gives it back.
+    const went = json(await one.tool('browser_navigate', { url: demo.originC + '/' }));
+    assert(went.navigation === 'needs-user' && went.suspended === true, JSON.stringify(went));
+    await tabAt(page, (url) => url.startsWith(demo.originC), `on ${demo.originC}`);
+    fails(await one.tool('browser_snapshot'), 'SESSION_SUSPENDED');
+    await resumeFromPopup('resume');
+    has(ok(await one.tool('browser_snapshot')).text, 'Page: Widget Handbook');
+    has((await one.tool('browser_status')).text, 'Access: read/write');
+    // A link to another site of the session is followed as well, where a link to a site outside it is not.
+    json(await one.tool('browser_navigate', { url: demo.originA + '/' }));
+    await tabAt(page, (url) => url === `${demo.originA}/`, `at ${demo.originA}/`);
+    await resumeFromPopup('resume');
+    const here = ok(await one.tool('browser_snapshot')).text;
+    const clicked = json(await one.tool('browser_click', { ref: ref(here, 'Link: Notes app') }));
+    assert(clicked.navigation === 'needs-user' && clicked.suspended === true, JSON.stringify(clicked));
+    await tabAt(page, (url) => url.startsWith(demo.originB), `on ${demo.originB}`);
+    await resumeFromPopup('resume');
+    has(ok(await one.tool('browser_snapshot')).text, 'Page: Notes App');
+  });
   await step('when the user navigates the tab away, access stops without any agent command', async () => {
     await page.goto(demo.originC + '/');
     await until(async () => (await one.tool('browser_status')).text.includes('State: suspended'), 'the session to be suspended');

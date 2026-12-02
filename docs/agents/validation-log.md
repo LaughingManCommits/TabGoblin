@@ -3,6 +3,31 @@
 Newest first. One entry per session that verified something. Not part of the startup read.
 When this passes about ten entries, fold the oldest into one summary line.
 
+## 2026-12-02, working tree from `09a48a4`: an agent asks for another site for its session
+
+Linux, OpenJDK 25.0.5 from the system's packages, Node 24, Chrome for Testing 158. Passed: the
+extension's check, 221 tests, among them the new cases of `checkAccessRequest` (`add`: the
+session's level, a level other than it, a site it has already, blocked and not allowed sites),
+`requestShownIn`, `checkClick` with `otherSite`, `describeClickTarget` against the session's
+sites, and the worker's (asked, declined, added by Add site, a link outside still refused, a
+link to the added site answers `needs-user` and suspends, Resume on the tab); `mvn package`,
+258 tests, 20 `PanelTest` skipped (no display), `BrowserServiceTest` with a level left out only
+with session and site; the end-to-end suite, 112 of 112, with the new step in a real Chrome
+(request, the popup's words and **Add site**, `browser_status`, a navigation and a link click to
+added sites, each `needs-user`, Resume through the popup). The suite ran with a jar built before
+the last change to `instructions.md` and the click tool's description, and an extension built
+before the popup names the session's current level instead of the level asked with; both builds
+and their suites ran again after. Links, nothing personal, drift. Not run: Windows, macOS, a
+live agent with the changed skills, the popup's look (no picture of a request is in the
+documentation).
+
+Afterwards: step 7 of `screenshots.mjs`, run headed under Xvfb, drew `popup-request-site.png`
+and `popup-resume-site.png`; both opened and looked at. The first picture of the second showed
+"It is back now" after a move to an added site; the line was changed, the extension's check
+passed again (221), and the picture was drawn anew and looked at. The script's other pictures and
+examples came out different here (this container's fonts and Chrome) and were put back. Not
+run: the end-to-end suite after the line's change (no step reads it).
+
 ## 2026-11-29, working tree from `3582b68` on `skills/diagram-capture`: the review's fixes, and a request said in a tab of its site
 
 Linux, OpenJDK 25.0.5 from the system's packages, Node 24, Chromium 1243 through a
@@ -458,11 +483,9 @@ On Windows 11 with a JDK 25, the jar and the extension built from the branch. Th
 
 Documentation only. Checked against the code: the setup lines of the three agents in both modes (run with the jar of `main` in a home folder made for it; an unknown agent is refused with the list); the CLI's exit codes 0 to 4 (`Cli.java`, and `tools --json`); the options the README names (`--find`, `--context-lines`, `--interactive-only`, `--ref`); what 0.2.0 has (`git show v0.2.0`: no `Cli.java`, no `AgentKeys.java`, eleven tools, no `--agent` and no `--mode`, no `Audit.java`, no allowed sites or screenshot limit); that neither part opens a connection of its own outside the machine; the manifest's four permissions; that Pause cancels a running command at its next checkpoint (`cancelOperations`, `checkpoint` in `background.ts`); that the page's notice is on by default. Run: the README's four install lines in a fresh clone of `main` on Linux (the build, `npm install` with 0 vulnerabilities, the extension's build, `release/bundle.sh`), and the packed folder's setup from a folder with a space in its name. The five diagrams drawn and looked at, light and dark; the README drawn as a page and read. Link check, 349 links; nothing personal. Not run: the install lines in Git Bash on Windows and on macOS; no suite, as no code changed.
 
-## 2026-11-26, branch `claude/goblin-mascot` from `ebdfafe`: the pixel goblin, and its review mended
-
-In the same Linux container (OpenJDK 25.0.5, Chromium 1243 through the `--no-sandbox` wrapper). `node art/mascot.ts` wrote the icons, the sprite sheet, its index and `docs/images/mascot.png`; every animation and the icons were looked at enlarged on the panel's ground. The header was drawn in a frame of working, sleeping, confused and guarding with a probe (not in the repository): nothing of a frame meets the words. The real window opened at scale 1 and at `-Dglass.gtk.uiScale=2`: the goblin is sharp at both. `HEADED=1 node screenshots.mjs` drew the popup and the notice again; each changed picture looked at; the three text examples it changed (a page's height, from the font) were put back. The extensions page was taken again by a script of the session (not in the repository) with the steps of `screenshots.mjs`, in Chrome's dark theme as before, and with the line that this container's browser is managed by an organization hidden before the capture: the container's own policies put it there, and a reader's Chrome does not show it. The ID and the card without an *Errors* button, which the installation guide asks to check, are in it. The README's logo is its own picture now, `docs/images/logo.png`, written by `art/mascot.ts` and shown at its own size; looked at beside the README's first lines in a page of the same width. The two full-length pictures of the popup (`popup-full.png`, `popup-full-light.png`) had an empty box for the goblin: they are laid out in an ordinary tab, where the popup's `icons/` path leads nowhere. `screenshots.mjs` now puts the icons into that page; both drawn again and looked at. Passed: the extension's check, 218 tests (`mascot.test.ts` four, the notice's face among `notice.test.ts`); Maven's package under `xvfb-run`, 223 tests and none skipped, with the mood's rules in `PanelModelTest` and the sprite's playing in `PanelTest` (a new mood after a whole round, the wait called off, still while hidden); the end-to-end suite, 110 of 110. Not run: Windows and macOS; the animations seen moving in a real window (frames, and the timeline's state and its rounds through `tick`, were checked).
-
 ## Earlier, in one line each
+
+- 2026-11-26, branch `claude/goblin-mascot` from `ebdfafe`, Linux: the goblin's icons, sprites and pictures drawn and looked at, the window at two scales; extension (218), Maven package under Xvfb (223, none skipped) and end to end (110) passed. Windows, macOS and the animations moving in a real window were not checked.
 
 - 2026-11-25, working tree from `a1107fc`, Linux review fixes. Extension (214), Maven package (221 server tests), panel (19 under Xvfb) and end to end (110) passed. Twenty panel pictures were inspected. The navigation timeout, native desktop frame, Windows, macOS, tooltip and Maven verify were not checked.
 

@@ -72,7 +72,7 @@ for both interfaces.
 | Command | Tool | Needs | Purpose |
 |---|---|---|---|
 | `status` | [`browser_status`](tool-reference.md#browser_status) | – | This agent's sessions and the state of the connection |
-| `request-access` | [`browser_request_access`](tool-reference.md#browser_request_access) | – | Ask the user for a higher level, or for a tab on a site |
+| `request-access` | [`browser_request_access`](tool-reference.md#browser_request_access) | – | Ask the user for a higher level, another site for a session, or a tab on a site |
 | `show-panel` | [`browser_show_panel`](tool-reference.md#browser_show_panel) | – | Bring the server's window up on the user's screen |
 | `snapshot` | [`browser_snapshot`](tool-reference.md#browser_snapshot) | Read | The page as a hierarchy with refs |
 | `screenshot` | [`browser_screenshot`](tool-reference.md#browser_screenshot) | Read | Image of the viewport |

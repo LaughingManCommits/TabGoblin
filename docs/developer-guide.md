@@ -154,6 +154,12 @@ itself with the request, and the badge shows `?`.
 - **A higher level on a tab it has:** *agent asks for Read / Write access in s1, on site*, with
   its reason in quotation marks. **Allow** gives that level; **Deny** leaves everything as it
   is.
+- **Another website for a tab it has:** *agent asks to add other site to s1, on site, with its
+  Explore access*, for example where a checkout goes on to a payment site. **Add site** makes
+  that website one of the session's, at the session's level, as **Add … to s1** does after the
+  tab has moved; **Deny** leaves everything as it is. The agent may then take the tab there, and
+  the session is suspended on arrival, as on every change of website (below): it goes on when
+  you click the TabGoblin icon on that tab and press **Resume**.
 - **A tab on a site:** an agent asks this for its first tab too, or for one on a site it has
   none on. It cannot be granted from the popup. Open the site in a tab and click the TabGoblin
   icon there: on exactly the site asked for, the popup says who asked, with the agent and the
@@ -165,6 +171,8 @@ itself with the request, and the badge shows `?`.
   that you gave to another agent. The popup there says the tab is that agent's: authorizing it
   again would end its session, so open the site in another tab. A tab you authorized for any
   agent is one the asking agent can use already; the popup says so.
+
+<img src="images/popup-request-site.png" width="354" alt="The popup with an agent's request to add another website to its session, its reason, and the buttons Deny and Add site"> <img src="images/popup-resume-site.png" width="354" alt="The popup on the same tab after it moved to the added website: the session is suspended and offers Resume on this tab">
 
 Asking gives an agent nothing, and it is told nothing about a site before you authorize a tab
 there. A request you declined is not put to you again for five minutes; one that is not
@@ -179,7 +187,8 @@ navigation, the session is **suspended**. The agent can read nothing until you d
 
 Click the TabGoblin icon on that tab:
 
-- **Resume** when the tab is back on a website of the session.
+- **Resume** when the tab is back on a website of the session, or on one you added at its
+  agent's request.
 - **Add … to s1** when the tab is on a new website that the session should cover too, such as
   a separate sign-in host.
 

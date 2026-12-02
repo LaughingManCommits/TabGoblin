@@ -80,7 +80,7 @@ interface State {
   limits: Limits;
   /** What agents ask the user for. The reason is the agent's own words. */
   requests: {
-    id: string; kind: 'raise' | 'site'; level: Mode; origin: string; session: string | null; reason: string; clientId: string; clientName: string;
+    id: string; kind: 'raise' | 'site' | 'add'; level: Mode; origin: string; session: string | null; reason: string; clientId: string; clientName: string;
   }[];
   sessions: SessionView[];
   activity: ActivityEntry[];
@@ -230,8 +230,9 @@ const requestsHeld = new Set<string>();
 const LEVELS: Record<Mode, string> = { read: 'Read', explore: 'Explore', write: 'Read / Write' };
 
 /**
- * What agents ask for. A higher level on a session is the user's to allow here. A tab on another
- * site cannot be given here: that takes the user's click on that tab, where the request is offered.
+ * What agents ask for. A higher level on a session, or another site for it, is the user's to allow
+ * here. A tab on another site cannot be given here: that takes the user's click on that tab, where
+ * the request is offered.
  */
 function renderRequests(s: State): void {
   $('requests').hidden = !s.requests.length;
@@ -244,9 +245,12 @@ function renderRequests(s: State): void {
       const row = el('div', 'request');
       row.dataset.request = asked.id;
       const who = agentLabel({ name: asked.clientName, id: asked.clientId }, s.clients);
+      const own = s.sessions.find((x) => x.id === asked.session);
       const what = asked.kind === 'raise'
         ? `${who} asks for ${LEVELS[asked.level]} access in ${asked.session}, on ${displayOrigin(asked.origin)}.`
-        : `${who} asks for ${LEVELS[asked.level]} access to ${displayOrigin(asked.origin)}.`;
+        : asked.kind === 'add'
+          ? `${who} asks to add ${displayOrigin(asked.origin)} to ${asked.session}${own ? `, on ${displayOrigin(own.origin)}` : ''}, with its ${LEVELS[own?.mode ?? asked.level]} access.`
+          : `${who} asks for ${LEVELS[asked.level]} access to ${displayOrigin(asked.origin)}.`;
       row.append(el('p', 'what', what));
       // The agent's own words, set apart as a quotation: they are not the extension's.
       if (asked.reason) row.append(el('p', 'reason', `Its reason: \u201c${asked.reason}\u201d`));
@@ -265,12 +269,16 @@ function renderRequests(s: State): void {
             + 'A tab you authorize for this agent on another site answers it as well. Nothing of the site is read before.'));
         }
       }
+      if (asked.kind === 'add') {
+        row.append(el('p', 'how', 'Added, the agent may take this tab there. Chrome then takes the extension\'s access to the tab: '
+          + 'nothing there is read until you click the TabGoblin icon on that tab and resume the session.'));
+      }
       const buttons = el('div', 'row');
-      const deny = el('button', 'deny-request', asked.kind === 'raise' ? 'Deny' : 'Dismiss');
+      const deny = el('button', 'deny-request', asked.kind === 'site' ? 'Dismiss' : 'Deny');
       deny.addEventListener('click', () => void request({ type: 'answerRequest', id: asked.id, allow: false }));
       buttons.append(deny);
-      if (asked.kind === 'raise') {
-        const allow = el('button', 'primary allow-request', `Allow ${LEVELS[asked.level]}`);
+      if (asked.kind !== 'site') {
+        const allow = el('button', 'primary allow-request', asked.kind === 'add' ? 'Add site' : `Allow ${LEVELS[asked.level]}`);
         allow.addEventListener('click', () => void request({ type: 'answerRequest', id: asked.id, allow: true }));
         buttons.append(allow);
       }
@@ -476,7 +484,7 @@ function renderSessions(s: State): void {
     $('resume').textContent = `Resume ${sessionHere.id} on this tab`;
     $('addOrigin').textContent = `Add ${displayOrigin(here)} to ${sessionHere.id}`;
     $('resumeHint').textContent = blockedHere ? whyBlocked : known
-      ? `Session ${sessionHere.id} was suspended when this tab left its site. It is back now.`
+      ? `Session ${sessionHere.id} was suspended when this tab changed site. It is on one of the session's sites now.`
       : `Session ${sessionHere.id} is suspended: this tab is on a site that is not part of it.`;
   }
   if (authorizedHere || s.blocked.everything) return;

@@ -53,7 +53,7 @@ are in [`examples/`](examples/).
 | Tool | Group | Needs | Purpose |
 |---|---|---|---|
 | [`browser_status`](#browser_status) | Session and access | – | List this agent's sessions and the state of the connection |
-| [`browser_request_access`](#browser_request_access) | Session and access | – | Ask the user for a higher level, or for a tab on a site |
+| [`browser_request_access`](#browser_request_access) | Session and access | – | Ask the user for a higher level, another site for a session, or a tab on a site |
 | [`browser_show_panel`](#browser_show_panel) | Session and access | – | Bring the server's window up on the user's screen |
 | [`browser_snapshot`](#browser_snapshot) | Observation | Read | The page as a hierarchy with refs |
 | [`browser_screenshot`](#browser_screenshot) | Observation | Read | Image of the viewport |
@@ -255,13 +255,14 @@ Puts a request for access to the user, in the popup. Title: *Ask the user for ac
 
 | Parameter | Type | Default | |
 |---|---|---|---|
-| `level` | string, required | – | `read`, `explore` or `write` |
-| `session` | string | the agent's only session | The session to raise. Not together with `site` |
-| `site` | string | – | Instead of a session: the website to ask a tab for, an `http` or `https` address of at most 2,048 characters such as `https://example.org`. It is taken down to its origin |
+| `level` | string | – | `read`, `explore` or `write`. Required, except with both `session` and `site`: a site added to a session has the session's level, and a level given there has to be that one |
+| `session` | string | the agent's only session | The session to raise, or with `site`, the session to add the site to |
+| `site` | string | – | The website, an `http` or `https` address of at most 2,048 characters such as `https://example.org`. It is taken down to its origin. With `session`: to add it to that session. Without: to ask for a tab there |
 | `reason` | string | – | A few words on why, at most 200 characters. Shown to the user as the agent's own words |
 
-**Output:** an object: `asked`, `kind` (`raise` for a higher level on a session, `site` for a
-tab on a site, also for an agent with no session yet), `level`, `origin`, `session` (for `raise`) and `note`.
+**Output:** an object: `asked`, `kind` (`raise` for a higher level on a session, `add` for
+another site for a session, `site` for a tab on a site, also for an agent with no session yet),
+`level`, `origin`, `session` (for `raise` and `add`) and `note`.
 
 ```json
 { "asked": true, "kind": "raise", "level": "write", "origin": "http://127.0.0.1:8931", "session": "s1",
@@ -270,6 +271,16 @@ tab on a site, also for an agent with no session yet), `level`, `origin`, `sessi
 
 - **A higher level** is given by the user's Allow in the popup, and is then in
   `browser_status`.
+- **Another site for a session** is given by the user's **Add site** in the popup, and is then
+  in `browser_status` among `All authorized sites of this session`. The session keeps its
+  level, its tab and its agent. The tab may then go there with `browser_navigate`, or with
+  `browser_click` on a link there. Chrome takes the extension's access to a tab whenever it
+  changes site, so the move answers `navigation: "needs-user"` and suspends the session until
+  the user clicks the TabGoblin icon on the tab and resumes it. Ask before the move: a link to
+  a site that is not the session's is not clicked (`NAVIGATION_BLOCKED`), and a click on any
+  other control that takes the tab off its sites suspends the session (`left-origin`); the
+  user can add the site then, on that tab. `browser_status` lists a waiting one as
+  `Access requested, waiting for the user: site https://pay.example for session s1`.
 - **A tab on a site** cannot be given in the popup: it takes the user's click on that
   tab. On a tab of exactly the `origin` asked for, the request is offered with the agent and
   the level chosen. On a tab of any other origin, even one that differs only by `www` or by
@@ -286,7 +297,9 @@ tab on a site, also for an agent with no session yet), `level`, `origin`, `sessi
 
 **Restrictions:** what could never be granted is not put to the user: a level above the user's
 security policy (`ACCESS_RESTRICTED`), a blocked site (`SITE_BLOCKED`), a site outside the
-allowed ones (`SITE_NOT_ALLOWED`). A level the session already has, or a lower one, is `INVALID_ARGUMENT`.
+allowed ones (`SITE_NOT_ALLOWED`). A level the session already has, or a lower one, is `INVALID_ARGUMENT`;
+so is a site that is one of the session's already, and with `session` and `site` a level other
+than the session's. Another agent's session is unknown to the agent (`UNKNOWN_SESSION`).
 
 **Example call**
 
@@ -294,8 +307,12 @@ allowed ones (`SITE_NOT_ALLOWED`). A level the session already has, or a lower o
 { "level": "write", "session": "s1", "reason": "To post the comment you asked for" }
 ```
 
+```json
+{ "session": "s1", "site": "https://pay.example", "reason": "The checkout continues on the payment site" }
+```
+
 **Errors:** `ACCESS_REQUEST_PENDING`, `ACCESS_REQUEST_DENIED`, `ACCESS_RESTRICTED`,
-`SITE_BLOCKED`, `SITE_NOT_ALLOWED`, `SETTINGS_UNREADABLE`, `INVALID_ARGUMENT`. See
+`SITE_BLOCKED`, `SITE_NOT_ALLOWED`, `SETTINGS_UNREADABLE`, `UNKNOWN_SESSION`, `INVALID_ARGUMENT`. See
 [Errors](#errors).
 
 ### browser_show_panel
@@ -870,7 +887,7 @@ fields of the page that was left which held text that was entered and not sent) 
 | `same-document` | The address changed inside the same page (single-page app route) |
 | `no-change` | Nothing moved: a place in the page that was already shown, or an address that gave no page within 20 seconds (a file to save, for one) |
 | `timeout` | Still loading after 20 seconds, or the site had not answered by then: where the tab ends up is not known |
-| `needs-user` | The tab moved to another site of the session, and the session is suspended (`suspended: true`); the user has to resume it there |
+| `needs-user` | The tab moved to another site of the session, and the session is suspended (`suspended: true`); the user has to resume it there. A site is added to a session by the user, also when the agent asks with [`browser_request_access`](#browser_request_access) |
 | `unknown` | The page did not answer after the move, so it could not be told |
 
 **Limits:** a load is waited for up to 20 seconds, from the moment the tab is sent on its way: a
@@ -880,7 +897,8 @@ to have stayed while its page is still to come. The server waits 45 seconds for 
 **Restrictions**
 
 - The destination must be an `http` or `https` address on one of the session's sites, without
-  credentials in it (`NAVIGATION_BLOCKED`).
+  credentials in it (`NAVIGATION_BLOCKED`). For another site, ask the user to add it to the
+  session first ([`browser_request_access`](#browser_request_access) with `session` and `site`).
 - `back` and `forward` go to an entry of the same site only; without one the move is refused
   (`NAVIGATION_BLOCKED`).
 - A redirect, or a history entry, that ends outside the session's sites suspends the session
@@ -903,8 +921,8 @@ to have stayed while its page is still to come. The server waits 45 seconds for 
 
 Clicks an element. A click cannot be undone. Title: *Click*.
 
-**Needs:** Explore for a link to the same origin and for a control that only shows or hides
-content (`summary`, an element with `aria-expanded`, a tab). Write for everything else.
+**Needs:** Explore for a link to one of the session's sites and for a control that only shows
+or hides content (`summary`, an element with `aria-expanded`, a tab). Write for everything else.
 
 **Input**
 
@@ -914,10 +932,13 @@ content (`summary`, an element with `aria-expanded`, a tab). Write for everythin
 | `intent` | string | `interact` | `interact` for ordinary UI; `submit` to submit or change data on the user's explicit request |
 
 **Output:** an object that reports what followed: `dispatched`, `navigated`, `navigation`
-(`none`, `same-document`, `new-document`, `left-origin`, or `unknown` when the page stopped
-answering), `url`, `title`, `openedNewTab` when the site opened a tab, and a `note`. When the
-tab left the session's sites the object is `navigation: "left-origin"`, `leftAuthorizedOrigin:
-true` and a `note`, without `navigated`, `url` and `title`. A `note` also comes where there
+(`none`, `same-document`, `new-document`, `left-origin`, `needs-user`, or `unknown` when the
+page stopped answering), `url`, `title`, `openedNewTab` when the site opened a tab, and a
+`note`. When the tab left the session's sites the object is `navigation: "left-origin"`,
+`leftAuthorizedOrigin: true` and a `note`, without `navigated`, `url` and `title`. After a link
+to another site of the session it is `navigation: "needs-user"`, `suspended: true` and a `note`,
+without them as well: Chrome takes the extension's access with the move, and the session waits
+for the user to resume it on that tab. A `note` also comes where there
 is something to say (for example that another element appears to cover this one). With
 `intent: "submit"` the result is that of [`browser_submit`](#browser_submit). No example of a
 click's result was captured for this page.
@@ -936,7 +957,10 @@ seconds later than another control.
   submission.
 - Under the strict profile of the user's security policy a click on anything but a link or an
   expand/collapse control is refused in the same way.
-- A link to another origin than the page's is not clicked (`NAVIGATION_BLOCKED`).
+- A link to a site that is not one of the session's is not clicked (`NAVIGATION_BLOCKED`). Ask
+  the user to add the site to the session first
+  ([`browser_request_access`](#browser_request_access) with `session` and `site`); a link there
+  is then followed (`navigation: "needs-user"`).
 - A click that takes the tab outside the session's sites suspends the session
   (`navigation: "left-origin"`).
 - A new tab is not part of the session.
@@ -1262,7 +1286,7 @@ Every failure is `Error [CODE]: message`. This table has every code.
 | `PAUSED` | The user paused the session |
 | `AUTHORIZATION_EXPIRED` | The session's time is up |
 | `EXPLORE_NOT_AUTHORIZED`, `WRITE_NOT_AUTHORIZED` | The session's access level is too low. `WRITE_NOT_AUTHORIZED` also when the access changed while the user was asked about a submission |
-| `NAVIGATION_BLOCKED` | The destination is outside the session's sites, is not an `http` or `https` address, or has credentials in it; a link leads to another origin; or there is no page of this site to go back or forward to |
+| `NAVIGATION_BLOCKED` | The destination is outside the session's sites, is not an `http` or `https` address, or has credentials in it; a link leads outside the session's sites (to another origin, for `browser_submit` and `browser_collect`); or there is no page of this site to go back or forward to. A site can be added to the session by the user, when asked with `browser_request_access` |
 | `ORIGIN_MISMATCH` | The tab ended up outside the session's sites. The session is suspended |
 | `SITE_BLOCKED` | The site is on the user's list of [blocked sites](developer-guide.md#blocked-sites): the session's own site, a site the user added to it, or the address to go to. The message names that one site. Nothing was sent to the browser. There is no other way to that site through these tools; tell the user |
 | `SITE_NOT_ALLOWED` | The user's [security policy](developer-guide.md#the-security-policy) limits agents to certain sites, and this one is not among them. The message names the one site. Nothing was sent to the browser |

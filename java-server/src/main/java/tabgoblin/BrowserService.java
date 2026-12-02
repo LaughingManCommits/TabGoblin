@@ -588,6 +588,11 @@ public final class BrowserService {
         }
         for (JsonNode asked : s.path("requests")) {
             // What this agent asked the user for and has no answer to yet.
+            if ("add".equals(asked.path("kind").asString(""))) {
+                sb.append("Access requested, waiting for the user: site ").append(asked.path("origin").asString("?"))
+                        .append(" for session ").append(asked.path("session").asString("?")).append('\n');
+                continue;
+            }
             sb.append("Access requested, waiting for the user: ").append(asked.path("level").asString("?")).append(" on ")
                     .append(asked.path("session").isString() ? "session " + asked.path("session").asString() : asked.path("origin").asString("?"))
                     .append('\n');
@@ -798,24 +803,27 @@ public final class BrowserService {
     static final int MAX_REASON_CHARS = 200;
 
     /**
-     * Puts a request for access to the user: a higher level on a session of this agent's, or a tab
-     * on a site it has none on. Nothing is granted by the call, and it returns at once.
+     * Puts a request for access to the user: a higher level on a session of this agent's, another
+     * site for such a session (with both session and site, at the session's level), or a tab on a
+     * site it has none on. Nothing is granted by the call, and it returns at once.
      */
     private ToolResult requestAccess(JsonNode a) {
-        String level = requireString(a, "level").trim().toLowerCase(Locale.ROOT);
-        if (BlockedSites.Access.of(level) == null) {
-            throw new BrowserException("INVALID_ARGUMENT", "level must be one of read, explore, write.");
-        }
+        boolean adding = a.hasNonNull("site") && a.hasNonNull("session");
         ObjectNode p = json.createObjectNode();
-        p.put("level", level);
+        String level = null;
+        // A site added to a session has the session's level: the extension knows it, and holds a level given to it.
+        if (!adding || a.hasNonNull("level")) {
+            level = requireString(a, "level").trim().toLowerCase(Locale.ROOT);
+            if (BlockedSites.Access.of(level) == null) {
+                throw new BrowserException("INVALID_ARGUMENT", "level must be one of read, explore, write.");
+            }
+            p.put("level", level);
+        }
         String site = null;
         if (a.hasNonNull("site")) {
             site = requireString(a, "site").trim();
             if (site.isEmpty() || site.length() > MAX_URL_CHARS || !site.matches("(?i)^https?://[^/\\s].*")) {
                 throw new BrowserException("INVALID_ARGUMENT", "site must be the address of a website, such as https://example.org.");
-            }
-            if (a.hasNonNull("session")) {
-                throw new BrowserException("INVALID_ARGUMENT", "Give site for a tab on a site, or session for a higher level on one you have: not both.");
             }
             p.put("site", site);
         }
@@ -831,7 +839,7 @@ public final class BrowserService {
         if (rule.everything()) {
             throw new BrowserException("SETTINGS_UNREADABLE", SETTINGS_UNREADABLE);
         }
-        if (!rule.limits().allows(BlockedSites.Access.of(level))) {
+        if (level != null && !rule.limits().allows(BlockedSites.Access.of(level))) {
             throw new BrowserException("ACCESS_RESTRICTED", "The user's security policy allows no session more than "
                     + rule.limits().maxAccess().label() + " access. Nothing was asked. Only the user can change the policy, in "
                     + "the settings of the TabGoblin server.");
@@ -846,7 +854,7 @@ public final class BrowserService {
                 throw new BrowserException("SITE_NOT_ALLOWED", notAllowedMessage(outside));
             }
         }
-        return render(bridge.send("request_access", site == null ? session(a) : null, p, defaultTimeout));
+        return render(bridge.send("request_access", site == null || adding ? session(a) : null, p, defaultTimeout));
     }
 
     private ToolResult hover(JsonNode a) {

@@ -209,7 +209,7 @@ test('navigation outside the origin is rejected', () => {
 });
 
 const target = (over: Partial<ClickTarget> = {}): ClickTarget =>
-  ({ readSafe: false, disclosure: false, externalLink: false, submit: null, label: 'Thing', ...over });
+  ({ readSafe: false, disclosure: false, externalLink: false, otherSite: false, submit: null, label: 'Thing', ...over });
 
 test('Read cannot click; Explore clicks links and expanders only', () => {
   assert.equal(code(() => checkClick('read', 'interact', target({ readSafe: true }))), 'EXPLORE_NOT_AUTHORIZED');
@@ -240,6 +240,18 @@ test('links that leave the origin are never clicked', () => {
       assert.equal(code(() => checkClick(mode, intent, target({ externalLink: true }))), 'NAVIGATION_BLOCKED');
     }
   }
+  // The refusal says how the site could become one of the session's: by the user, when asked.
+  assert.match((() => { try { checkClick('explore', 'interact', target({ externalLink: true })); return ''; } catch (e) { return (e as Error).message; } })(),
+    /browser_request_access with session and site/);
+});
+
+test('a link to another of the session\'s sites is followed as a navigation there, with Explore', () => {
+  const there = target({ readSafe: true, otherSite: true });
+  assert.equal(code(() => checkClick('read', 'interact', there)), 'EXPLORE_NOT_AUTHORIZED');
+  assert.equal(checkClick('explore', 'interact', there), 'interact');
+  assert.equal(checkClick('write', 'interact', there), 'interact');
+  assert.equal(checkClick('write', 'interact', there, true), 'interact', 'under the strict profile too: it is a link');
+  assert.equal(leadsOn(there), true);
 });
 
 test('submission and high-impact wording is recognised, ordinary UI wording is not', () => {
@@ -613,7 +625,7 @@ test('the policy takes away screenshots, the higher access levels and sites outs
 });
 
 test('under the strict profile a click that may change something is a submission, and every submission is asked about', () => {
-  const button: ClickTarget = { readSafe: false, disclosure: false, externalLink: false, submit: null, label: 'Toggle theme' };
+  const button: ClickTarget = { readSafe: false, disclosure: false, externalLink: false, otherSite: false, submit: null, label: 'Toggle theme' };
   const link: ClickTarget = { ...button, readSafe: true, label: 'Next page' };
   const fold: ClickTarget = { ...button, disclosure: true, label: 'Details' };
   // Without the profile a plain button is clicked.
@@ -682,7 +694,7 @@ test('a workspace is a name and nothing more: kept short, on one line, and liste
 
 test('a request for access is put to the user only where they could grant it, one at a time, and not again after a no', () => {
   const me = { id: 'a-0123456789ab', name: 'IDE' };
-  const mine = { id: 's1', origin: 'https://app.example', mode: 'read' as const };
+  const mine = { id: 's1', origin: 'https://app.example', origins: ['https://app.example', 'https://login.example'], mode: 'read' as const };
   const ask = (asked: object, own: typeof mine | null = null, over: Partial<Limits> = {}, waiting: any[] = [], declined: any[] = [], now = 1_000_000) =>
     checkAccessRequest(me, asked as any, own, limits(over), NOTHING_BLOCKED, waiting, declined, now);
 
@@ -695,6 +707,18 @@ test('a request for access is put to the user only where they could grant it, on
   for (const site of [undefined, '', 'ci.example', 'file:///etc/passwd', 'chrome://settings', 'javascript:alert(1)', 7]) {
     assert.equal(code(() => ask({ level: 'read', site })), 'INVALID_ARGUMENT', String(site));
   }
+
+  // Another site for a session of its own: at the session's level, taken down to its origin.
+  assert.deepEqual(ask({ site: 'https://docs.example/guide?token=x' }, mine), { kind: 'add', session: 's1', origin: 'https://docs.example', level: 'read' });
+  assert.deepEqual(ask({ site: 'https://docs.example', level: 'read' }, mine), { kind: 'add', session: 's1', origin: 'https://docs.example', level: 'read' });
+  assert.equal(code(() => ask({ site: 'https://docs.example', level: 'write' }, mine)), 'INVALID_ARGUMENT', 'a higher level is a request of its own');
+  assert.equal(code(() => ask({ site: 'https://login.example/x' }, mine)), 'INVALID_ARGUMENT', 'one of its sites already');
+  assert.equal(code(() => ask({ site: 'ftp://docs.example' }, mine)), 'INVALID_ARGUMENT');
+  assert.equal(code(() => ask({ site: 'https://other.example' }, mine, { allowed: ['app.example'] })), 'SITE_NOT_ALLOWED');
+  assert.equal(code(() => checkAccessRequest(me, { site: 'https://mail.example.org' }, mine, NO_LIMITS,
+    { sites: ['example.org'], everything: false }, [], [], 0)), 'SITE_BLOCKED');
+  assert.equal(code(() => ask({ level: 'read' }, null)), 'INVALID_ARGUMENT', 'without a session a level is needed');
+  assert.equal(code(() => ask({ site: 'https://docs.example' }, null)), 'INVALID_ARGUMENT', 'a tab on a site has a level');
 
   // What the user could not grant is not put to them.
   assert.equal(code(() => ask({ level: 'write' }, mine, { maxAccess: 'explore' })), 'ACCESS_RESTRICTED');
@@ -770,6 +794,13 @@ test('a request for a site is offered on that site only, and a tab the user give
   assert.equal(requestShownIn(forSite, { id: 's6', clientId: null, origins: [OTHER, SITE] }), true, 'a tab for any agent with that site');
   assert.equal(requestShownIn(forSite, { id: 's7', clientId: 'c-two', origins: ['https://www.tickets.example'] }), false, 'exactly that origin');
   assert.equal(requestShownIn(forSite, { id: 's8', clientId: 'c-two', origins: ['http://tickets.example'] }), false, 'not another scheme');
+  // Another site for a session is that session's alone, as a higher level is: no tab of that site is told.
+  const adding = { kind: 'add' as const, session: 's1', clientId: 'c-one', origin: SITE };
+  assert.equal(requestShownIn(adding, { id: 's1', clientId: 'c-one', origins: [OTHER] }), true);
+  assert.equal(requestShownIn(adding, { id: 's2', clientId: 'c-one', origins: [OTHER] }), false, 'another tab of the same agent');
+  assert.equal(requestShownIn(adding, { id: 's5', clientId: 'c-two', origins: [SITE] }), false, 'another agent\'s tab on that site');
+  assert.equal(answeredByGrant(adding, SITE, 'c-one'), false, 'a tab authorized there is no answer to it');
+  assert.equal(requestHeldHere(adding, { clientId: 'c-two', origins: [SITE], suspended: false }, SITE), null);
 
   // The popup on such a tab says who holds it: another agent, whose session a new authorization would end, or any agent.
   const held = (over: { clientId: string | null; origins?: string[]; suspended?: boolean }, here: string | null = SITE) =>
