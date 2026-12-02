@@ -1,6 +1,30 @@
 # Current state and handoff
 
-Last updated: 2026-11-29. Claims here go stale; check the date, then `git status` and `git log`.
+Last updated: 2026-12-02. Claims here go stale; check the date, then `git status` and `git log`.
+
+## An agent asks for another site for its session, 2026-12-02
+
+On branch `ccr-08440dab-n3xcm4` from `09a48a4`, on the owner's word ("an agent can request
+access to a domain outside the tab, so that a button that leaves the authorized domain can
+continue there with the current access"): `browser_request_access` (`request-access`) with both
+`session` and `site` asks the user to add that site to the session (`kind: "add"`), at the
+session's level; `level` may be left out there. The popup shows it with **Deny** and **Add
+site**; the answer adds the origin as the existing **Add … to s1** does, checked again against
+blocked and allowed sites. A link to another of the session's sites is now followed with
+Explore, as a navigation there was (`otherSite` in `ClickTarget`, from the session's origins
+that `content.ts` passes to `describeClickTarget`), and answers `navigation: "needs-user"`.
+`browser_submit` and `browser_collect` still follow no link to another origin. What does not
+change: Chrome withdraws `activeTab` with every move to another site, so the session is
+suspended on arrival and the user's click on the icon and **Resume** are still needed there;
+with the manifest's four permissions there is no way around that, and the pages say so. A
+button that is no link and leaves the site still suspends with `left-origin`. The tool
+reference, the security model (with a row in its table), architecture, the developer guide,
+`cli.md`, the server's instructions, the tools' descriptions and the six skills say it.
+Checks are in the [validation log](validation-log.md).
+
+**Next:** the owner reviews, and tries it in their own browser: an agent on a shop asks for the
+payment site, Add site, a link there, the icon and Resume. Not done: pictures of the popup with
+such a request (none of a request exists in the documentation); Windows.
 
 ## A request for a site is said in a tab of that site, 2026-11-29
 

@@ -154,6 +154,12 @@ itself with the request, and the badge shows `?`.
 - **A higher level on a tab it has:** *agent asks for Read / Write access in s1, on site*, with
   its reason in quotation marks. **Allow** gives that level; **Deny** leaves everything as it
   is.
+- **Another website for a tab it has:** *agent asks to add other site to s1, on site, with its
+  Explore access*, for example where a checkout goes on to a payment site. **Add site** makes
+  that website one of the session's, at the session's level, as **Add … to s1** does after the
+  tab has moved; **Deny** leaves everything as it is. The agent may then take the tab there, and
+  the session is suspended on arrival, as on every change of website (below): it goes on when
+  you click the TabGoblin icon on that tab and press **Resume**.
 - **A tab on a site:** an agent asks this for its first tab too, or for one on a site it has
   none on. It cannot be granted from the popup. Open the site in a tab and click the TabGoblin
   icon there: on exactly the site asked for, the popup says who asked, with the agent and the
@@ -179,7 +185,8 @@ navigation, the session is **suspended**. The agent can read nothing until you d
 
 Click the TabGoblin icon on that tab:
 
-- **Resume** when the tab is back on a website of the session.
+- **Resume** when the tab is back on a website of the session, or on one you added at its
+  agent's request.
 - **Add … to s1** when the tab is on a new website that the session should cover too, such as
   a separate sign-in host.
 

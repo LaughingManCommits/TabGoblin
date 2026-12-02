@@ -190,8 +190,9 @@ test('click targets are classified: links, expanders, form submissions, likely s
     <div id="divbtn" role="button">Publish</div>
   `);
   const d = (id: string) => describeClickTarget(doc.getElementById(id)!);
-  assert.deepEqual(d('same'), { readSafe: true, disclosure: false, externalLink: false, submit: null, label: 'Next' });
+  assert.deepEqual(d('same'), { readSafe: true, disclosure: false, externalLink: false, otherSite: false, submit: null, label: 'Next' });
   assert.equal(d('ext').externalLink, true);
+  assert.equal(d('ext').otherSite, false);
   assert.equal(d('ext').readSafe, false);
   assert.equal(d('js').readSafe, false, 'javascript: links are controls, not navigation');
   assert.deepEqual([d('sum').readSafe, d('sum').disclosure], [true, true]);
@@ -205,6 +206,12 @@ test('click targets are classified: links, expanders, form submissions, likely s
   assert.equal(d('del').submit, 'likely');
   assert.equal(d('divbtn').submit, 'likely');
   for (const id of ['implicit', 'plain', 'del', 'divbtn']) assert.equal(d(id).disclosure, false, id);
+  // Against the session's sites: a link to another of them is no link outside the session, and is read-safe as a link of the page's own site is.
+  const sites = [doc.location.origin, 'https://other.example'];
+  const there = describeClickTarget(doc.getElementById('ext')!, sites);
+  assert.deepEqual([there.externalLink, there.otherSite, there.readSafe], [false, true, true]);
+  assert.deepEqual([describeClickTarget(doc.getElementById('same')!, sites).otherSite], [false], 'its own site is not another');
+  assert.equal(describeClickTarget(doc.getElementById('ext')!, [doc.location.origin, 'https://other.example:8443']).externalLink, true, 'another port is another site');
 });
 
 test('keys carry out their usual effect: activate, submit, move focus, type, delete', () => {
@@ -336,6 +343,7 @@ test('Enter or Space on a control is described as the click it is', () => {
     assert.equal(d('delete', key).click?.submit, 'likely');
     assert.equal(d('plain', key).click?.submit, null);
     assert.equal(d('out', key).click?.externalLink, true);
+    assert.equal(describeKeyTarget(doc.getElementById('out')!, key, [doc.location.origin, 'https://elsewhere.example']).click?.otherSite, true);
     // A control of the page's own making: its key handler decides, so the label is all there is.
     assert.equal(d('custom', key).click?.submit, 'likely');
     assert.equal(d('quiet', key).click?.submit, null);

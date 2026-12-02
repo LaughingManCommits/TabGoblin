@@ -264,8 +264,10 @@ sequenceDiagram
 ```
 
 A session exists only through this path. No tool creates one, raises its level or adds a site
-to it. An agent can *ask* for a higher level or for a tab on a site, also before it has any session
-(`browser_request_access`); the request is shown in the popup and grants nothing by itself.
+to it. An agent can *ask* for a higher level, for another site for a session, or for a tab on a
+site, also before it has any session (`browser_request_access`); the request is shown in the
+popup and grants nothing by itself. A higher level and another site are given by the user's
+answer there; a tab only by their click on it.
 
 | Session field | Meaning |
 |---|---|
@@ -569,7 +571,7 @@ minimal. The worker sends the page two things (`setNotice` in `background.ts`):
 
 | Sent | When | Carries |
 |---|---|---|
-| A state | A command starts (`working`); the user is asked about a submission or a higher level in that tab's session, or about a tab on a site for the agent the tab is given to (`asking`); a session is paused or resumed (`paused`, `idle`) | For `working`, the fixed words of the activity list for the running action |
+| A state | A command starts (`working`); the user is asked about a submission, a higher level or another site in that tab's session, or about a tab on a site for the agent the tab is given to (`asking`); a session is paused or resumed (`paused`, `idle`) | For `working`, the fixed words of the activity list for the running action |
 | A line | A command ends | The activity list's words for it, and for a failure the short note of its error code |
 | `off` | The session ends or is suspended, a screenshot is about to be taken, or the setting is switched off | Nothing |
 

@@ -26,20 +26,28 @@ function shortName(el: Element, max = 60): string {
   return `${(word > max / 2 ? cut.slice(0, word) : cut).trimEnd()}…`;
 }
 
-/** Describes what clicking an element would mean, so the policy can decide before anything happens. */
-export function describeClickTarget(el: Element): ClickTarget {
+/**
+ * Describes what clicking an element would mean, so the policy can decide before anything happens.
+ *
+ * @param sites the session's sites; a link to one of them other than the page's own is no link
+ *              outside the session. Without them only the page's own site is the session's.
+ */
+export function describeClickTarget(el: Element, sites: readonly string[] = []): ClickTarget {
   const tag = el.localName;
   const type = inputType(el);
   const label = shortName(el);
   const role = roleOf(el);
   let readSafe = false;
   let externalLink = false;
+  let otherSite = false;
   let submit: ClickTarget['submit'] = null;
 
   if (tag === 'a' && el.hasAttribute('href')) {
     const a = el as HTMLAnchorElement;
     const web = a.protocol === 'http:' || a.protocol === 'https:';
-    externalLink = web && a.origin !== el.ownerDocument.location.origin;
+    const here = el.ownerDocument.location.origin;
+    otherSite = web && a.origin !== here && sites.includes(a.origin);
+    externalLink = web && a.origin !== here && !otherSite;
     readSafe = web && !externalLink && (el.getAttribute('role') || '') === '';
   } else if (tag === 'summary') {
     readSafe = true;
@@ -57,7 +65,7 @@ export function describeClickTarget(el: Element): ClickTarget {
     const buttonLike = role === 'Button' || role === 'Menuitem' || role === null;
     if (buttonLike && !readSafe && looksLikeSubmission(label)) submit = 'likely';
   }
-  return { readSafe, disclosure, externalLink, submit, label };
+  return { readSafe, disclosure, externalLink, otherSite, submit, label };
 }
 
 export interface ClickResult {
@@ -284,18 +292,18 @@ export function takesText(el: Element): boolean {
  * pressed: a click by keyboard, the submission of a form, or Enter in a text box, which may send
  * what is written there.
  */
-export function describeKeyTarget(el: Element, key: string): KeyTarget {
+export function describeKeyTarget(el: Element, key: string, sites: readonly string[] = []): KeyTarget {
   const label = shortName(el);
   const none: KeyTarget = { submit: null, click: null, label };
   // In the order in which `pressKey` decides what the key does.
   const form = key === 'Enter' ? fieldOfForm(el) : null;
   if (form) return isSearchForm(form) ? none : { ...none, submit: 'form' };
-  if (activates(el, key)) return { ...none, click: describeClickTarget(el) };
+  if (activates(el, key)) return { ...none, click: describeClickTarget(el, sites) };
   const text = takesText(el);
   // A control of the page's own making, put in keyboard reach: its key handler decides what Enter
   // and Space do, and to the rules that is a click on it.
   const reachable = el.hasAttribute('tabindex') && (el as HTMLElement).tabIndex >= 0;
-  if ((key === 'Enter' || key === ' ') && !text && reachable) return { ...none, click: describeClickTarget(el) };
+  if ((key === 'Enter' || key === ' ') && !text && reachable) return { ...none, click: describeClickTarget(el, sites) };
   if (key !== 'Enter' || !text || choosesAnOption(el) || isSearchBox(el, label)) return none;
   return { ...none, submit: 'text' };
 }

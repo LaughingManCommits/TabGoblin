@@ -909,11 +909,19 @@ class BrowserServiceTest {
         service.call("browser_request_access", args().put("level", "read").put("site", "https://ci.example/job/7"));
         assertEquals("https://ci.example/job/7", lastParams().path("site").asString());
         assertTrue(lastCommand().path("session").isMissingNode(), "a tab on another site is no session's");
+        // With a session and a site, the site is asked for that session, at its level: a level may be left out.
+        service.call("browser_request_access", args().put("session", "s1").put("site", "https://pay.example/checkout"));
+        assertEquals("s1", lastCommand().path("session").asString());
+        assertEquals("https://pay.example/checkout", lastParams().path("site").asString());
+        assertTrue(lastParams().path("level").isMissingNode(), "the extension knows the session's level");
+        service.call("browser_request_access", args().put("session", "s1").put("site", "https://pay.example").put("level", "Explore"));
+        assertEquals("explore", lastParams().path("level").asString());
 
         int sent = ext.commands.size();
         for (ObjectNode bad : java.util.List.of(args(), args().put("level", "admin"), args().put("level", "read").put("site", "ci.example"),
                 args().put("level", "read").put("site", "file:///etc/passwd"), args().put("level", "read").put("site", "javascript:alert(1)"),
-                args().put("level", "read").put("site", "https://ci.example").put("session", "s1"),
+                args().put("site", "https://ci.example"), args().put("session", "s1"),
+                args().put("site", "ci.example").put("session", "s1"), args().put("site", "https://ci.example").put("session", "s1").put("level", "admin"),
                 args().put("level", "write").put("reason", "x".repeat(201)))) {
             assertTrue(service.call("browser_request_access", bad).text().startsWith("Error [INVALID_ARGUMENT]"), bad.toString());
         }
@@ -923,8 +931,12 @@ class BrowserServiceTest {
         assertTrue(service.call("browser_request_access", args().put("level", "write")).text().startsWith("Error [ACCESS_RESTRICTED]"));
         assertTrue(service.call("browser_request_access", args().put("level", "read").put("site", "https://mail.example.org/"))
                 .text().startsWith("Error [SITE_BLOCKED]: mail.example.org"));
+        assertTrue(service.call("browser_request_access", args().put("session", "s1").put("site", "https://mail.example.org/"))
+                .text().startsWith("Error [SITE_BLOCKED]: mail.example.org"));
         server.blockedSites(() -> limited(false, java.util.List.of("example.net"), true, "write"));
         assertTrue(service.call("browser_request_access", args().put("level", "read").put("site", "https://elsewhere.example"))
+                .text().startsWith("Error [SITE_NOT_ALLOWED]: elsewhere.example"));
+        assertTrue(service.call("browser_request_access", args().put("session", "s1").put("site", "https://elsewhere.example"))
                 .text().startsWith("Error [SITE_NOT_ALLOWED]: elsewhere.example"));
         assertEquals(sent, ext.commands.size(), "none of them reached the browser");
     }
@@ -937,12 +949,14 @@ class BrowserServiceTest {
             session.put("session", "s1").put("origin", "https://app.example").put("mode", "read").put("workspace", "PROJ-512 login bug");
             result.putArray("requests").addObject().put("kind", "raise").put("level", "write").put("session", "s1").put("origin", "https://app.example");
             result.withArray("requests").addObject().put("kind", "site").put("level", "read").put("origin", "https://ci.example");
+            result.withArray("requests").addObject().put("kind", "add").put("level", "explore").put("session", "s1").put("origin", "https://pay.example");
             return FakeExtension.ok(cmd, result);
         };
         String text = service.call("browser_status", args()).text();
         assertTrue(text.contains("  Workspace: PROJ-512 login bug\n"), text);
         assertTrue(text.contains("Access requested, waiting for the user: write on session s1"), text);
         assertTrue(text.contains("Access requested, waiting for the user: read on https://ci.example"), text);
+        assertTrue(text.contains("Access requested, waiting for the user: site https://pay.example for session s1"), text);
     }
 
     @Test

@@ -266,17 +266,20 @@ export const REQUEST_REASON_MAX = 200;
 
 /**
  * An agent's request for access, as it is put to the user. It grants nothing: a higher level on
- * a session is given by the user's Allow in the popup, and a tab on another site by their click
- * on that tab, as always.
+ * a session, or another site for a session, is given by the user's Allow in the popup, and a tab
+ * on another site by their click on that tab, as always.
  */
 export interface AccessRequest {
   id: string;
   clientId: string;
-  /** `raise`: a higher level on a session the agent has. `site`: a tab on a site it has none on. */
-  kind: 'raise' | 'site';
-  /** The session to raise; absent for a site. */
+  /**
+   * `raise`: a higher level on a session the agent has. `site`: a tab on a site it has none on.
+   * `add`: another site for a session the agent has, at the session's level.
+   */
+  kind: 'raise' | 'site' | 'add';
+  /** The session to raise or to add the site to; absent for a site. */
   session?: string;
-  /** The site: the session's own, or the one asked for. */
+  /** The site: the session's own for a raise, the one asked for otherwise. */
   origin: string;
   level: Mode;
   /** The agent's own words on why, cut short; never the extension's. */
@@ -312,7 +315,7 @@ export function answeredByGrant(request: Pick<AccessRequest, 'kind' | 'clientId'
 
 /**
  * Whether the notice in a session's tab says that an answer is needed for a waiting request, and
- * offers the way to the popup. A higher level is its own session's. A tab on a site is asked by an
+ * offers the way to the popup. A higher level, and another site for a session, are its own session's. A tab on a site is asked by an
  * agent that may have tabs already: each tab given to that agent says it, so that the user learns
  * of it where the agent works. A tab of another agent, or one for any agent, says it only where its
  * session has exactly the site asked for: the user may be looking at that site there. Such a tab is
@@ -321,7 +324,7 @@ export function answeredByGrant(request: Pick<AccessRequest, 'kind' | 'clientId'
  */
 export function requestShownIn(request: Pick<AccessRequest, 'kind' | 'session' | 'clientId' | 'origin'>,
   session: Pick<SessionAuth, 'id' | 'clientId' | 'origins'>): boolean {
-  if (request.kind === 'raise') return request.session === session.id;
+  if (request.kind === 'raise' || request.kind === 'add') return request.session === session.id;
   if (session.clientId !== null && request.clientId === session.clientId) return true;
   return session.origins.includes(request.origin);
 }
@@ -365,32 +368,51 @@ export function offeredHere<R extends Pick<AccessRequest, 'kind' | 'clientId' | 
  * the policy's), where the agent has one waiting already, and where the user said no to the same
  * a few minutes ago: asking has a cost of its own.
  *
- * @param session the agent's own session to raise, or null when a site is asked for
+ * With a session and a site it asks for the site to be added to that session. The session keeps
+ * its level there: a level is left out, or is the session's own, and a higher one is a request of
+ * its own.
+ *
+ * @param session the agent's own session to raise or to add the site to, or null when a tab on a site is asked for
  */
 export function checkAccessRequest(
   client: ClientIdentity,
-  asked: { level: unknown; site?: unknown },
-  session: Pick<SessionAuth, 'id' | 'origin' | 'mode'> | null,
+  asked: { level?: unknown; site?: unknown },
+  session: Pick<SessionAuth, 'id' | 'origin' | 'origins' | 'mode'> | null,
   limits: Limits,
   blocked: Blocked,
   waiting: readonly AccessRequest[],
   declined: readonly { key: string; at: number }[],
   now: number,
 ): Pick<AccessRequest, 'kind' | 'session' | 'origin' | 'level'> {
-  const level = asked.level === 'read' || asked.level === 'explore' || asked.level === 'write' ? asked.level : null;
+  const adding = session !== null && asked.site !== undefined && asked.site !== null;
+  const given = asked.level === 'read' || asked.level === 'explore' || asked.level === 'write' ? asked.level : null;
+  const level = adding && (asked.level === undefined || asked.level === null) ? session.mode : given;
   if (!level) throw new CommandError('INVALID_ARGUMENT', 'level must be one of read, explore, write.');
+  const siteOf = (): string => {
+    const origin = originOf(typeof asked.site === 'string' ? asked.site.trim() : null);
+    if (!origin) {
+      throw new CommandError('INVALID_ARGUMENT', 'site must be the address of a website, such as https://example.org.');
+    }
+    return origin;
+  };
   let request: Pick<AccessRequest, 'kind' | 'session' | 'origin' | 'level'>;
-  if (session) {
+  if (adding) {
+    const origin = siteOf();
+    if (level !== session.mode) {
+      throw new CommandError('INVALID_ARGUMENT',
+        `A site added to session ${session.id} has the session's own level, ${session.mode}. Leave level out; a higher level is a request of its own.`);
+    }
+    if (session.origins.includes(origin)) {
+      throw new CommandError('INVALID_ARGUMENT', `${origin} is one of the sites of session ${session.id} already.`);
+    }
+    request = { kind: 'add', session: session.id, origin, level };
+  } else if (session) {
     if (RANK[level] <= RANK[session.mode]) {
       throw new CommandError('INVALID_ARGUMENT', `Session ${session.id} has that access already.`);
     }
     request = { kind: 'raise', session: session.id, origin: session.origin, level };
   } else {
-    const origin = originOf(typeof asked.site === 'string' ? asked.site.trim() : null);
-    if (!origin) {
-      throw new CommandError('INVALID_ARGUMENT', 'site must be the address of a website, such as https://example.org.');
-    }
-    request = { kind: 'site', origin, level };
+    request = { kind: 'site', origin: siteOf(), level };
   }
   // What the policy rules out is not put to the user: they could not give it.
   if (RANK[level] > RANK[limits.maxAccess]) throw restricted(limits);
@@ -610,7 +632,8 @@ export function resolveNavigation(input: string, currentUrl: string, authorized:
   }
   if (!origins.includes(target.origin)) {
     throw new CommandError('NAVIGATION_BLOCKED',
-      `${target.origin} is outside the authorized origin ${origins.join(', ')}. Only the user can authorize another site.`);
+      `${target.origin} is outside the authorized origin ${origins.join(', ')}. Only the user can authorize another site: `
+      + 'if the task needs it, ask them to add it to the session with browser_request_access, with session and site.');
   }
   return target.href;
 }
@@ -621,8 +644,13 @@ export interface ClickTarget {
   readSafe: boolean;
   /** A control that only shows or hides content: aria-expanded, tabs, details. */
   disclosure: boolean;
-  /** Link whose destination is outside the page's origin. */
+  /** Link whose destination is outside the session's sites. */
   externalLink: boolean;
+  /**
+   * Link to another of the session's sites than the page's own. Following it is as a navigation
+   * there: Chrome takes the extension's access to the tab with it, until the user clicks the icon.
+   */
+  otherSite: boolean;
   /** 'form': submits a form. 'likely': its label suggests it submits or changes data. */
   submit: 'form' | 'likely' | null;
   /** Short label of the control, for the user's confirmation prompt. */
@@ -645,7 +673,9 @@ export function leadsOn(target: ClickTarget): boolean {
  */
 export function checkClick(mode: Mode, intent: Intent, target: ClickTarget, strict = false): 'interact' | 'submit' {
   if (target.externalLink) {
-    throw new CommandError('NAVIGATION_BLOCKED', 'That link leads outside the authorized origin, so it was not clicked.');
+    throw new CommandError('NAVIGATION_BLOCKED',
+      'That link leads outside the sites authorized for this session, so it was not clicked. '
+      + 'If the task needs that site, ask the user to add it to the session: browser_request_access with session and site.');
   }
   if (mode === 'read') throw needs('explore');
   if (mode === 'explore') {

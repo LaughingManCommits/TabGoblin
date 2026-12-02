@@ -28,8 +28,9 @@ diff=true where the page stayed. Few calls with small results are the quickest w
 when the page changes; take a new snapshot when told so.
 
 Asking for access: browser_request_access puts a request to the user, for a higher level on a
-session or for a tab on a site, also with no session yet. It grants nothing; go on with what you may
-do, or tell the user.
+session, for another site for a session (session and site: where the task leads off its site), or
+for a tab on a site, also with no session yet. It grants nothing; go on with what you may do, or
+tell the user. A tab that goes to another site of its session needs the user's click on it again.
 
 Access levels: Read looks at the current page; Explore also navigates, follows links, hovers and
 expands sections; Write also presses buttons and enters text. A blocked action names the level it

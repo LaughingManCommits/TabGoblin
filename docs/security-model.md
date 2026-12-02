@@ -260,7 +260,13 @@ port. Subdomains, other ports and other schemes are different origins.
 - **Leaving suspends.** If the tab leaves its origins anyway (a redirect, a script, the user),
   the session is suspended at once and nothing of the new page is read. Returning does not
   resume it; only the user's click on that tab does. Adding a site to a session is a separate,
-  explicit action in the popup.
+  explicit action in the popup: on the tab after it moved, or as the answer to its agent's
+  request, before.
+- **Another site of the session is a move too.** A link to another of the session's sites is
+  followed with Explore, as a navigation there is. Chrome withdraws its grant with the move and
+  hides the tab's address, so the session is suspended on arrival, whichever site it is, until
+  the user's click on that tab. `browser_submit` and `browser_collect` follow no link to another
+  origin than the page's.
 - **Frames.** Frames from another origin are not read.
 - **Documents.** An element reference is tied to one element of one document. References are
   not reused within a browser run, each session draws from its own block, and a reference to
@@ -282,11 +288,11 @@ is part of that page.
 | Level | Allows |
 |---|---|
 | Read | Read the page, scroll, take screenshots, wait |
-| Explore | Also navigate within the session's origins, follow same-origin links, expand and collapse, hover, go through a list page by page |
+| Explore | Also navigate within the session's origins, follow links to them, expand and collapse, hover, go through a list page by page |
 | Read / Write | Also click other controls, fill fields, press keys that type, and submit as a declared submission |
 
-What Explore may click is decided from what the element is (`checkClick`): a same-origin link
-or a control that only shows or hides content. Enter or Space on a button or link is treated
+What Explore may click is decided from what the element is (`checkClick`): a link to one of the
+session's origins or a control that only shows or hides content. Enter or Space on a button or link is treated
 as a click on it (`checkKey`).
 
 **Checked when.** When a command arrives, and again immediately before each step that touches
@@ -596,11 +602,14 @@ click.
   in the popup and is told to an agent with its own sessions. Each tab keeps its own
   authorization, agent, sites, level and expiry; an agent reaches no tab of another agent
   because both are filed together.
-- **A request grants nothing.** An agent can ask for a higher level on a session it has, or
-  for a tab on a site, also before it has any session (`browser_request_access`). The popup
-  shows the agent, the level, the site and the agent's reason, cut to 200 characters and shown
-  as quotation. A higher level is given by the user's Allow there, never above the policy's
-  maximum. A tab on a site cannot be given in the popup: it takes the user's click on that tab,
+- **A request grants nothing.** An agent can ask for a higher level on a session it has, for
+  another site for such a session, or for a tab on a site, also before it has any session
+  (`browser_request_access`). The popup shows the agent, the level, the site and the agent's
+  reason, cut to 200 characters and shown as quotation. A higher level is given by the user's
+  Allow there, never above the policy's maximum. Another site is given by the user's Add site
+  there, at the session's level and for that session alone, and never a blocked site or one
+  outside the allowed ones, which is checked again at the answer. It reads nothing by itself:
+  the move there suspends the session until the user's click on the tab. A tab on a site cannot be given in the popup: it takes the user's click on that tab,
   as every authorization does. The agent and the level are chosen for the user only on a tab of
   exactly the origin asked for; on any other tab the request is named beside the tab's site and
   its agent and level are not chosen, so that a form that looks ready does not lead the user to give a tab they
@@ -731,6 +740,7 @@ Each row is a property and the level of test that holds it. "Rules" are the pure
 | Asking for access grants nothing: the session has what it had, no session comes of it, and nothing of a tab on the site asked for is told; only the popup answers; a no stands; one request waits at a time; what the policy rules out is not asked | Rules, worker, Java, end-to-end |
 | The popup is brought up for a request, and for none that is refused; a request that has only just appeared takes no answer, and Deny comes before Allow | Worker, end-to-end |
 | A request for a site has its agent and level chosen only on a tab of exactly that origin; on a tab of another origin it is named and its agent and level are not chosen; a tab the user gives the agent answers it on any site, and one given to another agent answers nothing of it | Rules, worker, end-to-end |
+| A request for another site for a session adds nothing until the user's Add site, adds it to that session alone at its level, and is not put to the user for a site that is the session's already, blocked or not allowed; a link there is followed with Explore and suspends the session on arrival, and a link to a site that is not the session's is still not clicked | Rules, DOM, worker, Java, end-to-end |
 | A workspace gives nothing: an agent reaches no tab of another agent in the same workspace, each tab keeps its level, and its buttons do what each tab's own does, for the tabs of that name only | Rules, worker, end-to-end |
 | Refs do not cross documents or sessions; replacements are stale | DOM, end-to-end |
 | Passwords, hidden inputs, scripts, hidden content excluded | DOM, end-to-end |

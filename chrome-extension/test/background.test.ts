@@ -2096,6 +2096,67 @@ test('an agent may ask for access, and the user gives it or does not: nothing is
   for (const id of [71, 72]) tabs.delete(id);
 });
 
+test('an agent may ask for another site for its session: the user adds it, and a link there is followed as a navigation is', async () => {
+  for (const left of (await state()).sessions) await popup({ type: 'revoke', session: left.id });
+  tabs.set(75, { id: 75, url: 'https://shop.example/cart', status: 'complete', active: true, windowId: 1, title: 'Cart' });
+  const sid = (await popup({ type: 'authorize', tabId: 75, mode: 'explore', clientId: 'c-one' })).state.sessions.at(-1).id;
+  const ask = (params: object, session?: string): Promise<any> => one.command('request_access', { params, ...(session ? { session } : {}) });
+  const requests = async (): Promise<any[]> => (await state()).requests;
+  const row = async (): Promise<any> => (await state()).sessions.find((x: any) => x.id === sid);
+
+  // Asked with the session and the site: the site is taken down to its origin, at the session's level.
+  const asked = await ask({ site: 'https://pay.example/checkout?token=abc', reason: 'the cart goes on to pay' }, sid);
+  assert.equal(code(asked), 'ok');
+  assert.deepEqual([asked.result.kind, asked.result.level, asked.result.origin, asked.result.session], ['add', 'explore', 'https://pay.example', sid]);
+  assert.match(asked.result.note, /Nothing is granted yet/);
+  assert.ok(!JSON.stringify(asked).includes('token=abc'));
+  let shown = await requests();
+  assert.deepEqual([shown[0].kind, shown[0].level, shown[0].origin, shown[0].session, shown[0].reason],
+    ['add', 'explore', 'https://pay.example', sid, 'the cart goes on to pay']);
+  assert.deepEqual((await one.command('status')).result.requests, [{ kind: 'add', level: 'explore', origin: 'https://pay.example', session: sid }]);
+  // Nothing is granted by the asking: a link there is still no link of the session.
+  assert.deepEqual((await row()).origins, ['https://shop.example']);
+  // Only its own session; another agent has no such session.
+  assert.equal(code(await two.command('request_access', { session: sid, params: { site: 'https://pay.example' } })), 'UNKNOWN_SESSION');
+
+  // Declined: nothing is added, and the same is not asked again so soon.
+  await popup({ type: 'answerRequest', id: shown[0].id, allow: false });
+  assert.deepEqual((await row()).origins, ['https://shop.example']);
+  assert.equal(code(await ask({ site: 'https://pay.example' }, sid)), 'ACCESS_REQUEST_DENIED');
+
+  // Allowed: the site is the session's, with the session's level; the session stays on its tab and its level.
+  assert.equal(code(await ask({ site: 'https://bank.example' }, sid)), 'ok');
+  shown = await requests();
+  await popup({ type: 'answerRequest', id: shown[0].id, allow: true });
+  assert.deepEqual(await requests(), []);
+  assert.deepEqual([(await row()).origins, (await row()).mode, (await row()).suspended], [['https://shop.example', 'https://bank.example'], 'explore', false]);
+  assert.equal(code(await ask({ site: 'https://bank.example/x' }, sid)), 'INVALID_ARGUMENT', 'one of its sites already');
+
+  // A link to a site that is not the session's is not clicked, and the refusal says how to ask.
+  pageResults.set('describe', { readSafe: false, disclosure: false, externalLink: true, otherSite: false, submit: null, label: 'Elsewhere' });
+  const out = await one.command('click', { session: sid, params: { ref: 5 } });
+  assert.equal(code(out), 'NAVIGATION_BLOCKED');
+  assert.match(out.error.message, /browser_request_access with session and site/);
+  // A link to the added site is followed, with Explore. Chrome then hides the tab's address from the
+  // extension, as it does after every move to another site: the session is suspended until the user's click.
+  pageResults.set('describe', { readSafe: true, disclosure: false, externalLink: false, otherSite: true, submit: null, label: 'Pay' });
+  pageResults.set('click', () => { tabs.get(75)!.url = undefined as unknown as string; return { dispatched: true }; });
+  const went = await one.command('click', { session: sid, params: { ref: 6 } });
+  assert.equal(code(went), 'ok');
+  assert.deepEqual([went.result.navigation, went.result.suspended], ['needs-user', true]);
+  assert.equal((await row()).suspended, true);
+  assert.equal(code(await one.command('snapshot', { session: sid })), 'SESSION_SUSPENDED');
+  // The user's click on the tab shows its address again; resumed there, the session goes on, on the added site.
+  tabs.get(75)!.url = 'https://bank.example/pay';
+  assert.equal((await popup({ type: 'resumeSession', session: sid, tabId: 75 })).ok, true);
+  assert.equal((await row()).suspended, false);
+  assert.equal(code(await one.command('snapshot', { session: sid })), 'ok');
+
+  for (const op of ['describe', 'click']) pageResults.delete(op);
+  await popup({ type: 'revoke', session: sid });
+  tabs.delete(75);
+});
+
 test('a workspace groups tabs under a name and gives nothing: each tab keeps its agent, its level and its end', async () => {
   for (const left of (await state()).sessions) await popup({ type: 'revoke', session: left.id });
   tabs.set(81, { id: 81, url: 'https://tracker.example/issue/7', status: 'complete', active: true, windowId: 1, title: 'Issue' });

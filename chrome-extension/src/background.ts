@@ -374,8 +374,8 @@ function setNotice(session: SessionRecord, update: NoticeUpdate): Promise<void> 
 
 /**
  * Whether the user's answer is waited for in this session: about a submission of it, about a
- * higher level its agent asked for, or about a tab on a site that the agent it was given to asked
- * for (`requestShownIn`).
+ * higher level or another site its agent asked for it, or about a tab on a site that the agent it
+ * was given to asked for (`requestShownIn`).
  */
 function questionWaits(session: SessionRecord): boolean {
   return [...pendingConfirms.values()].some((c) => c.session === session.id)
@@ -945,7 +945,7 @@ const LATE_MOVE_MS = 2000;
  *                    a moment to change before the tab is taken to have stayed where it was
  */
 async function settle(
-  session: SessionRecord, before: { url: string | undefined; docId: string | null; at: number }, expectsMove = false,
+  session: SessionRecord, before: { url: string | undefined; docId: string | null; at: number }, expectsMove = false, toOtherSite = false,
 ): Promise<object> {
   await sleep(250);
   let tab = await waitWhileLoading(session.tabId, 10000);
@@ -959,6 +959,15 @@ async function settle(
   }
   if (!inScope(session.origins, tab?.url)) {
     suspendSession(session);
+    if (toOtherSite) {
+      // A link to another site of this session: Chrome withdraws an extension's access whenever a
+      // tab changes site, and only a user click gives it back. Where the tab is now is not seen.
+      return {
+        navigation: 'needs-user',
+        suspended: true,
+        note: 'The link leads to another site of this session, and the tab left this one. The session is suspended until the user clicks the TabGoblin icon on the tab and resumes it there.',
+      };
+    }
     return {
       navigation: 'left-origin',
       leftAuthorizedOrigin: true,
@@ -1010,7 +1019,7 @@ async function click(op: Operation, session: SessionRecord, params: Record<strin
   }
   const before = { url: (await getTab(session.tabId))?.url, docId: session.documentId, at: Date.now() };
   const result = await page<{ dispatched: true; note?: string }>(op, session, 'click', { ref });
-  return { ...result, ...(await settle(session, before, leadsOn(target))) };
+  return { ...result, ...(await settle(session, before, leadsOn(target), target.otherSite === true)) };
 }
 
 async function pressKey(op: Operation, session: SessionRecord, params: Record<string, unknown>): Promise<object> {
@@ -1037,7 +1046,7 @@ async function pressKey(op: Operation, session: SessionRecord, params: Record<st
   }
   const before = { url: (await getTab(session.tabId))?.url, docId: session.documentId, at: Date.now() };
   const result = await page<object>(op, session, 'press_key', { ref: params.ref, key });
-  return { ...result, key, ...(await settle(session, before)) };
+  return { ...result, key, ...(await settle(session, before, false, target.click?.otherSite === true)) };
 }
 
 /** What is collected before a search goes over it, at most: the search's result is what is cut to the caller's size. */
@@ -1684,13 +1693,16 @@ async function onCommand(client: Client, command: CommandMessage): Promise<void>
 /**
  * Puts an agent's request for access to the user, in the popup. Nothing is granted by it and
  * nothing of a tab is told: the agent learns that the user was asked, and no more. A higher level
- * on a session is the user's Allow there; a tab on another site is their click on that tab.
+ * on a session, or another site for it, is the user's Allow there; a tab on another site is their
+ * click on that tab.
  */
 function requestAccess(client: Client, command: CommandMessage): object {
   const identity = { id: client.clientId, name: client.name };
   const params = command.params;
   // Without a site it is about one of the agent's own sessions: the one it names, or its only one.
-  const session = params.site === undefined || params.site === null
+  // With a site and a session named, it is that site for that session. With a site alone, a tab there.
+  const site = params.site !== undefined && params.site !== null;
+  const session = !site || command.session
     ? resolveSession(persisted.sessions.filter((s) => s.clientId === client.clientId), identity, command.session).session
     : null;
   const asked = checkAccessRequest(identity, { level: params.level, site: params.site }, session, client.limits, client.blocked,
@@ -1717,7 +1729,11 @@ function requestAccess(client: Client, command: CommandMessage): object {
     ...(request.session ? { session: request.session } : {}),
     note: request.kind === 'raise'
       ? 'The user is asked in the TabGoblin popup. Nothing is granted yet: go on with what the session may do, and look at browser_status later.'
-      : 'The user is asked in the TabGoblin popup. Nothing is granted yet, and nothing of that site can be read. A tab there is given by the user\'s click on it; browser_status lists it once it is.',
+      : request.kind === 'add'
+        ? 'The user is asked in the TabGoblin popup. Nothing is granted yet. Once the site is added, browser_status lists it among the session\'s sites, '
+          + 'and the tab may go there with browser_navigate or a link. Chrome takes the extension\'s access with every move to another site: '
+          + 'the session is then suspended until the user clicks the TabGoblin icon on the tab and resumes it.'
+        : 'The user is asked in the TabGoblin popup. Nothing is granted yet, and nothing of that site can be read. A tab there is given by the user\'s click on it; browser_status lists it once it is.',
   };
 }
 
@@ -2095,6 +2111,11 @@ async function handlePopup(msg: PopupMessage): Promise<void> {
         target.mode = asked.level;
         forgetAllows(target.id);
         noteActivity(target.id, `Access changed to ${modeLabel(target.mode)}, as its agent asked`);
+      } else if (msg.allow === true && asked.kind === 'add' && target) {
+        // The user's own word, as their Add site on the tab after it moved: and only a site the policy allows.
+        refuseBlockedSite(asked.origin);
+        if (!target.origins.includes(asked.origin)) target.origins.push(asked.origin);
+        noteActivity(target.id, 'Site added to the session by you, as its agent asked');
       } else {
         // A no stands for a while: the same request is not put to the user again so soon.
         declinedRequests = declinedRequests.filter((d) => Date.now() - d.at < NO_STANDS_MS).concat({ key: requestKey(asked), at: Date.now() });

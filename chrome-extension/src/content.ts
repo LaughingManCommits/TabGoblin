@@ -165,7 +165,8 @@ async function handle(msg: Request, state: PageState): Promise<unknown> {
         kind: typeof msg.kind === 'string' ? msg.kind as RegionKind : undefined,
       });
     case 'describe':
-      return describeClickTarget(registry.resolve(ref));
+      // A link to another of the session's sites is followed as a navigation there is.
+      return describeClickTarget(registry.resolve(ref), msg.origins);
     case 'click':
       return clickElement(registry.resolve(ref));
     case 'fill':
@@ -173,7 +174,7 @@ async function handle(msg: Request, state: PageState): Promise<unknown> {
     case 'key_describe': {
       const el = keyElement(document, optionalRef(msg, state) ?? null);
       keyChecked = { el, key: String(msg.key) };
-      return describeKeyTarget(el, String(msg.key));
+      return describeKeyTarget(el, String(msg.key), msg.origins);
     }
     case 'press_key': {
       const target = optionalRef(msg, state) ?? null;

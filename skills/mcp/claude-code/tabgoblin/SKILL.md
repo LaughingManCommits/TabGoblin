@@ -47,8 +47,11 @@ how much you may do there.
    - **Read / Write** also presses buttons, enters text and submits.
 4. **Several sessions:** pass `session` to every tool.
 
-Ask for the lowest level that does the job. A session is one tab and one website; you cannot
-reach another site from it, and you cannot widen it yourself.
+Ask for the lowest level that does the job. A session is one tab and the websites the user gave
+it; you cannot widen it yourself. Where the task leads to another website (a link, a sign-in or a
+payment step), ask before the move: `browser_request_access` with `session`, `site` and `reason`
+asks the user to add that site to the session, at its level. Once `browser_status` lists it, the
+move is allowed, and the session waits for the user's click on the tab there: tell them.
 
 ## Use few calls
 
@@ -196,11 +199,11 @@ retried for you, and a refusal is never an error to work around.
 | `NOT_CONNECTED` | Tell the user what the message says: the extension is not paired, the server is not found, or its connection is switched off. When it says that another server has the browser, tell the user what it says about that server |
 | `NOT_AUTHORIZED`, `AUTHORIZATION_EXPIRED` | Ask the user to authorize the tab, as above |
 | `SESSION_REQUIRED` | Pass `session`; `browser_status` lists the ids |
-| `SESSION_SUSPENDED`, `ORIGIN_MISMATCH` | The tab left its website. Ask the user to click the TabGoblin icon on that tab and resume |
+| `SESSION_SUSPENDED`, `ORIGIN_MISMATCH` | The tab left its website, or went to another website of its session (`needs-user`). Ask the user to click the TabGoblin icon on that tab and resume |
 | `PAUSED` | The user paused the session. Wait for them |
 | `EXPLORE_NOT_AUTHORIZED`, `WRITE_NOT_AUTHORIZED` | The session's level is too low. If the task needs more, call `browser_request_access` with the level and a short reason, tell the user that you asked, and go on with what you may do. Do not ask again when it is declined |
 | `ACCESS_REQUEST_PENDING`, `ACCESS_REQUEST_DENIED` | A request of yours is waiting, or the user declined this one. Do not ask again; tell the user what you need and why |
-| `NAVIGATION_BLOCKED` | The address is outside the session's website. Only the user can authorize another site |
+| `NAVIGATION_BLOCKED` | The address or link is outside the session's websites. If the task needs that site, call `browser_request_access` with `session`, `site` and a short reason, tell the user that you asked, and go on when `browser_status` lists the site. Do not ask again when it is declined |
 | `SITE_BLOCKED` | The user has blocked that site for every agent. There is no other way to it; tell the user |
 | `SITE_NOT_ALLOWED`, `ACCESS_RESTRICTED`, `SCREENSHOTS_DISABLED` | The user's security policy rules it out: the site, the access level, or a screenshot. There is no other way; tell the user. `browser_status` says what the policy restricts |
 | `AGENT_REVOKED` | The user revoked this agent. No tool works; tell the user and stop |
